@@ -1,10 +1,16 @@
 generator client {
-  provider = "prisma-client-js"
+  provider   = "prisma-client-js"
+  // "client" = no Rust query engine binary: queries are compiled in JS/Wasm,
+  // which is what runs on Cloudflare Workers through the D1 driver adapter.
+  engineType = "client"
 }
 
+// The database is Cloudflare D1 (SQLite). Prisma talks to it through
+// @prisma/adapter-d1 at runtime (see lib/db.ts). Schema changes go through
+// `wrangler d1 migrations` (see migrations/ and README.md), not `prisma db push`.
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
+  url      = "file:./dev.db" // only used by the Prisma CLI for migrate diff; never at runtime
 }
 
 // ─────────────────────────── Store ───────────────────────────

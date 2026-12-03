@@ -1,16 +1,20 @@
-import { readFile } from "fs/promises";
-import path from "path";
+import { getImage, extOf, IMAGE_TYPES } from "@/lib/uploads";
 
-const TYPES: Record<string, string> = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif" };
+export async function GET(req: Request, { params }: { params: Promise<{ file: string }> }) {
+  const key = decodeURIComponent((await params).file);
+  // keys are flat "<uuid>.<ext>": refuse anything that looks like a path
+  if (!/^[\w.-]+$/.test(key) || key.startsWith(".")) return new Response("Not found", { status: 404 });
+  const type = IMAGE_TYPES[extOf(key)];
+  if (!type) return new Response("Not found", { status: 404 });
 
-export async function GET(_req: Request, { params }: { params: Promise<{ file: string }> }) {
-  const name = path.basename((await params).file);
-  const ext = path.extname(name).toLowerCase();
-  if (!TYPES[ext]) return new Response("Not found", { status: 404 });
-  try {
-    const buf = await readFile(path.join(process.cwd(), "uploads", name));
-    return new Response(new Uint8Array(buf), { headers: { "Content-Type": TYPES[ext], "Cache-Control": "public, max-age=31536000, immutable" } });
-  } catch {
-    return new Response("Not found", { status: 404 });
-  }
+  const obj = await getImage(key);
+  if (!obj) return new Response("Not found", { status: 404 });
+
+  const headers = new Headers();
+  obj.writeHttpMetadata(headers);
+  headers.set("Content-Type", type);
+  headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  headers.set("ETag", obj.httpEtag);
+  if (req.headers.get("If-None-Match") === obj.httpEtag) return new Response(null, { status: 304, headers });
+  return new Response(obj.body, { headers });
 }
