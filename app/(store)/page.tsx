@@ -6,7 +6,7 @@ import { cardSelect } from "@/lib/queries";
 import { waLink } from "@/lib/format";
 import Hero from "@/components/store/Hero";
 import Marquee from "@/components/store/Marquee";
-import { ProductGrid } from "@/components/store/ProductCard";
+import Stall from "@/components/store/Stall";
 import { Reveal, RiseText } from "@/components/store/Reveal";
 import ProductArt from "@/components/store/ProductArt";
 import { InstagramIcon, Sprig, WhatsAppIcon } from "@/components/store/icons";
@@ -67,18 +67,15 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Trending */}
-      <section className="bg-cream-50 py-24 md:py-32">
+      {/* The stall — trending pieces on display */}
+      <section className="overflow-hidden bg-cream-50 py-24 md:py-32">
         <div className="mx-auto max-w-7xl px-5 md:px-8">
-          <div className="mb-14 flex items-end justify-between gap-6">
-            <div>
-              <Reveal><div className="eyebrow mb-4 text-forest-700">Trending in Lahore</div></Reveal>
-              <h2 className="text-5xl leading-[0.95] md:text-6xl"><RiseText text="Everyone’s favourites," /><br /><RiseText text="right now." className="italic text-forest-600" delay={0.15} /></h2>
-            </div>
-            <Link href="/trending" className="btn-ghost hidden shrink-0 md:inline-flex">See all trending <ArrowRight className="h-4 w-4" /></Link>
+          <div className="mb-12 text-center">
+            <Reveal><div className="eyebrow mb-4 text-forest-700">Trending in Lahore</div></Reveal>
+            <h2 className="text-5xl leading-[0.95] md:text-6xl"><RiseText text="Step up to" /> <RiseText text="the stall." className="italic text-forest-600" delay={0.15} /></h2>
+            <Reveal delay={0.25}><p className="mx-auto mt-5 max-w-md text-forest-900/60">Everyone&rsquo;s favourites this week, fresh on the shelf and ready to go.</p></Reveal>
           </div>
-          <ProductGrid products={trending} />
-          <Link href="/trending" className="btn-ghost mt-10 w-full md:hidden">See all trending</Link>
+          <Stall products={trending} whatsapp={s.whatsapp} />
         </div>
       </section>
 
