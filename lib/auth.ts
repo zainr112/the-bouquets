@@ -4,7 +4,11 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 const COOKIE = "tb_admin";
-const key = () => new TextEncoder().encode(process.env.SESSION_SECRET || "dev-secret-change-me");
+function key() {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret || secret.length < 16) throw new Error("SESSION_SECRET must be set in .env (at least 16 characters).");
+  return new TextEncoder().encode(secret);
+}
 
 export async function createSession() {
   const token = await new SignJWT({ role: "admin" })
