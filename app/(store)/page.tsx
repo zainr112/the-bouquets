@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Banknote, ChevronDown, Clock, Flower2, MapPin, PenLine, Truck } from "lucide-react";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
+import { getStall } from "@/lib/stall";
 import { cardSelect } from "@/lib/queries";
 import { rs, waLink } from "@/lib/format";
 import Hero from "@/components/store/Hero";
@@ -31,9 +32,12 @@ function SectionHead({ title, sub, link }: { title: string; sub?: string; link?:
 }
 
 export default async function Home() {
+  const stall = await getStall();
   const [occasions, trending, stores, s, reviews, byType] = await Promise.all([
     db.occasion.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true, slug: true, accent: true } }),
-    db.product.findMany({ where: { active: true, trending: true }, select: cardSelect, take: 4, orderBy: { updatedAt: "desc" } }),
+    stall.shelf.length
+      ? db.product.findMany({ where: { active: true, id: { in: stall.shelf } }, select: cardSelect }).then((ps) => stall.shelf.map((id) => ps.find((p) => p.id === id)).filter((p) => !!p))
+      : db.product.findMany({ where: { active: true, trending: true }, select: cardSelect, take: 4, orderBy: { updatedAt: "desc" } }),
     db.bakeryAccount.findMany({ where: { active: true, showOnSite: true }, orderBy: { branch: "asc" } }),
     getSettings(),
     db.review.findMany({ where: { visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true, name: true, rating: true, text: true, when: true } }),
@@ -99,11 +103,11 @@ export default async function Home() {
       </section>
 
       {/* Bestsellers stall */}
-      {trending.length > 0 && (
-        <section className="overflow-hidden bg-cream-50 py-20 md:py-24">
+      {stall.show && trending.length > 0 && (
+        <section id="stall" className="scroll-mt-24 overflow-hidden bg-cream-50 py-20 md:py-24">
           <div className="mx-auto max-w-7xl px-5 md:px-8">
             <SectionHead title="This week’s bestsellers" sub="Our most-ordered pieces right now." link={{ href: "/trending", label: "See all bestsellers" }} />
-            <Stall products={trending} whatsapp={s.whatsapp} />
+            <Stall products={trending} whatsapp={s.whatsapp} config={stall} />
           </div>
         </section>
       )}

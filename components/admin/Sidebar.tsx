@@ -3,13 +3,14 @@ import Logo from "@/components/Logo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { LayoutGrid, Flower2, ShoppingBag, Tags, Landmark, Receipt, Settings, LogOut, ExternalLink, Menu, X, Store, Star } from "lucide-react";
+import { LayoutGrid, Flower2, ShoppingBag, Tags, Landmark, Receipt, Settings, LogOut, ExternalLink, Menu, X, Store, Star, Tent } from "lucide-react";
 import { logout } from "@/app/admin/actions";
 
 const NAV = [
   { href: "/admin", label: "Overview", icon: LayoutGrid, exact: true },
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
   { href: "/admin/products", label: "Products", icon: Flower2 },
+  { href: "/admin/stall", label: "Stall", icon: Tent },
   { href: "/admin/occasions", label: "Occasions", icon: Tags },
   { href: "/admin/reviews", label: "Reviews", icon: Star },
   { section: "Finance" },

@@ -6,6 +6,7 @@ import { useCart } from "@/lib/cart";
 import { rs, waLink } from "@/lib/format";
 import ProductImage from "./ProductImage";
 import type { CardProduct } from "./ProductCard";
+import type { StallConfig } from "@/lib/stall";
 
 const WOOD = "#A9784A";
 const WOOD_DARK = "#7A522F";
@@ -151,7 +152,8 @@ function ShelfItem({ p, i }: { p: CardProduct; i: number }) {
   );
 }
 
-export default function Stall({ products, whatsapp }: { products: CardProduct[]; whatsapp: string }) {
+export default function Stall({ products, whatsapp, config: c }: { products: CardProduct[]; whatsapp: string; config: StallConfig }) {
+  const specials = c.specials.length ? c.specials.map((x, i) => ({ id: String(i), name: x.name, price: x.price })) : products.slice(0, 3);
   const lights = Array.from({ length: 18 });
   return (
     <div className="relative mx-auto max-w-6xl">
@@ -170,7 +172,7 @@ export default function Stall({ products, whatsapp }: { products: CardProduct[];
           animate={{ rotate: [-1.5, 1.5, -1.5] }}
           transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
         >
-          <div className="font-display text-2xl leading-none text-cream-50 md:text-3xl">The Bouquets Stall</div>
+          <div className="font-display text-2xl leading-none text-cream-50 md:text-3xl">{c.sign}</div>
         </motion.div>
       </motion.div>
 
@@ -219,8 +221,8 @@ export default function Stall({ products, whatsapp }: { products: CardProduct[];
           <div className="absolute inset-0 opacity-40" style={{ backgroundImage: "radial-gradient(var(--color-blush-300) 1.5px, transparent 1.5px)", backgroundSize: "22px 22px" }} />
           <Curtains />
           <Bunting />
-          <div className="relative grid grid-cols-2 gap-y-10 px-2 md:px-4 lg:grid-cols-4">
-            {products.slice(0, 4).map((p, i) => <ShelfItem key={p.id} p={p} i={i} />)}
+          <div className="relative flex flex-wrap justify-center gap-y-10 px-2 md:px-4">
+            {products.slice(0, 4).map((p, i) => <div key={p.id} className="w-1/2 lg:w-1/4"><ShelfItem p={p} i={i} /></div>)}
           </div>
         </div>
 
@@ -239,9 +241,9 @@ export default function Stall({ products, whatsapp }: { products: CardProduct[];
               style={{ borderColor: WOOD, backgroundColor: "#22302A" }}
               whileHover={{ rotate: 0, scale: 1.03 }}
             >
-              <div className="font-display text-xl italic text-cream-50">Today&rsquo;s specials</div>
+              <div className="font-display text-xl italic text-cream-50">{c.specialsTitle}</div>
               <ul className="mt-2 space-y-1 text-[13px] text-cream-100/80">
-                {products.slice(0, 3).map((p) => (
+                {specials.map((p) => (
                   <li key={p.id} className="flex justify-between gap-3 border-b border-dashed border-cream-100/15 pb-1">
                     <span className="truncate">{p.name}</span><span>{rs(p.price)}</span>
                   </li>
@@ -250,19 +252,19 @@ export default function Stall({ products, whatsapp }: { products: CardProduct[];
             </motion.div>
 
             <div className="text-center">
-              <div className="eyebrow text-blush-300">Open daily · Lahore</div>
-              <div className="mt-2 font-display text-3xl leading-tight md:text-4xl">Fresh every<br /><span className="italic text-blush-300">morning</span></div>
+              {c.tagline && <div className="eyebrow text-blush-300">{c.tagline}</div>}
+              <div className="mt-2 font-display text-3xl leading-tight md:text-4xl">{c.headline}{c.headline && c.headlineAccent && <br />}<span className="italic text-blush-300">{c.headlineAccent}</span></div>
             </div>
 
             <div className="flex flex-col items-center gap-3 md:items-end">
-              <a href={waLink(whatsapp, "Hi! I'm at your stall 🌸 ")} target="_blank" rel="noreferrer"
+              <a href={waLink(whatsapp, c.bellMessage || "Hi! ")} target="_blank" rel="noreferrer"
                 className="group flex items-center gap-3 rounded-full bg-cream-50 py-2 pr-5 pl-2 text-forest-900 transition hover:bg-white">
                 <span className="grid h-10 w-10 place-items-center rounded-full bg-gold-400 text-forest-900">
                   <BellRing className="h-5 w-5 group-hover:animate-[ring_0.6s_ease-in-out_2]" />
                 </span>
-                <span className="text-sm font-medium">Ring for help</span>
+                <span className="text-sm font-medium">{c.bellText}</span>
               </a>
-              <Link href="/trending" className="text-sm text-cream-100/70 underline-offset-4 hover:text-cream-100 hover:underline">See everything trending →</Link>
+              {c.linkText && <Link href="/trending" className="text-sm text-cream-100/70 underline-offset-4 hover:text-cream-100 hover:underline">{c.linkText}</Link>}
             </div>
           </div>
         </div>

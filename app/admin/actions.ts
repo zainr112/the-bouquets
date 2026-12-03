@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { createSession, destroySession, requireAdmin } from "@/lib/auth";
 import { slugify, PRODUCT_TYPES, ORDER_STATUS, EXPENSE_CATEGORIES } from "@/lib/format";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
+import { DEFAULT_STALL } from "@/lib/stall";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const int = (fd: FormData, k: string) => Math.round(Number(fd.get(k)) || 0);
@@ -286,4 +287,32 @@ export async function deleteReview(id: string) {
   await requireAdmin();
   await db.review.delete({ where: { id } });
   revalidatePath("/", "layout");
+}
+
+// ───────── Stall ─────────
+export async function saveStall(fd: FormData) {
+  await requireAdmin();
+  const text = (k: string, max = 80) => str(fd, k).slice(0, max);
+  const specials = (JSON.parse(str(fd, "specials") || "[]") as { name: string; price: number }[])
+    .filter((x) => x.name?.trim())
+    .slice(0, 8)
+    .map((x) => ({ name: x.name.trim().slice(0, 60), price: Math.max(0, Math.round(Number(x.price) || 0)) }));
+  const shelf = (JSON.parse(str(fd, "shelf") || "[]") as string[]).filter(Boolean).slice(0, 4);
+  const config = {
+    show: fd.get("show") === "on",
+    sign: text("sign") || DEFAULT_STALL.sign,
+    tagline: text("tagline"),
+    headline: text("headline"),
+    headlineAccent: text("headlineAccent"),
+    specialsTitle: text("specialsTitle") || DEFAULT_STALL.specialsTitle,
+    specials,
+    shelf,
+    bellText: text("bellText") || DEFAULT_STALL.bellText,
+    bellMessage: text("bellMessage", 300),
+    linkText: text("linkText"),
+  };
+  const value = JSON.stringify(config);
+  await db.setting.upsert({ where: { key: "stall" }, update: { value }, create: { key: "stall", value } });
+  revalidatePath("/", "layout");
+  redirect("/admin/stall?saved=1");
 }
