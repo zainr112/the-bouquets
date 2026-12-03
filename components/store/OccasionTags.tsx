@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { motion } from "motion/react";
+import { ChevronRight } from "lucide-react";
 
 type Occ = { id: string; name: string; slug: string; accent: string };
 
@@ -20,41 +21,25 @@ function OccasionIcon({ slug }: { slug: string }) {
     "just-because": (<><path d="M24 40 V22" {...s} /><path d="M16 12 c0 8 4 10 8 10 c4 0 8 -2 8 -10 l-4 3 -4 -5 -4 5 z" {...s} /><path d="M24 33 c-4 -1 -7 -4 -7 -8 c4 0 7 3 7 8" {...s} /></>),
   };
   return (
-    <svg viewBox="0 0 48 48" className="h-12 w-12 transition-transform duration-500 group-hover:animate-wobble md:h-14 md:w-14" aria-hidden>
+    <svg viewBox="0 0 48 48" className="h-8 w-8 md:h-9 md:w-9" aria-hidden>
       {icons[slug] ?? (<><circle cx="24" cy="24" r="4" {...s} />{[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cx="24" cy="15" rx="4.5" ry="7" transform={`rotate(${a} 24 24)`} {...s} />)}</>)}
     </svg>
   );
 }
 
-const TILTS = [-3, 2, -1.5, 2.5, -2, 1.5, -2.5, 1, -1];
-
 export default function OccasionTags({ occasions }: { occasions: Occ[] }) {
   return (
-    <div className="mx-auto grid max-w-4xl grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-3 lg:gap-x-8">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
       {occasions.map((o, i) => (
-        <motion.div
-          key={o.id}
-          className="flex flex-col items-center"
-          initial={{ opacity: 0, y: -30, rotate: TILTS[i % TILTS.length] * 3 }}
-          whileInView={{ opacity: 1, y: 0, rotate: TILTS[i % TILTS.length] }}
-          viewport={{ once: true, margin: "-40px" }}
-          transition={{ type: "spring", stiffness: 110, damping: 11, delay: (i % 3) * 0.1 }}
-          style={{ transformOrigin: "50% 0" }}
-        >
-          {/* twine loop */}
-          <svg viewBox="0 0 40 30" className="h-7 w-9 text-[#A9784A]" aria-hidden>
-            <path d="M20 30 C 6 22, 8 4, 20 2 C 32 4, 34 22, 20 30" fill="none" stroke="currentColor" strokeWidth="1.6" />
-          </svg>
-          <Link
-            href={`/occasions/${o.slug}`}
-            className="group relative -mt-1.5 flex w-full flex-col items-center px-4 pt-8 pb-6 text-center text-forest-900 shadow-[0_14px_30px_-18px_rgba(18,40,29,0.5)] transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_22px_40px_-18px_rgba(18,40,29,0.55)] md:pt-9 md:pb-7"
-            style={{ backgroundColor: o.accent, clipPath: "polygon(22% 0, 78% 0, 100% 16%, 100% 100%, 0 100%, 0 16%)" }}
-          >
-            <span className="absolute top-3 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-cream-100 ring-2 ring-[#A9784A]/60" />
-            <span className="absolute inset-[6px] top-[6px] border border-dashed border-forest-900/15" style={{ clipPath: "polygon(22% 0, 78% 0, 100% 16%, 100% 100%, 0 100%, 0 16%)" }} />
-            <span className="text-forest-800"><OccasionIcon slug={o.slug} /></span>
-            <span className="mt-3 font-display text-2xl leading-none md:text-[30px]">{o.name}</span>
-            <span className="mt-4 font-hand text-lg text-forest-700 transition-all duration-500 md:text-xl md:opacity-0 md:group-hover:opacity-100">take a peek →</span>
+        <motion.div key={o.id} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-40px" }}
+          transition={{ duration: 0.6, delay: (i % 3) * 0.06, ease: [0.22, 1, 0.36, 1] }}>
+          <Link href={`/occasions/${o.slug}`}
+            className="group flex items-center gap-4 rounded-2xl border border-forest-900/10 bg-cream-50 p-3 pr-4 transition duration-300 hover:-translate-y-0.5 hover:border-forest-900/25 hover:shadow-[0_10px_24px_-16px_rgba(18,40,29,0.45)] md:p-4">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-forest-800 md:h-14 md:w-14" style={{ backgroundColor: o.accent }}>
+              <OccasionIcon slug={o.slug} />
+            </span>
+            <span className="flex-1 font-display text-xl leading-tight md:text-2xl">{o.name}</span>
+            <ChevronRight className="hidden h-4 w-4 text-forest-900/35 transition group-hover:translate-x-0.5 group-hover:text-forest-900 sm:block" />
           </Link>
         </motion.div>
       ))}
