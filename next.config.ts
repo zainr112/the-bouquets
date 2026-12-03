@@ -12,10 +12,10 @@ const nextConfig: NextConfig = {
       { source: "/", has: [{ type: "host", value: ADMIN_HOST }], destination: "/admin", permanent: false },
       // thebouquets.store/admin… → the same page on the admin subdomain, so the
       // login cookie (which belongs to one host) is always on the same address
-      ...[SHOP_HOST, `www.${SHOP_HOST}`].flatMap((host) => [
-        { source: "/admin", has: [{ type: "host" as const, value: host }], destination: `https://${ADMIN_HOST}/admin`, permanent: false },
-        { source: "/admin/:path*", has: [{ type: "host" as const, value: host }], destination: `https://${ADMIN_HOST}/admin/:path*`, permanent: false },
-      ]),
+      { source: "/admin", has: [{ type: "host", value: SHOP_HOST }], destination: `https://${ADMIN_HOST}/admin`, permanent: false },
+      { source: "/admin/:path*", has: [{ type: "host", value: SHOP_HOST }], destination: `https://${ADMIN_HOST}/admin/:path*`, permanent: false },
+      // www.thebouquets.store/… → thebouquets.store/… (one address for the shop)
+      { source: "/:path*", has: [{ type: "host", value: `www.${SHOP_HOST}` }], destination: `https://${SHOP_HOST}/:path*`, permanent: true },
     ];
   },
   experimental: {
