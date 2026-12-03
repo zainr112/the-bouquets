@@ -39,7 +39,28 @@
   "observability": { "enabled": true },
 
   // Run the worker close to the database (APAC) when that's faster for a request
-  "placement": { "mode": "smart" }
+  "placement": { "mode": "smart" },
+
+  // Preview copies of the site built for pull requests (Workers Builds).
+  // They get their own database and buckets so a preview never touches real
+  // orders or photos. The preview database has the sample data only.
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "the-bouquets-preview",
+        "database_id": "0b9f1426-cd56-4e3b-a21b-cf0a77d541d3",
+        "migrations_dir": "migrations"
+      }
+    ],
+    "r2_buckets": [
+      { "binding": "UPLOADS", "bucket_name": "the-bouquets-preview-uploads" },
+      { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "the-bouquets-preview-opennext-cache" }
+    ],
+    "images": { "binding": "IMAGES" },
+    "placement": { "mode": "smart" },
+    "observability": { "enabled": true }
+  }
 
   // Secrets (not stored here): ADMIN_PASSWORD, SESSION_SECRET
   //   npx wrangler secret put ADMIN_PASSWORD
