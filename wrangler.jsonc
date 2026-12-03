@@ -21,8 +21,7 @@
     {
       "binding": "DB",
       "database_name": "the-bouquets",
-      // Replace with the id printed by `npx wrangler d1 create the-bouquets`
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "9691d852-d78f-4df9-be6f-72a39c4ceaf3",
       "migrations_dir": "migrations"
     }
   ],
@@ -37,7 +36,10 @@
   // next/image optimisation (the logo)
   "images": { "binding": "IMAGES" },
 
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+
+  // Run the worker close to the database (APAC) when that's faster for a request
+  "placement": { "mode": "smart" }
 
   // Secrets (not stored here): ADMIN_PASSWORD, SESSION_SECRET
   //   npx wrangler secret put ADMIN_PASSWORD
