@@ -95,11 +95,16 @@ The site runs on Cloudflare Workers through the [OpenNext adapter](https://openn
    npx wrangler secret put SESSION_SECRET     # any random string of 16+ characters
    ```
    On the very first deploy the Worker may not exist yet. If `secret put` says so, run step 8 first, then come back to this step.
-8. **Deploy:**
+8. **Deploy.** Either from your computer:
    ```bash
    npm run deploy
    ```
    It prints your URL, e.g. `https://the-bouquets.<your-subdomain>.workers.dev`. Open `/admin` and log in.
+
+   …or from GitHub with **Workers Builds** (Dashboard → Workers & Pages → `the-bouquets` → Settings → Build):
+   - Build command: `npm run build` (runs the OpenNext build, which also runs `next build`)
+   - Deploy command: `npx wrangler deploy`
+   - The `database_id` from step 3 must be committed in `wrangler.jsonc`, and steps 4–7 done once beforehand.
 9. **Your own domain (optional).** Dashboard → Workers & Pages → `the-bouquets` → Settings → Domains & Routes → Add → Custom domain (the domain must be on Cloudflare).
 
 ### Later changes
