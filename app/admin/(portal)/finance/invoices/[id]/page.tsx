@@ -5,6 +5,7 @@ import { getSettings } from "@/lib/settings";
 import { rs, date, waLink } from "@/lib/format";
 import { invoiceStatus } from "@/lib/finance";
 import { Badge } from "@/components/admin/ui";
+import CuteInvoice from "@/components/admin/CuteInvoice";
 import ConfirmButton from "@/components/admin/ConfirmButton";
 import PrintButton from "@/components/admin/PrintButton";
 import { WhatsAppIcon } from "@/components/store/icons";
@@ -29,44 +30,26 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
-      <div className="mx-auto max-w-3xl rounded-[24px] bg-white p-8 shadow-sm md:p-14 print:max-w-none print:rounded-none print:p-0 print:shadow-none">
-        <div className="flex flex-col justify-between gap-8 sm:flex-row">
-          <div>
-            <div className="font-display text-sm italic tracking-[0.2em] text-forest-900/60">the</div>
-            <div className="font-display text-4xl leading-none text-forest-900">Bouquets</div>
-            <div className="mt-3 text-sm text-forest-900/60">{s.businessAddress}<br />{s.whatsapp} · @{s.instagram}</div>
-          </div>
-          <div className="sm:text-right">
-            <div className="eyebrow text-forest-900/45">Invoice</div>
-            <div className="font-display text-3xl">{inv.number}</div>
-            <div className="mt-2"><Badge value={status} /></div>
-          </div>
-        </div>
-        <div className="mt-10 grid gap-6 border-y border-forest-900/10 py-6 text-sm sm:grid-cols-3">
-          <div><div className="eyebrow mb-1 text-forest-900/45">Billed to</div><div className="font-medium">{inv.account.name}</div><div>{inv.account.branch}</div>{inv.account.address && <div className="text-forest-900/60">{inv.account.address}</div>}</div>
-          <div><div className="eyebrow mb-1 text-forest-900/45">Delivered</div>{date(inv.issueDate)}</div>
-          <div><div className="eyebrow mb-1 text-forest-900/45">Payment due</div>{date(inv.dueDate)}</div>
-        </div>
-        <table className="mt-6 w-full text-sm">
-          <thead><tr className="text-left text-[11px] uppercase tracking-wider text-forest-900/50"><th className="py-2">Item</th><th className="py-2 text-right">Qty</th><th className="py-2 text-right">Unit</th><th className="py-2 text-right">Amount</th></tr></thead>
-          <tbody>
-            {inv.items.map((i) => (
-              <tr key={i.id} className="border-t border-forest-900/5"><td className="py-3">{i.name}</td><td className="py-3 text-right">{i.quantity}</td><td className="py-3 text-right">{rs(i.unitPrice)}</td><td className="py-3 text-right">{rs(i.quantity * i.unitPrice)}</td></tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="mt-6 ml-auto w-full max-w-xs space-y-2 border-t border-forest-900/10 pt-4 text-sm">
-          <div className="flex justify-between"><span>Total</span><span className="font-medium">{rs(inv.total)}</span></div>
-          {paid > 0 && <div className="flex justify-between text-forest-900/60"><span>Paid</span><span>− {rs(paid)}</span></div>}
-          <div className="flex justify-between border-t border-forest-900/10 pt-2 font-display text-2xl"><span>Due</span><span>{rs(Math.max(0, inv.total - paid))}</span></div>
-        </div>
-        {inv.notes && <p className="mt-8 text-sm text-forest-900/70">{inv.notes}</p>}
-        <div className="mt-10 rounded-xl bg-cream-100 p-4 text-xs text-forest-900/70 print:bg-transparent print:p-0">
-          <div className="mb-1 font-semibold uppercase tracking-wider">Payment details</div>
-          <pre className="whitespace-pre-wrap font-sans">{s.bankDetails}</pre>
-        </div>
-        <p className="mt-10 text-center font-display text-lg italic text-forest-900/50">Thank you for growing with us ✿</p>
-      </div>
+      <CuteInvoice
+        number={inv.number}
+        badges={<Badge value={status} />}
+        business={{ address: s.businessAddress, whatsapp: s.whatsapp, instagram: s.instagram }}
+        billedTo={<>
+          <div className="font-medium text-forest-900">{inv.account.name}</div>
+          <div>{inv.account.branch}</div>
+          {inv.account.address && <div className="mt-0.5 text-forest-900/60">{inv.account.address}</div>}
+        </>}
+        meta={[["Delivered", date(inv.issueDate)], ["Payment due", date(inv.dueDate)]]}
+        items={inv.items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, unit: i.unitPrice }))}
+        totals={[["Total", rs(inv.total)], ...(paid > 0 ? [["Paid", `− ${rs(paid)}`] as [string, string]] : [])]}
+        totalLabel={paid >= inv.total ? "Paid" : "Balance due"}
+        total={paid >= inv.total ? inv.total : inv.total - paid}
+        paid={false}
+        note={inv.notes || undefined}
+        noteTitle="Notes"
+        bankDetails={paid < inv.total ? s.bankDetails : undefined}
+        thanks="Thank you for growing with us!"
+      />
     </>
   );
 }

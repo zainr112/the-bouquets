@@ -14,7 +14,13 @@
   --color-cream-100: #f7f2e8;
   --color-cream-200: #efe6d5;
   --color-cream-300: #e3d6bf;
+  --color-blush-100: #fbefec;
   --color-blush-200: #f3dcd8;
+  --color-butter-100: #fbf3d9;
+  --color-butter-200: #f5e6b3;
+  --color-lilac-100: #f1edf7;
+  --color-lilac-200: #e2dbee;
+  --color-peach-200: #f7d9c8;
   --color-blush-300: #e9c3c0;
   --color-blush-500: #c98482;
   --color-rose-700: #9b4a4f;
@@ -22,8 +28,8 @@
   --color-gold-500: #b08d4f;
   --color-ink: #1d2a23;
 
-  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
-  --font-sans: var(--font-dmsans), "DM Sans", system-ui, sans-serif;
+  --font-display: var(--font-fraunces), "Fraunces", Georgia, serif;
+  --font-sans: var(--font-figtree), "Figtree", system-ui, sans-serif;
 
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -32,7 +38,8 @@
   html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
   body { @apply bg-cream-100 text-ink font-sans; }
   ::selection { background: var(--color-blush-300); color: var(--color-forest-900); }
-  h1, h2, h3, .display { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; }
+  h1, h2, h3, .display { font-family: var(--font-display); font-weight: 450; letter-spacing: -0.02em; }
+  .font-display, h1, h2, h3 { font-variation-settings: "SOFT" 100; }
   input, textarea, select, button { font: inherit; }
 }
 
@@ -67,11 +74,16 @@
 @utility th { @apply px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-forest-900/50; }
 @utility td { @apply border-t border-forest-900/5 px-4 py-3 text-sm; }
 
+@page { size: A4; margin: 10mm; }
 @media print {
   .no-print { display: none !important; }
-  body { background: white; }
+  html, body { background: white !important; }
+  body::after { display: none !important; }
+  .print-avoid-break { break-inside: avoid; }
 }
 
+@keyframes wobble { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) } }
+.group:hover .group-hover\:animate-wobble { animation: wobble .5s ease-in-out 2; }
 @keyframes swing { 0% { transform: rotate(0) } 25% { transform: rotate(10deg) } 50% { transform: rotate(-7deg) } 75% { transform: rotate(4deg) } 100% { transform: rotate(0) } }
 @keyframes ring { 0%,100% { transform: rotate(0) } 20% { transform: rotate(18deg) } 40% { transform: rotate(-16deg) } 60% { transform: rotate(10deg) } 80% { transform: rotate(-6deg) } }
 

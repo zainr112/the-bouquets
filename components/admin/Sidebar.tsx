@@ -1,4 +1,5 @@
 "use client";
+import Logo from "@/components/Logo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -58,8 +59,7 @@ export default function Sidebar({ newOrders }: { newOrders: number }) {
   );
   const brand = (
     <div className="px-6 py-7">
-      <div className="font-display text-xs italic tracking-[0.2em] text-cream-100/60">the</div>
-      <div className="font-display text-2xl leading-none text-cream-100">Bouquets</div>
+      <Logo tone="light" className="h-14" />
       <div className="eyebrow mt-2 text-[10px] text-blush-300">Studio</div>
     </div>
   );
@@ -67,7 +67,7 @@ export default function Sidebar({ newOrders }: { newOrders: number }) {
     <>
       <aside className="no-print fixed inset-y-0 left-0 hidden w-64 flex-col bg-forest-900 lg:flex">{brand}{nav}</aside>
       <div className="no-print sticky top-0 z-30 flex items-center justify-between bg-forest-900 px-5 py-3 lg:hidden">
-        <span className="font-display text-xl text-cream-100">The Bouquets <span className="text-sm italic text-blush-300">studio</span></span>
+        <span className="flex items-center gap-2"><Logo tone="light" className="h-10" /><span className="text-sm italic text-blush-300">studio</span></span>
         <button onClick={() => setOpen(true)} className="text-cream-100" aria-label="Menu"><Menu className="h-6 w-6" /></button>
       </div>
       {open && (

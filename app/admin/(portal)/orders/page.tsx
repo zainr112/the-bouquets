@@ -29,7 +29,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
       <div className="card overflow-x-auto">
         {orders.length === 0 ? <Empty>No orders here.</Empty> : (
           <table className="w-full min-w-[820px]">
-            <thead><tr><th className="th">Order</th><th className="th">Customer</th><th className="th">Items</th><th className="th">Delivery</th><th className="th">Status</th><th className="th">Payment</th><th className="th text-right">Total</th></tr></thead>
+            <thead><tr><th className="th">Order</th><th className="th">Customer</th><th className="th">Items</th><th className="th">Delivery</th><th className="th">Status</th><th className="th">Payment</th><th className="th text-right">Total</th><th className="th"></th></tr></thead>
             <tbody>
               {orders.map((o) => (
                 <tr key={o.id} className="hover:bg-cream-50">
@@ -40,6 +40,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
                   <td className="td"><Badge value={o.status} label={ORDER_STATUS[o.status]} /></td>
                   <td className="td"><Badge value={o.paymentStatus} /> <span className="text-xs text-forest-900/45">{o.paymentMethod}</span></td>
                   <td className="td text-right font-medium">{rs(o.total)}</td>
+                  <td className="td text-right"><Link href={`/admin/orders/${o.id}/invoice`} className="text-xs font-medium text-forest-700 hover:underline">Invoice</Link></td>
                 </tr>
               ))}
             </tbody>

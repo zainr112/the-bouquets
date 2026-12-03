@@ -1,4 +1,5 @@
 "use client";
+import Logo from "@/components/Logo";
 import { useActionState } from "react";
 import { Loader2 } from "lucide-react";
 import { login } from "../actions";
@@ -9,8 +10,7 @@ export default function Login() {
     <div className="grid min-h-screen place-items-center bg-forest-900 px-5">
       <form action={action} className="w-full max-w-sm rounded-[28px] bg-cream-100 p-9 shadow-2xl">
         <div className="mb-8 text-center">
-          <div className="font-display text-sm italic tracking-[0.2em] text-forest-900/60">the</div>
-          <div className="font-display text-4xl text-forest-900">Bouquets</div>
+          <div className="flex justify-center"><Logo className="h-20" priority /></div>
           <div className="eyebrow mt-3 text-forest-900/45">Studio portal</div>
         </div>
         <label className="label">Password</label>

@@ -7,16 +7,12 @@ import { ShoppingBag, Menu, X, ChevronDown } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { WhatsAppIcon } from "./icons";
 import { waLink } from "@/lib/format";
+import Logo from "@/components/Logo";
 
 type Occ = { name: string; slug: string; tagline: string };
 
 export function Wordmark({ light = false }: { light?: boolean }) {
-  return (
-    <span className={`flex flex-col items-center leading-none ${light ? "text-cream-100" : "text-forest-900"}`}>
-      <span className="font-display text-[13px] italic tracking-[0.2em] opacity-70">the</span>
-      <span className="font-display text-[28px] font-medium tracking-[0.06em] md:text-[32px]">Bouquets</span>
-    </span>
-  );
+  return <Logo tone={light ? "light" : "brown"} className="h-[58px] md:h-[70px]" priority />;
 }
 
 export default function Header({ occasions, announcement, whatsapp }: { occasions: Occ[]; announcement: string; whatsapp: string }) {
@@ -50,7 +46,7 @@ export default function Header({ occasions, announcement, whatsapp }: { occasion
           scrolled ? "bg-cream-100/85 shadow-[0_1px_0_rgba(18,40,29,0.08)] backdrop-blur-xl" : "bg-cream-100"
         }`}
       >
-        <div className={`mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center px-5 transition-all duration-500 md:px-8 ${scrolled ? "h-16" : "h-20"}`}>
+        <div className={`mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center px-5 transition-all duration-500 md:px-8 ${scrolled ? "h-16 md:h-20" : "h-20 md:h-24"}`}>
           <nav className="hidden items-center gap-8 text-[14px] lg:flex">
             <div className="relative" onMouseEnter={() => setOccOpen(true)} onMouseLeave={() => setOccOpen(false)}>
               <button className="flex items-center gap-1 py-6" onClick={() => setOccOpen((o) => !o)}>

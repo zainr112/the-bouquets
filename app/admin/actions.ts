@@ -114,6 +114,7 @@ export async function updateOrder(fd: FormData) {
   const id = str(fd, "id");
   const status = str(fd, "status");
   const paymentStatus = str(fd, "paymentStatus");
+  const before = await db.order.findUniqueOrThrow({ where: { id }, select: { status: true } });
   await db.order.update({
     where: { id },
     data: {
@@ -123,22 +124,32 @@ export async function updateOrder(fd: FormData) {
     },
   });
   revalidatePath("/admin", "layout");
+  // Marking an order delivered opens its invoice, ready to send.
+  if (status === "DELIVERED" && before.status !== "DELIVERED") redirect(`/admin/orders/${id}/invoice?delivered=1`);
 }
 
 export async function createManualOrder(fd: FormData) {
   await requireAdmin();
-  const total = int(fd, "total");
+  const lines = (JSON.parse(str(fd, "lines") || "[]") as { productId: string; name: string; quantity: number; price: number }[])
+    .filter((l) => l.name?.trim() && l.quantity > 0)
+    .map((l) => ({ productId: l.productId || null, name: l.name.trim().slice(0, 120), quantity: Math.round(l.quantity), price: Math.max(0, Math.round(l.price || 0)) }));
+  if (!lines.length) throw new Error("Add at least one item.");
+  const ids = lines.flatMap((l) => (l.productId ? [l.productId] : []));
+  const known = new Set((await db.product.findMany({ where: { id: { in: ids } }, select: { id: true } })).map((p) => p.id));
+  const subtotal = lines.reduce((n, l) => n + l.quantity * l.price, 0);
+  const deliveryFee = Math.max(0, int(fd, "deliveryFee"));
   const order = await db.order.create({
     data: {
       code: "TB-" + Math.floor(10000 + Math.random() * 89999),
       customerName: str(fd, "customerName"), phone: str(fd, "phone"), address: str(fd, "address"), area: str(fd, "area"),
       deliveryDate: str(fd, "deliveryDate"), cardMessage: str(fd, "cardMessage"), notes: "Source: " + (str(fd, "source") || "Instagram/WhatsApp") + "\n" + str(fd, "notes"),
-      paymentMethod: str(fd, "paymentMethod") || "COD", status: "CONFIRMED", subtotal: total, deliveryFee: 0, total,
-      items: { create: [{ name: str(fd, "item") || "Custom order", price: total, quantity: 1 }] },
+      paymentMethod: str(fd, "paymentMethod") === "BANK" ? "BANK" : "COD", paymentStatus: fd.get("paid") === "on" ? "PAID" : "UNPAID",
+      status: "CONFIRMED", subtotal, deliveryFee, total: subtotal + deliveryFee,
+      items: { create: lines.map((l) => ({ ...l, productId: l.productId && known.has(l.productId) ? l.productId : null })) },
     },
   });
   revalidatePath("/admin", "layout");
-  redirect(`/admin/orders/${order.id}`);
+  redirect(`/admin/orders/${order.id}/invoice?saved=1`);
 }
 
 // ───────── Bakery accounts ─────────

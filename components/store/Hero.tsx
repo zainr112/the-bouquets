@@ -15,7 +15,7 @@ export default function Hero({ whatsapp, rating, reviewCount, reviewsUrl, hasSto
   const ratingLine = rating ? `${Number(rating).toFixed(1)} on Google${reviewCount ? ` · ${reviewCount} reviews` : ""}` : "";
 
   return (
-    <section className="border-b border-forest-900/10">
+    <section className="overflow-hidden">
       <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-12 md:px-8 lg:grid-cols-[1.1fr_1fr] lg:py-20">
         <div>
           {ratingLine && (
@@ -27,7 +27,7 @@ export default function Hero({ whatsapp, rating, reviewCount, reviewsUrl, hasSto
           )}
 
           <motion.h1 {...fade(0.05)} className="text-[clamp(2.6rem,5.6vw,4.6rem)] leading-[1.02] text-forest-900">
-            Custom bouquets, cakes &amp; gift boxes, <span className="italic text-forest-600">delivered across Lahore.</span>
+            Custom bouquets, cakes &amp; gift boxes, <span className="italic text-rose-700">delivered across Lahore.</span>
           </motion.h1>
 
           <motion.p {...fade(0.15)} className="mt-6 max-w-lg text-[17px] leading-relaxed text-forest-900/70">
@@ -49,12 +49,14 @@ export default function Hero({ whatsapp, rating, reviewCount, reviewsUrl, hasSto
         </div>
 
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.9, delay: 0.1 }} className="relative">
-          <div className="aspect-[4/5] overflow-hidden rounded-[28px] sm:mx-auto sm:max-w-md lg:max-w-none">
+          <div aria-hidden className="absolute -top-6 -right-4 h-36 w-36 rounded-full bg-butter-200 md:h-48 md:w-48" />
+          <div aria-hidden className="absolute -bottom-6 -left-5 h-28 w-28 rounded-full bg-sage-200 md:h-36 md:w-36" />
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[28px] sm:mx-auto sm:max-w-md lg:max-w-none">
             <ProductArt type="BOUQUET" seed="Blush Garden Bouquet" className="h-full w-full" />
           </div>
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.5, ease }}
             className="absolute bottom-5 left-5 flex items-center gap-3 rounded-2xl bg-cream-50/95 px-4 py-3 shadow-lg backdrop-blur sm:left-[calc(50%-14rem+1.25rem)] lg:left-5">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-sage-200 text-forest-800"><Clock className="h-4 w-4" /></span>
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-blush-200 text-rose-700"><Clock className="h-4 w-4" /></span>
             <span className="text-sm leading-tight"><span className="block font-medium">Order by 2 pm</span><span className="text-forest-900/60">delivered today</span></span>
           </motion.div>
           {hasStores && (

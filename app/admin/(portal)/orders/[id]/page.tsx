@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FileText } from "lucide-react";
 import { db } from "@/lib/db";
 import { rs, date, ORDER_STATUS, waLink } from "@/lib/format";
 import { PageHead, Badge } from "@/components/admin/ui";
@@ -13,6 +15,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
   return (
     <>
       <PageHead title={`Order ${o.code}`} sub={`Placed ${date(o.createdAt)}`}>
+        <Link href={`/admin/orders/${o.id}/invoice`} className="btn-ghost"><FileText className="h-4 w-4" /> Invoice</Link>
         <a href={waLink(o.phone, confirmMsg)} target="_blank" rel="noreferrer" className="btn bg-[#25D366] text-forest-950 hover:bg-[#2ee073]"><WhatsAppIcon className="h-4 w-4" /> Message customer</a>
       </PageHead>
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">

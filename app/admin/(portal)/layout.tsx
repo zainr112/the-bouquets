@@ -9,10 +9,10 @@ export default async function PortalLayout({ children }: { children: React.React
   await requireAdmin();
   const newOrders = await db.order.count({ where: { status: "PENDING" } });
   return (
-    <div className="min-h-screen bg-cream-100">
+    <div className="min-h-screen bg-cream-100 print:min-h-0 print:bg-white">
       <Sidebar newOrders={newOrders} />
-      <div className="lg:pl-64">
-        <div className="mx-auto max-w-6xl px-5 py-8 md:px-10 md:py-10">{children}</div>
+      <div className="lg:pl-64 print:pl-0">
+        <div className="mx-auto max-w-6xl px-5 py-8 md:px-10 md:py-10 print:max-w-none print:p-0">{children}</div>
       </div>
     </div>
   );

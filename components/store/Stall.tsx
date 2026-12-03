@@ -62,6 +62,51 @@ function Bunting({ count = 13 }: { count?: number }) {
   );
 }
 
+const CURTAIN =
+  "linear-gradient(180deg, rgba(0,0,0,0) 70%, rgba(0,0,0,0.18)), repeating-linear-gradient(90deg, #b9636b 0 10px, #a4525a 10px 18px, #8f454d 18px 24px, #a4525a 24px 30px)";
+const CONFETTI = ["#F2C14E", "#E9C3C0", "#D3DFCF", "#C98482", "#E2DBEE", "#FBE6A8"];
+
+/** Velvet curtains that sweep open (with a little confetti pop) when the stall scrolls into view. */
+function Curtains() {
+  const spring = { type: "spring", stiffness: 60, damping: 12, delay: 0.45 } as const;
+  return (
+    <motion.div className="pointer-events-none absolute inset-0 z-30 overflow-hidden" initial="closed" whileInView="open" viewport={{ once: true, amount: 0.3 }}>
+      {(["left", "right"] as const).map((side) => (
+        <motion.div
+          key={side}
+          className={`absolute inset-y-0 w-1/2 shadow-[0_0_24px_rgba(0,0,0,0.25)] ${side === "left" ? "left-0 origin-left" : "right-0 origin-right"}`}
+          style={{ background: CURTAIN }}
+          variants={{ closed: { scaleX: 1 }, open: { scaleX: 0.055 } }}
+          transition={spring}
+        >
+          {/* gold tie-back appears once gathered */}
+          <motion.span
+            className="absolute inset-x-0 top-[42%] h-3 rounded-full bg-gradient-to-b from-[#E4C987] to-[#B08D4F] md:h-4"
+            variants={{ closed: { opacity: 0 }, open: { opacity: 1 } }}
+            transition={{ delay: 1.1, duration: 0.3 }}
+          />
+        </motion.div>
+      ))}
+      {Array.from({ length: 22 }).map((_, i) => {
+        const a = (i / 22) * Math.PI * 2;
+        const r = 120 + (i % 4) * 45;
+        return (
+          <motion.span
+            key={i}
+            className="absolute top-1/3 left-1/2 h-2.5 w-2.5 md:h-3 md:w-3"
+            style={{ backgroundColor: CONFETTI[i % CONFETTI.length], borderRadius: i % 3 ? "2px" : "999px" }}
+            variants={{
+              closed: { opacity: 0, x: 0, y: 0, scale: 0, rotate: 0 },
+              open: { opacity: [0, 1, 1, 0], x: Math.cos(a) * r, y: [0, Math.sin(a) * r * 0.7, Math.sin(a) * r * 0.7 + 90], scale: [0, 1.2, 1, 0.8], rotate: 220 + i * 25 },
+            }}
+            transition={{ duration: 1.5, delay: 0.75 + (i % 5) * 0.03, ease: "easeOut" }}
+          />
+        );
+      })}
+    </motion.div>
+  );
+}
+
 function ShelfItem({ p, i }: { p: CardProduct; i: number }) {
   const { add } = useCart();
   return (
@@ -70,7 +115,7 @@ function ShelfItem({ p, i }: { p: CardProduct; i: number }) {
       initial={{ opacity: 0, y: 40 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-40px" }}
-      transition={{ type: "spring", stiffness: 140, damping: 16, delay: 0.5 + i * 0.12 }}
+      transition={{ type: "spring", stiffness: 140, damping: 16, delay: 0.85 + i * 0.12 }}
     >
       {/* hanging price tag */}
       <div className="absolute top-0 right-4 z-10 flex origin-top flex-col items-center md:right-6 group-hover:animate-[swing_1.2s_ease-in-out]">
@@ -125,8 +170,7 @@ export default function Stall({ products, whatsapp }: { products: CardProduct[];
           animate={{ rotate: [-1.5, 1.5, -1.5] }}
           transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
         >
-          <div className="font-display text-[11px] italic tracking-[0.25em] text-cream-100/80">the</div>
-          <div className="font-display text-2xl leading-none text-cream-50 md:text-3xl">Bouquets Stall</div>
+          <div className="font-display text-2xl leading-none text-cream-50 md:text-3xl">The Bouquets Stall</div>
         </motion.div>
       </motion.div>
 
@@ -173,6 +217,7 @@ export default function Stall({ products, whatsapp }: { products: CardProduct[];
         <div className="relative bg-blush-200/70 px-3 pb-24 md:px-4 md:pb-28">
           {/* back wall: soft wallpaper dots */}
           <div className="absolute inset-0 opacity-40" style={{ backgroundImage: "radial-gradient(var(--color-blush-300) 1.5px, transparent 1.5px)", backgroundSize: "22px 22px" }} />
+          <Curtains />
           <Bunting />
           <div className="relative grid grid-cols-2 gap-y-10 px-2 md:px-4 lg:grid-cols-4">
             {products.slice(0, 4).map((p, i) => <ShelfItem key={p.id} p={p} i={i} />)}
