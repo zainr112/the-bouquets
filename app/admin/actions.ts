@@ -1,10 +1,8 @@
 "use server";
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
-import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { saveImage } from "@/lib/uploads";
 import { createSession, destroySession, requireAdmin } from "@/lib/auth";
 import { slugify, PRODUCT_TYPES, ORDER_STATUS, EXPENSE_CATEGORIES } from "@/lib/format";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
@@ -27,17 +25,6 @@ export async function logout() {
 }
 
 // ───────── Products ─────────
-async function saveImage(file: FormDataEntryValue | null) {
-  if (!file || typeof file === "string" || file.size === 0) return undefined;
-  const ext = (path.extname(file.name) || ".jpg").toLowerCase();
-  if (![".jpg", ".jpeg", ".png", ".webp", ".avif"].includes(ext)) throw new Error("Please upload a JPG, PNG or WEBP image.");
-  const dir = path.join(process.cwd(), "uploads");
-  await mkdir(dir, { recursive: true });
-  const name = randomUUID() + ext;
-  await writeFile(path.join(dir, name), Buffer.from(await file.arrayBuffer()));
-  return `/uploads/${name}`;
-}
-
 async function uniqueSlug(base: string, id?: string) {
   let slug = slugify(base) || "product";
   for (let i = 2; ; i++) {

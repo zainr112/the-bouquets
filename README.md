@@ -1,17 +1,21 @@
 # The Bouquets — online store + studio portal
 
-Next.js 16 · Tailwind CSS 4 · Motion · Prisma (SQLite locally)
+Next.js 16 · Tailwind CSS 4 · Motion · Prisma on Cloudflare D1 · photos in R2 · runs on Cloudflare Workers via OpenNext
 
 ## Run it
 
 ```bash
 npm install
-npm run setup     # creates the database + sample products, occasions, bakery accounts
+cp .dev.vars.example .dev.vars   # then set ADMIN_PASSWORD and SESSION_SECRET
+npm run setup     # creates the local D1 database + sample products, occasions, bakery accounts
 npm run dev       # http://localhost:3000
 ```
 
 - **Store:** http://localhost:3000
-- **Studio portal:** http://localhost:3000/admin, password is `ADMIN_PASSWORD` in `.env` (change it!)
+- **Studio portal:** http://localhost:3000/admin, password is `ADMIN_PASSWORD` in `.dev.vars`
+
+`npm run dev` uses local copies of the D1 database and the R2 photo bucket, kept in `.wrangler/state`.
+To try the real Workers runtime before deploying: `npm run preview` (http://localhost:8787).
 
 ## What's where
 
@@ -41,6 +45,76 @@ npm run dev       # http://localhost:3000
 3. Bakery accounts: the 3 Cake A Lot branches are **samples**, so rename them to the real branches with their addresses
 4. Upload real product photos (portrait 4:5 looks best). Until then, illustrations are shown.
 
-## Going live
-SQLite + local `uploads/` folder works on any VPS (e.g. a small DigitalOcean/Hetzner server with `npm run build && npm start`).
-For Vercel-style hosting, switch `prisma/schema.prisma` to Postgres (e.g. Neon/Supabase) and move image uploads to cloud storage, because those hosts don't keep files on disk.
+## Going live on Cloudflare Workers
+
+The site runs on Cloudflare Workers through the [OpenNext adapter](https://opennext.js.org/cloudflare):
+
+| Piece | Where it lives | Binding in `wrangler.jsonc` |
+|---|---|---|
+| Database (Prisma) | D1 database `the-bouquets` | `DB` |
+| Product photos (`/uploads/…`) | R2 bucket `the-bouquets-uploads` | `UPLOADS` |
+| Next.js page cache | R2 bucket `the-bouquets-opennext-cache` | `NEXT_INC_CACHE_R2_BUCKET` |
+| Logo resizing (`next/image`) | Cloudflare Images | `IMAGES` |
+| Admin password, session secret | Worker secrets | `ADMIN_PASSWORD`, `SESSION_SECRET` |
+
+### First deploy, step by step
+
+1. **Cloudflare account.** Sign up at dash.cloudflare.com (the free Workers plan is enough to start).
+   In the dashboard open **R2 Object Storage** once and enable it (it asks for a card, but the free tier is 10 GB).
+2. **Log in from this folder:**
+   ```bash
+   npm install
+   npx wrangler login
+   ```
+3. **Create the database:**
+   ```bash
+   npx wrangler d1 create the-bouquets
+   ```
+   Copy the `database_id` it prints into `wrangler.jsonc` (replace `00000000-0000-0000-0000-000000000000`).
+4. **Create the two R2 buckets:**
+   ```bash
+   npx wrangler r2 bucket create the-bouquets-uploads
+   npx wrangler r2 bucket create the-bouquets-opennext-cache
+   ```
+5. **Create the tables:**
+   ```bash
+   npm run db:migrate:remote
+   ```
+6. **Add data.** Pick **one** of these:
+   - *Fresh shop with sample data:* `npm run db:seed:remote`
+   - *Bring over your existing shop* (orders, products, bakery accounts from `prisma/bouquets.db` and photos from `uploads/`):
+     ```bash
+     npx tsx scripts/sqlite-to-d1.ts prisma/bouquets.db data-export.sql
+     npx wrangler d1 execute the-bouquets --remote --file data-export.sql
+     bash scripts/upload-photos-to-r2.sh
+     ```
+     Don't run the seed as well: the sample products would clash with your real ones.
+7. **Set the secrets** (you'll be prompted for each value):
+   ```bash
+   npx wrangler secret put ADMIN_PASSWORD
+   npx wrangler secret put SESSION_SECRET     # any random string of 16+ characters
+   ```
+   On the very first deploy the Worker may not exist yet. If `secret put` says so, run step 8 first, then come back to this step.
+8. **Deploy:**
+   ```bash
+   npm run deploy
+   ```
+   It prints your URL, e.g. `https://the-bouquets.<your-subdomain>.workers.dev`. Open `/admin` and log in.
+9. **Your own domain (optional).** Dashboard → Workers & Pages → `the-bouquets` → Settings → Domains & Routes → Add → Custom domain (the domain must be on Cloudflare).
+
+### Later changes
+
+- **Code changes:** `npm run deploy`.
+- **Database changes:** edit `prisma/schema.prisma`, then
+  ```bash
+  npm run db:migration:new describe_the_change   # writes migrations/000N_describe_the_change.sql via prisma migrate diff
+  npm run db:migrate:local                       # try it locally
+  npm run db:migrate:remote                      # then on the live database
+  ```
+- **Sample data:** edit `prisma/seed.ts`, then `npm run db:seed:sql` to regenerate `prisma/seed.sql`.
+- **Logs:** `npx wrangler tail`, or Workers & Pages → `the-bouquets` → Logs.
+- **Back up the database:** `npx wrangler d1 export the-bouquets --remote --output backup.sql`.
+
+### Good to know
+- `next` is pinned to **16.4.6**. Next 16.5 loads a build manifest at runtime in a way the current OpenNext adapter (1.20.x) doesn't patch, so every page answers *Internal Server Error* on Workers. Upgrade only once an OpenNext release supports 16.5, and check with `npm run preview` first.
+- Photo URLs stay `/uploads/<file>`; the route reads them from R2 and caches them for a year.

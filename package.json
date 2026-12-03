@@ -4,18 +4,28 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "npm run cf-typegen && prisma generate && next build",
     "start": "next start",
-    "db:push": "prisma db push",
-    "db:seed": "tsx prisma/seed.ts",
-    "setup": "prisma db push && tsx prisma/seed.ts"
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "postinstall": "prisma generate",
+    "db:migrate:local": "wrangler d1 migrations apply the-bouquets --local",
+    "db:migrate:remote": "wrangler d1 migrations apply the-bouquets --remote",
+    "db:seed:sql": "tsx prisma/seed.ts",
+    "db:seed:local": "wrangler d1 execute the-bouquets --local --file prisma/seed.sql",
+    "db:seed:remote": "wrangler d1 execute the-bouquets --remote --file prisma/seed.sql",
+    "setup": "npm run db:migrate:local && npm run db:seed:local",
+    "db:migration:new": "bash scripts/new-migration.sh"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.20.19",
+    "@prisma/adapter-d1": "^6.19.3",
     "@prisma/client": "^6.19.3",
     "jose": "^6.2.19",
     "lucide-react": "^1.87.0",
     "motion": "^14.14.0",
-    "next": "^16.5.0",
+    "next": "16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1"
@@ -28,6 +38,7 @@
     "prisma": "^6.19.3",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.171.0"
   }
 }

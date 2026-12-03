@@ -1,0 +1,45 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "the-bouquets",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+
+  // Static files (/_next/static, /public) built by OpenNext
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+
+  // Lets the worker call itself (OpenNext uses it for cache revalidation)
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "the-bouquets" }
+  ],
+
+  // The shop database (Prisma talks to it through @prisma/adapter-d1, see lib/db.ts)
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "the-bouquets",
+      // Replace with the id printed by `npx wrangler d1 create the-bouquets`
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "r2_buckets": [
+    // Product photos uploaded in Admin → Products, served at /uploads/<file>
+    { "binding": "UPLOADS", "bucket_name": "the-bouquets-uploads" },
+    // Next.js page cache used by OpenNext
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "the-bouquets-opennext-cache" }
+  ],
+
+  // next/image optimisation (the logo)
+  "images": { "binding": "IMAGES" },
+
+  "observability": { "enabled": true }
+
+  // Secrets (not stored here): ADMIN_PASSWORD, SESSION_SECRET
+  //   npx wrangler secret put ADMIN_PASSWORD
+  //   npx wrangler secret put SESSION_SECRET
+}
