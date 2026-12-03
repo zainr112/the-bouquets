@@ -254,3 +254,25 @@ export async function saveSettings(fd: FormData) {
   }
   revalidatePath("/", "layout");
 }
+
+// ───────── Reviews ─────────
+export async function saveReview(fd: FormData) {
+  await requireAdmin();
+  const name = str(fd, "name");
+  const text = str(fd, "text");
+  if (!name || !text) return;
+  const rating = Math.min(5, Math.max(1, int(fd, "rating") || 5));
+  await db.review.create({ data: { name: name.slice(0, 80), text: text.slice(0, 1200), rating, when: str(fd, "when").slice(0, 40), sortOrder: int(fd, "sortOrder") } });
+  revalidatePath("/", "layout");
+}
+export async function toggleReview(id: string) {
+  await requireAdmin();
+  const r = await db.review.findUniqueOrThrow({ where: { id } });
+  await db.review.update({ where: { id }, data: { visible: !r.visible } });
+  revalidatePath("/", "layout");
+}
+export async function deleteReview(id: string) {
+  await requireAdmin();
+  await db.review.delete({ where: { id } });
+  revalidatePath("/", "layout");
+}

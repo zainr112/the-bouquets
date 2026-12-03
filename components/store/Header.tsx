@@ -67,7 +67,6 @@ export default function Header({ occasions, announcement, whatsapp }: { occasion
                       {occasions.map((o) => (
                         <Link key={o.slug} href={`/occasions/${o.slug}`} className="group rounded-xl px-4 py-3 transition hover:bg-sage-100">
                           <div className="font-display text-lg leading-tight">{o.name}</div>
-                          <div className="line-clamp-1 text-xs text-forest-900/55">{o.tagline}</div>
                         </Link>
                       ))}
                     </div>

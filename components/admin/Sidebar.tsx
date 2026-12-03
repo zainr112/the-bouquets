@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { LayoutGrid, Flower2, ShoppingBag, Tags, Landmark, Receipt, Settings, LogOut, ExternalLink, Menu, X, Store } from "lucide-react";
+import { LayoutGrid, Flower2, ShoppingBag, Tags, Landmark, Receipt, Settings, LogOut, ExternalLink, Menu, X, Store, Star } from "lucide-react";
 import { logout } from "@/app/admin/actions";
 
 const NAV = [
@@ -10,6 +10,7 @@ const NAV = [
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
   { href: "/admin/products", label: "Products", icon: Flower2 },
   { href: "/admin/occasions", label: "Occasions", icon: Tags },
+  { href: "/admin/reviews", label: "Reviews", icon: Star },
   { section: "Finance" },
   { href: "/admin/finance", label: "Finance overview", icon: Landmark, exact: true },
   { href: "/admin/finance/accounts", label: "Bakery accounts", icon: Store },

@@ -157,3 +157,15 @@ model Setting {
   key   String @id
   value String
 }
+
+/// Customer reviews copied from Google Maps, shown on the home page.
+model Review {
+  id        String   @id @default(cuid())
+  name      String
+  rating    Int      @default(5)
+  text      String
+  when      String   @default("") // e.g. "March 2026" or "2 weeks ago"
+  visible   Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}

@@ -8,6 +8,9 @@ export const DEFAULT_SETTINGS = {
   bankDetails: "Bank: —\nAccount title: The Bouquets\nIBAN: —",
   announcement: "Same-day delivery across Lahore on orders before 2 pm",
   businessAddress: "Lahore, Pakistan",
+  googleReviewsUrl: "",
+  googleRating: "",
+  googleReviewCount: "",
 };
 export type Settings = typeof DEFAULT_SETTINGS;
 
