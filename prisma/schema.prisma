@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────── Store ───────────────────────────
+
+model Occasion {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  tagline   String    @default("")
+  accent    String    @default("#E9C3C0") // colour used on the occasion tile
+  sortOrder Int       @default(0)
+  products  Product[]
+  createdAt DateTime  @default(now())
+}
+
+model Product {
+  id           String          @id @default(cuid())
+  name         String
+  slug         String          @unique
+  description  String          @default("")
+  type         String          @default("BOUQUET") // BOUQUET | CAKE | BASKET | BOX | FLOWERS | COMBO
+  price        Int // PKR
+  comparePrice Int?
+  image        String?
+  trending     Boolean         @default(false)
+  active       Boolean         @default(true)
+  inStock      Boolean         @default(true)
+  occasions    Occasion[]
+  orderItems   OrderItem[]
+  stockItems   InvoiceItem[]
+  returnItems  StockReturn[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  code          String      @unique // e.g. TB-4821
+  customerName  String
+  phone         String
+  address       String
+  area          String      @default("")
+  deliveryDate  String      @default("")
+  cardMessage   String      @default("")
+  notes         String      @default("")
+  paymentMethod String      @default("COD") // COD | BANK
+  paymentStatus String      @default("UNPAID") // UNPAID | PAID
+  status        String      @default("PENDING") // PENDING | CONFIRMED | PREPARING | OUT_FOR_DELIVERY | DELIVERED | CANCELLED
+  subtotal      Int
+  deliveryFee   Int         @default(0)
+  total         Int
+  items         OrderItem[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model OrderItem {
+  id        String   @id @default(cuid())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId   String
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productId String?
+  name      String
+  price     Int
+  quantity  Int
+}
+
+// ─────────────────────────── Finance ───────────────────────────
+
+/// A bakery outlet (e.g. a Cake A Lot branch) that displays & sells your products.
+model BakeryAccount {
+  id           String        @id @default(cuid())
+  name         String // "Cake A Lot"
+  branch       String // "Gulberg"
+  address      String        @default("")
+  contactName  String        @default("")
+  contactPhone String        @default("")
+  paymentTerms Int           @default(15) // days until invoice is due
+  showOnSite   Boolean       @default(true)
+  active       Boolean       @default(true)
+  invoices     Invoice[]
+  payments     Payment[]
+  returns      StockReturn[]
+  createdAt    DateTime      @default(now())
+}
+
+/// Every stock drop at a bakery creates one invoice.
+model Invoice {
+  id          String        @id @default(cuid())
+  number      String        @unique // INV-0001
+  account     BakeryAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  accountId   String
+  issueDate   DateTime      @default(now())
+  dueDate     DateTime
+  notes       String        @default("")
+  total       Int
+  items       InvoiceItem[]
+  payments    Payment[]
+  createdAt   DateTime      @default(now())
+}
+
+model InvoiceItem {
+  id        String   @id @default(cuid())
+  invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  invoiceId String
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productId String?
+  name      String
+  quantity  Int
+  unitPrice Int
+}
+
+model Payment {
+  id        String        @id @default(cuid())
+  account   BakeryAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  accountId String
+  invoice   Invoice?      @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  invoiceId String?
+  amount    Int
+  method    String        @default("CASH") // CASH | BANK | CHEQUE
+  reference String        @default("")
+  date      DateTime      @default(now())
+  createdAt DateTime      @default(now())
+}
+
+/// Unsold / damaged stock taken back from a bakery — credited to the account.
+model StockReturn {
+  id        String        @id @default(cuid())
+  account   BakeryAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  accountId String
+  product   Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productId String?
+  name      String
+  quantity  Int
+  credit    Int // total amount credited back
+  reason    String        @default("")
+  date      DateTime      @default(now())
+}
+
+model Expense {
+  id        String   @id @default(cuid())
+  category  String // FLOWERS | PACKAGING | BAKERY_SUPPLIES | DELIVERY | MARKETING | OTHER
+  amount    Int
+  note      String   @default("")
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+}
+
+model Setting {
+  key   String @id
+  value String
+}

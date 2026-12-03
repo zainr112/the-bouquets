@@ -1,0 +1,29 @@
+import { getSettings } from "@/lib/settings";
+import { PageHead } from "@/components/admin/ui";
+import { saveSettings } from "../../actions";
+
+export default async function SettingsPage() {
+  const s = await getSettings();
+  const F = ({ k, label, hint, area }: { k: keyof typeof s; label: string; hint?: string; area?: boolean }) => (
+    <div>
+      <label className="label">{label}</label>
+      {area ? <textarea name={k} defaultValue={s[k]} rows={4} className="field" /> : <input name={k} defaultValue={s[k]} className="field" />}
+      {hint && <p className="mt-1 text-xs text-forest-900/45">{hint}</p>}
+    </div>
+  );
+  return (
+    <>
+      <PageHead title="Settings" sub="Store details used across the website, checkout and invoices." />
+      <form action={saveSettings} className="card grid max-w-3xl gap-5 p-6 sm:grid-cols-2">
+        <F k="whatsapp" label="WhatsApp number" hint="All WhatsApp buttons go here, e.g. 03001234567" />
+        <F k="instagram" label="Instagram handle" hint="Without the @" />
+        <F k="deliveryFee" label="Delivery fee (Rs.)" />
+        <F k="freeDeliveryOver" label="Free delivery over (Rs.)" hint="0 to turn off" />
+        <div className="sm:col-span-2"><F k="announcement" label="Top-bar announcement" /></div>
+        <div className="sm:col-span-2"><F k="businessAddress" label="Business address (shown on invoices)" /></div>
+        <div className="sm:col-span-2"><F k="bankDetails" label="Bank details" hint="Shown to customers who pick bank transfer, and on invoices." area /></div>
+        <div className="sm:col-span-2"><button className="btn-primary">Save settings</button></div>
+      </form>
+    </>
+  );
+}

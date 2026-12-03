@@ -1,0 +1,80 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { LayoutGrid, Flower2, ShoppingBag, Tags, Landmark, Receipt, Settings, LogOut, ExternalLink, Menu, X, Store } from "lucide-react";
+import { logout } from "@/app/admin/actions";
+
+const NAV = [
+  { href: "/admin", label: "Overview", icon: LayoutGrid, exact: true },
+  { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
+  { href: "/admin/products", label: "Products", icon: Flower2 },
+  { href: "/admin/occasions", label: "Occasions", icon: Tags },
+  { section: "Finance" },
+  { href: "/admin/finance", label: "Finance overview", icon: Landmark, exact: true },
+  { href: "/admin/finance/accounts", label: "Bakery accounts", icon: Store },
+  { href: "/admin/finance/expenses", label: "Expenses", icon: Receipt },
+  { section: "" },
+  { href: "/admin/settings", label: "Settings", icon: Settings },
+] as const;
+
+export default function Sidebar({ newOrders }: { newOrders: number }) {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const nav = (
+    <nav className="flex flex-1 flex-col gap-0.5 px-3">
+      {NAV.map((n, i) =>
+        "section" in n ? (
+          <div key={i} className="eyebrow mt-6 mb-2 px-3 text-cream-100/35">{n.section}</div>
+        ) : (
+          (() => {
+            const active = "exact" in n && n.exact ? path === n.href : path.startsWith(n.href);
+            const Icon = n.icon;
+            return (
+              <Link key={n.href} href={n.href} onClick={() => setOpen(false)}
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] transition ${active ? "bg-cream-100 text-forest-900" : "text-cream-100/75 hover:bg-cream-100/10 hover:text-cream-100"}`}>
+                <Icon className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                <span className="flex-1">{n.label}</span>
+                {n.href === "/admin/orders" && newOrders > 0 && (
+                  <span className="rounded-full bg-blush-300 px-2 py-0.5 text-[11px] font-semibold text-forest-900">{newOrders}</span>
+                )}
+              </Link>
+            );
+          })()
+        )
+      )}
+      <div className="mt-auto space-y-0.5 pb-5 pt-6">
+        <Link href="/" target="_blank" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] text-cream-100/60 hover:text-cream-100">
+          <ExternalLink className="h-[18px] w-[18px]" strokeWidth={1.6} /> View store
+        </Link>
+        <form action={logout}>
+          <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] text-cream-100/60 hover:text-cream-100">
+            <LogOut className="h-[18px] w-[18px]" strokeWidth={1.6} /> Sign out
+          </button>
+        </form>
+      </div>
+    </nav>
+  );
+  const brand = (
+    <div className="px-6 py-7">
+      <div className="font-display text-xs italic tracking-[0.2em] text-cream-100/60">the</div>
+      <div className="font-display text-2xl leading-none text-cream-100">Bouquets</div>
+      <div className="eyebrow mt-2 text-[10px] text-blush-300">Studio</div>
+    </div>
+  );
+  return (
+    <>
+      <aside className="no-print fixed inset-y-0 left-0 hidden w-64 flex-col bg-forest-900 lg:flex">{brand}{nav}</aside>
+      <div className="no-print sticky top-0 z-30 flex items-center justify-between bg-forest-900 px-5 py-3 lg:hidden">
+        <span className="font-display text-xl text-cream-100">The Bouquets <span className="text-sm italic text-blush-300">studio</span></span>
+        <button onClick={() => setOpen(true)} className="text-cream-100" aria-label="Menu"><Menu className="h-6 w-6" /></button>
+      </div>
+      {open && (
+        <div className="no-print fixed inset-0 z-50 flex flex-col overflow-y-auto bg-forest-900 lg:hidden">
+          <div className="flex items-start justify-between pr-5">{brand}<button onClick={() => setOpen(false)} className="mt-7 text-cream-100"><X className="h-6 w-6" /></button></div>
+          {nav}
+        </div>
+      )}
+    </>
+  );
+}
