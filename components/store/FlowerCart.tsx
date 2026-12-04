@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCart } from "@/lib/cart";
 import { rs, waLink } from "@/lib/format";
-import ProductImage from "./ProductImage";
+import { roseSpiral } from "./Doodles";
 import type { CardProduct } from "./ProductCard";
 import type { StallConfig } from "@/lib/stall";
 
@@ -26,25 +26,62 @@ function Wheel({ className = "" }: { className?: string }) {
   );
 }
 
-function CartItem({ p }: { p: CardProduct }) {
+const BLOOMS = [
+  { petal: "#b3262e", dark: "#7c161c" }, // red roses
+  { petal: "#f1c9c6", dark: "#c98482" }, // blush
+  { petal: "#fbf7ef", dark: "#cfc6b4" }, // ivory
+  { petal: "#efd27a", dark: "#b8913a" }, // butter
+];
+
+/** A galvanised flower bucket, drawn — no photo. */
+function Bucket({ tone }: { tone: number }) {
+  const c = BLOOMS[tone % BLOOMS.length];
+  const heads: [number, number, number][] = [[46, 58, 15], [80, 48, 17], [114, 58, 15], [62, 80, 14], [98, 78, 15], [30, 82, 11], [130, 84, 11]];
+  return (
+    <svg viewBox="0 0 160 190" className="h-auto w-full" aria-hidden>
+      {/* stems & leaves */}
+      {[40, 60, 80, 100, 120].map((x) => <path key={x} d={`M${x} 90 Q${80 + (x - 80) * 0.4} 120 ${80 + (x - 80) * 0.3} 130`} stroke="#3f6b4f" strokeWidth="2" fill="none" />)}
+      {[[28, 96, -30], [132, 96, 210], [56, 100, -60], [104, 100, 240]].map(([x, y, r]) => (
+        <ellipse key={`${x}${y}`} cx={x} cy={y} rx="14" ry="5.5" fill="#4b7a5c" transform={`rotate(${r} ${x} ${y})`} />
+      ))}
+      {/* blooms */}
+      {heads.map(([x, y, r], i) => (
+        <g key={i}>
+          <circle cx={x} cy={y} r={r} fill={c.petal} stroke={c.dark} strokeWidth="1.2" />
+          <path d={roseSpiral(x, y, r * 0.75)} fill="none" stroke={c.dark} strokeWidth="1.2" strokeLinecap="round" />
+        </g>
+      ))}
+      {[[20, 66], [140, 64], [70, 30], [96, 28], [140, 100]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2.6" fill="#fdfcf9" stroke="#cfc6b4" strokeWidth="0.8" />)}
+      {/* bucket */}
+      <path d="M28 112 L132 112 L120 184 L40 184 Z" fill="#b9bfba" stroke="#6f7772" strokeWidth="1.4" />
+      <path d="M24 108 L136 108 L134 118 L26 118 Z" fill="#d3d8d4" stroke="#6f7772" strokeWidth="1.4" />
+      <path d="M36 140 L124 140 M38 160 L122 160" stroke="#8d958f" strokeWidth="1" />
+      <path d="M60 118 L56 184" stroke="#e6e9e7" strokeWidth="3" opacity="0.7" />
+    </svg>
+  );
+}
+
+function CartItem({ p, i }: { p: CardProduct; i: number }) {
   const { add } = useCart();
   return (
-    <div className="flex w-[64%] shrink-0 snap-start flex-col sm:w-[40%] md:w-auto">
-      <Link href={`/product/${p.slug}`} className="block aspect-[4/5] overflow-hidden border-[5px] border-cream-50 bg-cream-200 shadow-[0_10px_24px_-14px_rgba(0,0,0,0.5)]">
-        <ProductImage image={p.image} type={p.type} name={p.name} />
+    <div className="flex flex-col items-center">
+      <Link href={`/product/${p.slug}`} className="relative block w-full max-w-[190px] transition duration-300 hover:-translate-y-1" aria-label={p.name}>
+        <Bucket tone={i} />
+        {/* hanging tag */}
+        <span className="absolute -right-1 top-[62%] flex rotate-6 flex-col items-center" aria-hidden>
+          <span className="h-4 w-px bg-forest-900/50" />
+          <span className="bg-[#c8a77c] px-2 py-1 text-[10px] font-semibold tabular-nums tracking-wide text-forest-950 shadow-sm">{rs(p.price)}</span>
+        </span>
       </Link>
-      {/* crate front */}
-      <div className="-mt-3 relative z-10 mx-auto h-4 w-[88%] rounded-[2px] bg-[#8a6a49] shadow-[inset_0_-2px_0_rgba(0,0,0,0.18)]" aria-hidden />
-      <div className="mt-3 text-center">
-        <Link href={`/product/${p.slug}`} className="font-display text-[18px] leading-tight">{p.name}</Link>
-        <div className="mt-0.5 text-[13px] text-stone-500">{rs(p.price)}</div>
+      <div className="mt-2 text-center">
+        <Link href={`/product/${p.slug}`} className="font-display text-[15px] leading-tight md:text-[18px]">{p.name}</Link>
         {p.inStock ? (
           <button onClick={() => add({ id: p.id, slug: p.slug, name: p.name, price: p.price, image: p.image, type: p.type })}
-            className="mt-2 text-[11px] uppercase tracking-[0.16em] underline underline-offset-4 hover:text-forest-600">
+            className="mt-1.5 block w-full text-[11px] uppercase tracking-[0.16em] underline underline-offset-4 hover:text-forest-600">
             Add to bag
           </button>
         ) : (
-          <div className="mt-2 text-[11px] uppercase tracking-[0.16em] text-stone-500">Sold out</div>
+          <div className="mt-1.5 text-[11px] uppercase tracking-[0.16em] text-stone-500">Sold out</div>
         )}
       </div>
     </div>
@@ -83,8 +120,8 @@ export default function FlowerCart({ products, whatsapp, config: c }: { products
       <div className="relative px-3 md:px-10">
         <span className="absolute inset-y-0 left-2 w-[5px] md:left-6" style={{ background: GREEN }} aria-hidden />
         <span className="absolute inset-y-0 right-2 w-[5px] md:right-6" style={{ background: GREEN }} aria-hidden />
-        <div className="-mx-3 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pt-8 pb-6 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:gap-7 md:overflow-visible md:px-4 md:pt-10">
-          {products.slice(0, 4).map((p) => <CartItem key={p.id} p={p} />)}
+        <div className="grid grid-cols-2 gap-x-3 gap-y-6 px-5 pt-8 pb-6 md:grid-cols-4 md:gap-7 md:px-4 md:pt-10">
+          {products.slice(0, 4).map((p, i) => <CartItem key={p.id} p={p} i={i} />)}
         </div>
       </div>
 

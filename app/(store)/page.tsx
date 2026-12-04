@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { db } from "@/lib/db";
 import { deliveryAreas, getSettings } from "@/lib/settings";
 import { getStall } from "@/lib/stall";
@@ -7,7 +6,7 @@ import { cardSelect } from "@/lib/queries";
 import { rs, waLink } from "@/lib/format";
 import FlowerCart from "@/components/store/FlowerCart";
 import Reviews from "@/components/store/Reviews";
-import ProductImage from "@/components/store/ProductImage";
+import { BouquetDoodle, CakeDoodle, BasketDoodle, GiftBoxDoodle, CardDoodle, BowDoodle, TagDoodle, Sticker, Sprig, BrandTag } from "@/components/store/Doodles";
 
 function SectionHead({ eyebrow, title, sub, link, center }: { eyebrow?: string; title: string; sub?: string; link?: { href: string; label: string }; center?: boolean }) {
   return (
@@ -24,7 +23,7 @@ function SectionHead({ eyebrow, title, sub, link, center }: { eyebrow?: string; 
 
 export default async function Home() {
   const stall = await getStall();
-  const [occasions, trending, stores, s, reviews, byType, heroProducts] = await Promise.all([
+  const [occasions, trending, stores, s, reviews, byType] = await Promise.all([
     db.occasion.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true, slug: true, tagline: true } }),
     stall.shelf.length
       ? db.product.findMany({ where: { active: true, id: { in: stall.shelf } }, select: cardSelect }).then((ps) => stall.shelf.map((id) => ps.find((p) => p.id === id)).filter((p) => !!p))
@@ -33,23 +32,20 @@ export default async function Home() {
     getSettings(),
     db.review.findMany({ where: { visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true, name: true, rating: true, text: true, when: true } }),
     db.product.groupBy({ by: ["type"], where: { active: true }, _min: { price: true }, _count: true }),
-    db.product.findMany({ where: { active: true, image: { not: null } }, select: { image: true, type: true, name: true }, orderBy: [{ trending: "desc" }, { updatedAt: "desc" }], take: 5 }),
   ]);
   const showReviews = reviews.length > 0 || !!s.googleReviewsUrl;
   const areas = deliveryAreas(s);
   const fees = areas.map((a) => a.fee);
   const feeRange = fees.length ? (Math.min(...fees) === Math.max(...fees) ? rs(fees[0]) : `${rs(Math.min(...fees))} – ${rs(Math.max(...fees))}`) : "";
-  const hero = heroProducts[0];
 
   const categories = [
-    { type: "BOUQUET", label: "Bouquets" },
-    { type: "CAKE", label: "Cakes" },
-    { type: "BASKET", label: "Gift baskets" },
-    { type: "BOX", label: "Gift boxes" },
+    { type: "BOUQUET", label: "Bouquets", note: "Hand-tied, wrapped your way", Art: BouquetDoodle, bg: "bg-blush-100" },
+    { type: "CAKE", label: "Cakes", note: "Piped, bowed and personalised", Art: CakeDoodle, bg: "bg-cream-200" },
+    { type: "BASKET", label: "Gift baskets", note: "Flowers, treats and more", Art: BasketDoodle, bg: "bg-sage-100" },
+    { type: "BOX", label: "Gift boxes", note: "Blooms and chocolates, boxed", Art: GiftBoxDoodle, bg: "bg-butter-100" },
   ].map((c) => {
     const t = byType.find((b) => b.type === c.type);
-    const img = heroProducts.find((p) => p.type === c.type)?.image ?? null;
-    return { ...c, from: t?._min.price ?? null, count: t?._count ?? 0, image: img };
+    return { ...c, from: t?._min.price ?? null, count: t?._count ?? 0 };
   });
 
   const faqs: [string, string][] = [
@@ -64,15 +60,16 @@ export default async function Home() {
   return (
     <>
       {/* Hero */}
-      <section className="border-b border-line">
-        <div className="container-x grid items-center gap-10 py-10 md:py-16 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:py-20">
-          <div className="order-2 lg:order-1">
+      <section className="overflow-hidden border-b border-line">
+        <div className="container-x grid items-center gap-12 py-12 md:py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:py-20">
+          <div>
             <div className="eyebrow text-stone-500">Florist &amp; gifting · Lahore</div>
-            <h1 className="mt-5 text-[44px] leading-[1.02] sm:text-[56px] lg:text-[72px]">
+            <h1 className="mt-5 text-[46px] leading-[1.02] sm:text-[58px] lg:text-[74px]">
               Flowers and gifts,<br /><em className="font-normal">made to order.</em>
             </h1>
+            <p className="mt-2 font-script text-[30px] leading-none text-rose-700 md:text-[36px]">wrapped with love, by hand</p>
             <p className="mt-6 max-w-md text-[16px] leading-relaxed text-forest-900/70">
-              Fresh bouquets, cakes and gift baskets, arranged by hand and delivered across Lahore with your message.
+              Fresh bouquets, cakes and gift boxes, finished with satin ribbon, pearls and a handwritten card, and delivered across Lahore.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Link href="/shop" className="btn-primary whitespace-nowrap px-8 py-4">Shop the collection</Link>
@@ -84,16 +81,14 @@ export default async function Home() {
               </div>
             )}
           </div>
-          <div className="order-1 lg:order-2">
-            <div className="relative aspect-[4/3] overflow-hidden bg-cream-200 sm:aspect-[5/4] lg:aspect-[4/5]">
-              {hero ? (
-                <ProductImage image={hero.image} type={hero.type} name={hero.name} />
-              ) : (
-                <div className="grid h-full place-items-center bg-forest-900">
-                  <Image src="/logo-light.png" alt="" width={260} height={260} className="w-1/2 opacity-90" priority />
-                </div>
-              )}
+          <div className="relative mx-auto w-full max-w-[460px]">
+            <div className="relative aspect-[4/5] bg-blush-100">
+              <div className="absolute inset-4 border border-forest-900/15" />
+              <BouquetDoodle className="absolute inset-x-[12%] top-[8%] h-[80%] w-[76%] text-forest-900" />
+              <p className="absolute inset-x-0 bottom-[6%] text-center font-script text-[34px] leading-none text-forest-900/80">for someone special</p>
             </div>
+            <Sticker className="absolute -left-2 -top-5 h-24 w-24 -rotate-12 drop-shadow-sm md:-left-10 md:-top-6 md:h-32 md:w-32" />
+            <div className="absolute -right-1 bottom-16 rotate-[8deg] md:-right-6"><BrandTag /></div>
           </div>
         </div>
       </section>
@@ -121,10 +116,9 @@ export default async function Home() {
         <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:gap-x-6 lg:grid-cols-4">
           {categories.map((c) => (
             <Link key={c.type} href={`/shop?type=${c.type}`} className="group block">
-              <div className="aspect-[4/5] overflow-hidden bg-cream-200">
-                <div className="h-full w-full transition duration-700 group-hover:scale-[1.03]">
-                  <ProductImage image={c.image} type={c.type} name={c.label} />
-                </div>
+              <div className={`relative grid aspect-[4/5] place-items-center overflow-hidden ${c.bg}`}>
+                <c.Art className="h-[72%] w-[72%] text-forest-900 transition duration-500 group-hover:-rotate-2 group-hover:scale-[1.04]" />
+                <span className="absolute inset-x-0 bottom-4 hidden text-center font-script md:block text-[22px] leading-none text-forest-900/70 md:text-[26px]">{c.note}</span>
               </div>
               <div className="mt-4 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
                 <span className="font-display text-[22px] leading-none md:text-[24px]">{c.label}</span>
@@ -164,6 +158,31 @@ export default async function Home() {
           </ul>
         </section>
       )}
+
+      {/* The little things */}
+      <section className="border-y border-line bg-blush-100/60">
+        <div className="container-x section-y">
+          <div className="mb-12 text-center">
+            <Sprig className="mx-auto mb-4 h-5 w-28 text-rose-700" />
+            <h2 className="text-[34px] md:text-[46px]">The little things</h2>
+            <p className="mt-1 font-script text-[28px] text-rose-700">that make it ours</p>
+          </div>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">
+            {[
+              { Art: BowDoodle, t: "Satin & pearls", d: "Every piece is tied off with satin ribbon and a pearl, by hand." },
+              { Art: CardDoodle, t: "A handwritten card", d: "Your message, written out on one of our line-drawn cards. Always free." },
+              { Art: TagDoodle, t: "Our black tag", d: "The little black tag means it was made in our studio in Lahore." },
+              { Art: () => <Sticker className="mx-auto h-24 w-24" />, t: "Signed & sealed", d: "Sealed with our sticker: made with love, by Eeman Dar." },
+            ].map(({ Art, t, d }) => (
+              <div key={t} className="text-center">
+                <div className="mx-auto grid h-28 place-items-center"><Art className="h-24 w-28 text-forest-900" /></div>
+                <div className="mt-4 font-display text-[22px]">{t}</div>
+                <p className="mx-auto mt-1 max-w-[240px] text-[14px] leading-relaxed text-forest-900/65">{d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* Custom orders */}
       <section className="bg-forest-900 text-cream-100">
@@ -262,12 +281,14 @@ export default async function Home() {
 
       {/* About */}
       <section id="about" className="scroll-mt-24 border-t border-line bg-cream-200/50">
+        <Sticker className="mx-auto -mb-6 mt-12 h-20 w-20 md:mt-16" />
         <div className="container-x section-y mx-auto max-w-3xl text-center">
           <div className="eyebrow text-stone-500">About us</div>
           <p className="mt-6 font-display text-[26px] leading-snug md:text-[34px]">
             &ldquo;Every bouquet, cake and gift box we send is wrapped as if it were going to someone we love. Thank you for letting us be part of your occasions.&rdquo;
           </p>
-          <div className="mt-6 text-[13px] uppercase tracking-[0.14em] text-stone-500">Eeman Dar, Founder</div>
+          <div className="mt-6 font-script text-[44px] leading-none text-rose-700">Eeman Dar</div>
+          <div className="mt-1 text-[12px] uppercase tracking-[0.16em] text-stone-500">Founder, The Bouquets</div>
           <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
             <a href={waLink(s.whatsapp, "Hi! Could you help me choose a gift?")} target="_blank" rel="noreferrer" className="btn-primary px-8 py-4">Ask us on WhatsApp</a>
             <a href={`https://instagram.com/${s.instagram}`} target="_blank" rel="noreferrer" className="btn-ghost px-8 py-4">Instagram @{s.instagram}</a>

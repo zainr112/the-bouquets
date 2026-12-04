@@ -15,6 +15,7 @@ export default function Footer({ occasions, whatsapp, instagram }: { occasions: 
           <p className="mt-5 max-w-xs text-[14px] leading-relaxed text-cream-100/60">
             Flowers, cakes and gifts, made to order in Lahore.
           </p>
+          <p className="mt-3 font-script text-[30px] leading-none text-blush-300">made with love, by Eeman</p>
         </div>
         <div>
           <div className={head}>Shop</div>
