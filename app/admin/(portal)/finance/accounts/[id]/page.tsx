@@ -1,85 +1,121 @@
 import { requireOwner } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Truck, Phone } from "lucide-react";
+import { Truck, Phone, FileText } from "lucide-react";
 import { db } from "@/lib/db";
 import { rs, date, todayISO } from "@/lib/format";
-import { invoiceStatus, stockAtBranch } from "@/lib/finance";
-import { PageHead, Stat, Badge, Empty } from "@/components/admin/ui";
+import { stockAtBranch } from "@/lib/finance";
+import { PageHead, Stat, Empty } from "@/components/admin/ui";
 import AccountForm from "@/components/admin/AccountForm";
 import ConfirmButton from "@/components/admin/ConfirmButton";
-import { addPayment, addReturn, deletePayment, deleteReturn } from "../../../../actions";
+import { addPayment, addReturn, deletePayment, deleteReturn, deleteSale } from "../../../../actions";
+import SalesForm from "./SalesForm";
 
 export default async function AccountDetail({ params }: { params: Promise<{ id: string }> }) {
   await requireOwner();
   const { id } = await params;
-  const [a, products] = await Promise.all([
+  const [a] = await Promise.all([
     db.bakeryAccount.findUnique({
       where: { id },
       include: {
-        invoices: { include: { items: true, payments: true }, orderBy: { issueDate: "desc" } },
-        payments: { include: { invoice: true }, orderBy: { date: "desc" } },
+        invoices: { include: { items: true }, orderBy: { issueDate: "desc" } },
+        payments: { orderBy: { date: "desc" } },
         returns: { orderBy: { date: "desc" } },
+        sales: { orderBy: [{ date: "desc" }, { createdAt: "desc" }] },
       },
     }),
-    db.product.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
   ]);
   if (!a) notFound();
 
-  const invoiced = a.invoices.reduce((n, i) => n + i.total, 0);
+  const delivered = a.invoices.reduce((n, i) => n + i.total, 0);
+  const sold = a.sales.reduce((n, x) => n + x.quantity * x.unitPrice, 0);
   const paid = a.payments.reduce((n, p) => n + p.amount, 0);
-  const credited = a.returns.reduce((n, r) => n + r.credit, 0);
-  const balance = invoiced - paid - credited;
-  const invs = a.invoices.map((i) => {
-    const p = i.payments.reduce((n, x) => n + x.amount, 0);
-    return { ...i, paid: p, status: invoiceStatus(i.total, p, i.dueDate) };
-  });
-  const stock = stockAtBranch(a.invoices.flatMap((i) => i.items), a.returns);
+  const balance = sold - paid;
+  const stock = stockAtBranch([...a.invoices].reverse().flatMap((i) => i.items), a.sales, a.returns);
+  const units = stock.reduce((n, x) => n + Math.max(0, x.atBakery), 0);
+  const stockValue = stock.reduce((n, x) => n + Math.max(0, x.atBakery) * x.unitPrice, 0);
+  const salesByDay = [...a.sales.reduce((m, x) => {
+    const k = x.date.toISOString().slice(0, 10);
+    m.set(k, [...(m.get(k) ?? []), x]);
+    return m;
+  }, new Map<string, typeof a.sales>()).entries()];
   const today = todayISO();
 
   return (
     <>
       <PageHead title={`${a.name} · ${a.branch}`} sub={[a.contactName, a.contactPhone, a.address].filter(Boolean).join(" · ") || "Add contact details below"}>
         {a.contactPhone && <a href={`tel:${a.contactPhone}`} className="btn-ghost"><Phone className="h-4 w-4" /> Call</a>}
+        <Link href={`/admin/finance/accounts/${a.id}/statement`} className="btn-ghost"><FileText className="h-4 w-4" /> Statement</Link>
         <Link href={`/admin/finance/accounts/${a.id}/deliver`} className="btn-primary"><Truck className="h-4 w-4" /> Deliver stock</Link>
       </PageHead>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat tone="dark" label="Balance owed" value={rs(balance)} hint={`${a.paymentTerms}-day terms`} />
-        <Stat label="Total invoiced" value={rs(invoiced)} hint={`${a.invoices.length} deliveries`} />
-        <Stat tone="sage" label="Total paid" value={rs(paid)} hint={`${a.payments.length} payments`} />
-        <Stat tone="blush" label="Returns credited" value={rs(credited)} hint={`${a.returns.reduce((n, r) => n + r.quantity, 0)} units`} />
+        <Stat tone="dark" label="Balance owed" value={rs(balance)} hint="Sold minus paid" />
+        <Stat label="Sold" value={rs(sold)} hint={`${a.sales.reduce((n, x) => n + x.quantity, 0)} units`} />
+        <Stat tone="sage" label="Paid" value={rs(paid)} hint={`${a.payments.length} payments`} />
+        <Stat tone="blush" label="Stock at bakery" value={`${units} units`} hint={`Worth ${rs(stockValue)} · ${rs(delivered)} delivered`} />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <div className="card overflow-x-auto">
-          <h2 className="px-5 py-4 text-2xl">Invoices</h2>
-          {invs.length === 0 ? <Empty>No stock delivered yet. Click &ldquo;Deliver stock&rdquo; to raise the first invoice.</Empty> : (
-            <table className="w-full min-w-[560px]">
-              <thead><tr><th className="th">Invoice</th><th className="th">Delivered</th><th className="th">Due</th><th className="th">Status</th><th className="th text-right">Total</th></tr></thead>
+        <div className="card p-5">
+          <h2 className="mb-1 text-2xl">Record sales</h2>
+          <p className="mb-4 text-xs text-forest-900/50">What the bakery sold since your last visit. Sales are added to what they owe you.</p>
+          <SalesForm accountId={a.id} stock={stock.filter((x) => x.atBakery > 0)} />
+        </div>
+        <div className="card p-5">
+          <h2 className="mb-1 text-2xl">Stock at the bakery</h2>
+          <p className="mb-4 text-xs text-forest-900/50">Delivered minus sold minus taken back, all time.</p>
+          {stock.length === 0 ? <p className="text-sm text-forest-900/50">Nothing yet.</p> : (
+            <table className="w-full text-sm">
+              <thead><tr><th className="th !px-2">Item</th><th className="th !px-2 text-right">In</th><th className="th !px-2 text-right">Sold</th><th className="th !px-2 text-right">Back</th><th className="th !px-2 text-right">Left</th></tr></thead>
               <tbody>
-                {invs.map((i) => (
-                  <tr key={i.id} className="hover:bg-cream-50">
-                    <td className="td"><Link href={`/admin/finance/invoices/${i.id}`} className="font-medium underline-offset-4 hover:underline">{i.number}</Link><div className="text-xs text-forest-900/50">{i.items.reduce((n, x) => n + x.quantity, 0)} units</div></td>
-                    <td className="td">{date(i.issueDate)}</td>
-                    <td className="td">{date(i.dueDate)}</td>
-                    <td className="td"><Badge value={i.status} /></td>
-                    <td className="td text-right">{rs(i.total)}{i.paid > 0 && i.paid < i.total && <div className="text-xs text-forest-900/50">{rs(i.total - i.paid)} left</div>}</td>
+                {stock.map((x) => (
+                  <tr key={x.name}>
+                    <td className="td !px-2">{x.name}</td>
+                    <td className="td !px-2 text-right text-forest-900/60">{x.delivered}</td>
+                    <td className="td !px-2 text-right text-forest-900/60">{x.sold}</td>
+                    <td className="td !px-2 text-right text-forest-900/60">{x.returned || "·"}</td>
+                    <td className={`td !px-2 text-right font-semibold ${x.atBakery < 0 ? "text-rose-700" : ""}`}>{x.atBakery}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
         </div>
-        <div className="card p-5">
-          <h2 className="mb-1 text-2xl">Stock placed here</h2>
-          <p className="mb-4 text-xs text-forest-900/50">Delivered minus returned, all time.</p>
-          {stock.length === 0 ? <p className="text-sm text-forest-900/50">Nothing yet.</p> : (
-            <ul className="divide-y divide-forest-900/5 text-sm">
-              {stock.map((s) => (
-                <li key={s.name} className="flex items-center justify-between py-2.5">
-                  <span>{s.name}</span>
-                  <span className="text-right"><span className="font-medium">{s.net}</span> <span className="text-xs text-forest-900/45">({s.delivered} in{s.returned ? ` · ${s.returned} back` : ""})</span></span>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="card overflow-x-auto">
+          <h2 className="px-5 py-4 text-2xl">Delivery notes</h2>
+          {a.invoices.length === 0 ? <Empty>No stock delivered yet. Click &ldquo;Deliver stock&rdquo; to make the first delivery note.</Empty> : (
+            <table className="w-full min-w-[420px]">
+              <thead><tr><th className="th">Note</th><th className="th">Date</th><th className="th text-right">Units</th><th className="th text-right">Value</th></tr></thead>
+              <tbody>
+                {a.invoices.map((i) => (
+                  <tr key={i.id} className="hover:bg-cream-50">
+                    <td className="td"><Link href={`/admin/finance/invoices/${i.id}`} className="font-medium underline-offset-4 hover:underline">{i.number}</Link></td>
+                    <td className="td">{date(i.issueDate)}</td>
+                    <td className="td text-right">{i.items.reduce((n, x) => n + x.quantity, 0)}</td>
+                    <td className="td text-right">{rs(i.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+        <div className="card overflow-x-auto">
+          <h2 className="px-5 py-4 text-2xl">Sales history</h2>
+          {salesByDay.length === 0 ? <Empty>No sales recorded yet.</Empty> : (
+            <ul className="divide-y divide-forest-900/5 border-t border-forest-900/5 text-sm">
+              {salesByDay.map(([day, rows]) => (
+                <li key={day} className="px-5 py-3">
+                  <div className="mb-1.5 flex justify-between font-medium"><span>{date(rows[0].date)}</span><span>{rs(rows.reduce((n, x) => n + x.quantity * x.unitPrice, 0))}</span></div>
+                  {rows.map((x) => (
+                    <div key={x.id} className="flex items-center justify-between gap-3 py-0.5 text-forest-900/65">
+                      <span>{x.quantity} × {x.name} <span className="text-forest-900/40">@ {rs(x.unitPrice)}</span></span>
+                      <form action={deleteSale.bind(null, x.id)}><ConfirmButton message="Delete this sale?" className="text-xs text-rose-700/70 hover:text-rose-700">Remove</ConfirmButton></form>
+                    </div>
+                  ))}
                 </li>
               ))}
             </ul>
@@ -96,12 +132,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
             <div><label className="label">Amount (Rs.) *</label><input name="amount" type="number" min={1} required className="field" /></div>
             <div><label className="label">Date</label><input name="date" type="date" defaultValue={today} className="field" /></div>
             <div><label className="label">Method</label><select name="method" className="field"><option value="CASH">Cash</option><option value="BANK">Bank transfer</option><option value="CHEQUE">Cheque</option></select></div>
-            <div><label className="label">Against invoice</label>
-              <select name="invoiceId" className="field"><option value="">General / on account</option>
-                {invs.filter((i) => i.status !== "PAID").map((i) => <option key={i.id} value={i.id}>{i.number} · {rs(i.total - i.paid)} left</option>)}
-              </select>
-            </div>
-            <div className="sm:col-span-2"><label className="label">Reference</label><input name="reference" className="field" placeholder="Cheque no., transaction ID…" /></div>
+            <div><label className="label">Reference</label><input name="reference" className="field" placeholder="Cheque no. or transaction ID" /></div>
             <div className="sm:col-span-2"><button className="btn-primary">Save payment</button></div>
           </form>
           {a.payments.length > 0 && (
@@ -109,7 +140,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
               {a.payments.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
                   <div><div className="font-medium">{rs(p.amount)} <span className="font-normal text-forest-900/50">· {p.method.toLowerCase()}</span></div>
-                    <div className="text-xs text-forest-900/50">{date(p.date)}{p.invoice ? ` · ${p.invoice.number}` : ""}{p.reference ? ` · ${p.reference}` : ""}</div></div>
+                    <div className="text-xs text-forest-900/50">{date(p.date)}{p.reference ? ` · ${p.reference}` : ""}</div></div>
                   {p.batchId ? (
                     <Link href="/admin/finance/payments" className="text-xs text-forest-900/50 hover:text-forest-900">Combined payment</Link>
                   ) : (
@@ -123,14 +154,15 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
 
         <div className="card p-5">
           <h2 className="mb-1 text-2xl">Take back stock</h2>
-          <p className="mb-4 text-xs text-forest-900/50">Unsold or damaged items collected from the bakery. The credit is taken off their balance.</p>
+          <p className="mb-4 text-xs text-forest-900/50">Unsold or damaged items you collect from the bakery. They come off the stock count; nothing is charged.</p>
           <form action={addReturn} className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="accountId" value={a.id} />
-            <div className="sm:col-span-2"><label className="label">Product *</label>
-              <select name="productId" required className="field"><option value="">Select…</option>{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+            <div className="sm:col-span-2"><label className="label">Item *</label>
+              <select name="item" required className="field"><option value="">Select an item</option>
+                {stock.filter((x) => x.atBakery > 0).map((x) => <option key={x.name} value={x.productId ? `p:${x.productId}` : `n:${x.name}`}>{x.name} ({x.atBakery} at bakery)</option>)}
+              </select>
             </div>
             <div><label className="label">Quantity *</label><input name="quantity" type="number" min={1} required className="field" /></div>
-            <div><label className="label">Credit (Rs.)</label><input name="credit" type="number" min={0} defaultValue={0} className="field" /></div>
             <div><label className="label">Date</label><input name="date" type="date" defaultValue={today} className="field" /></div>
             <div><label className="label">Reason</label><input name="reason" className="field" placeholder="Wilted, unsold…" /></div>
             <div className="sm:col-span-2"><button className="btn-ghost">Save return</button></div>
@@ -139,7 +171,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
             <ul className="mt-6 divide-y divide-forest-900/5 border-t border-forest-900/10 text-sm">
               {a.returns.map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <div><div className="font-medium">{r.quantity}× {r.name}</div><div className="text-xs text-forest-900/50">{date(r.date)} · credit {rs(r.credit)}{r.reason ? ` · ${r.reason}` : ""}</div></div>
+                  <div><div className="font-medium">{r.quantity}× {r.name}</div><div className="text-xs text-forest-900/50">{date(r.date)}{r.reason ? ` · ${r.reason}` : ""}</div></div>
                   <form action={deleteReturn.bind(null, r.id)}><ConfirmButton message="Delete this return?" className="text-xs text-rose-700/70 hover:text-rose-700">Remove</ConfirmButton></form>
                 </li>
               ))}

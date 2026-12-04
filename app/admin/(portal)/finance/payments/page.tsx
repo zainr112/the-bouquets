@@ -1,7 +1,7 @@
 import { requireOwner } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { rs, date, todayISO } from "@/lib/format";
-import { openInvoices } from "@/lib/finance";
+import { openBalances } from "@/lib/finance";
 import { PageHead, Empty } from "@/components/admin/ui";
 import ConfirmButton from "@/components/admin/ConfirmButton";
 import { deleteCombinedPayment } from "@/app/admin/actions";
@@ -13,15 +13,15 @@ const METHOD: Record<string, string> = { CASH: "Cash", BANK: "Bank transfer", CH
 
 export default async function PaymentsPage() {
   await requireOwner();
-  const [accounts, invoices, batches] = await Promise.all([
+  const [accounts, balances, batches] = await Promise.all([
     db.bakeryAccount.findMany({ where: { active: true }, orderBy: [{ name: "asc" }, { branch: "asc" }], select: { id: true, name: true, branch: true } }),
-    openInvoices(),
-    db.paymentBatch.findMany({ orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 50, include: { payments: { include: { account: true, invoice: true } } } }),
+    openBalances(),
+    db.paymentBatch.findMany({ orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 50, include: { payments: { include: { account: true } } } }),
   ]);
   return (
     <>
-      <PageHead title="Payments received" sub="Record one payment that covers several bakeries. It is split across their unpaid invoices, oldest first." />
-      <CombinedPaymentForm accounts={accounts} invoices={invoices} today={todayISO()} />
+      <PageHead title="Payments received" sub="Record one payment that covers several bakeries. It is split by what each bakery owes, in the order you tick them." />
+      <CombinedPaymentForm accounts={accounts} balances={balances} today={todayISO()} />
 
       <h2 className="mt-10 mb-4 font-display text-3xl">History</h2>
       <div className="card overflow-hidden">
@@ -44,7 +44,6 @@ export default async function PaymentsPage() {
                     {b.payments.map((p) => (
                       <tr key={p.id} className="border-t border-forest-900/5">
                         <td className="py-2 pr-3">{p.account.name} · {p.account.branch}</td>
-                        <td className="py-2 pr-3 text-forest-900/55">{p.invoice ? p.invoice.number : "On account"}</td>
                         <td className="py-2 text-right tabular-nums">{rs(p.amount)}</td>
                       </tr>
                     ))}

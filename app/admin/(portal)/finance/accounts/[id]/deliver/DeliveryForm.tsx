@@ -6,14 +6,24 @@ import { createInvoice } from "@/app/admin/actions";
 
 type Line = { productId: string; name: string; quantity: number; unitPrice: number };
 
-export default function DeliveryForm({ accountId, products, previous }: { accountId: string; products: { id: string; name: string; price: number }[]; previous: Line[] }) {
+export default function DeliveryForm({ accountId, products, items, previous }: { accountId: string; products: { id: string; name: string; price: number }[]; items: { name: string; price: number }[]; previous: Line[] }) {
+  const [custom, setCustom] = useState<Record<number, boolean>>({});
   const [lines, setLines] = useState<Line[]>([{ productId: "", name: "", quantity: 1, unitPrice: 0 }]);
   const [discount, setDiscount] = useState(0);
   const set = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
-  const pick = (i: number, id: string) => {
-    const p = products.find((x) => x.id === id);
-    set(i, p ? { productId: p.id, name: p.name, unitPrice: Math.round(p.price * (1 - discount / 100)) } : { productId: "", name: "" });
+  const pick = (i: number, v: string) => {
+    setCustom((c) => ({ ...c, [i]: v === "other" }));
+    if (v.startsWith("p:")) {
+      const p = products.find((x) => x.id === v.slice(2));
+      if (p) return set(i, { productId: p.id, name: p.name, unitPrice: Math.round(p.price * (1 - discount / 100)) });
+    }
+    if (v.startsWith("n:")) {
+      const it = items.find((x) => x.name === v.slice(2));
+      if (it) return set(i, { productId: "", name: it.name, unitPrice: it.price });
+    }
+    set(i, { productId: "", name: "" });
   };
+  const valueOf = (l: Line, i: number) => (custom[i] ? "other" : l.productId ? `p:${l.productId}` : l.name ? `n:${l.name}` : "");
   const applyDiscount = (d: number) => {
     setDiscount(d);
     setLines((ls) => ls.map((l) => { const p = products.find((x) => x.id === l.productId); return p ? { ...l, unitPrice: Math.round(p.price * (1 - d / 100)) } : l; }));
@@ -28,7 +38,7 @@ export default function DeliveryForm({ accountId, products, previous }: { accoun
       <div className="card p-6">
         <div className="mb-5 flex flex-wrap items-end gap-4">
           <div><label className="label">Delivery date</label><input type="date" name="issueDate" defaultValue={today} className="field" /></div>
-          <div><label className="label">Bakery price (% off retail)</label><input type="number" min={0} max={90} value={discount} onChange={(e) => applyDiscount(Number(e.target.value))} className="field w-40" /></div>
+          <div><label className="label">Bakery price (% off shop price)</label><input type="number" min={0} max={90} value={discount} onChange={(e) => applyDiscount(Number(e.target.value))} className="field w-40" /></div>
           {previous.length > 0 && (
             <button type="button" onClick={() => setLines(previous)} className="btn-ghost ml-auto"><History className="h-4 w-4" /> Same as last delivery</button>
           )}
@@ -40,10 +50,14 @@ export default function DeliveryForm({ accountId, products, previous }: { accoun
           {lines.map((l, i) => (
             <div key={i} className="grid grid-cols-2 gap-3 rounded-xl bg-cream-50 p-3 md:grid-cols-[1fr_100px_140px_120px_40px] md:items-center md:bg-transparent md:p-0">
               <div className="col-span-2 md:col-span-1">
-                <select value={l.productId} onChange={(e) => pick(i, e.target.value)} className="field">
-                  <option value="">{l.name && !l.productId ? l.name : "Select product…"}</option>
-                  {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                <select value={valueOf(l, i)} onChange={(e) => pick(i, e.target.value)} className="field">
+                  <option value="">Select an item</option>
+                  {l.name && !l.productId && !items.some((x) => x.name === l.name) && <option value={`n:${l.name}`}>{l.name}</option>}
+                  {items.length > 0 && <optgroup label="Bakery items">{items.map((x) => <option key={x.name} value={`n:${x.name}`}>{x.name}</option>)}</optgroup>}
+                  <optgroup label="Shop products">{products.map((p) => <option key={p.id} value={`p:${p.id}`}>{p.name}</option>)}</optgroup>
+                  <option value="other">Other item (type a name)</option>
                 </select>
+                {custom[i] && <input autoFocus value={l.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="Item name, e.g. Small Bucket" className="field mt-2" />}
               </div>
               <input type="number" min={1} value={l.quantity} onChange={(e) => set(i, { quantity: Number(e.target.value) })} className="field" aria-label="Quantity" />
               <input type="number" min={0} value={l.unitPrice} onChange={(e) => set(i, { unitPrice: Number(e.target.value) })} className="field" aria-label="Unit price" />
@@ -62,8 +76,8 @@ export default function DeliveryForm({ accountId, products, previous }: { accoun
           <span className="font-display text-4xl">{rs(total)}</span>
         </div>
       </div>
-      <div className="card p-6"><label className="label">Notes on invoice</label><textarea name="notes" rows={2} className="field" placeholder="Optional" /></div>
-      <button disabled={!lines.some((l) => l.name && l.quantity > 0)} className="btn-primary px-8 py-4">Create invoice</button>
+      <div className="card p-6"><label className="label">Notes on delivery note</label><textarea name="notes" rows={2} className="field" placeholder="Optional" /></div>
+      <button disabled={!lines.some((l) => l.name && l.quantity > 0)} className="btn-primary px-8 py-4">Create delivery note</button>
     </form>
   );
 }

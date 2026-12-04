@@ -1,52 +1,59 @@
 import { db } from "./db";
 
-export type InvoiceWithPaid = { id: string; number: string; total: number; dueDate: Date; issueDate: Date; paid: number; status: "PAID" | "PARTIAL" | "UNPAID" | "OVERDUE" };
-
-export function invoiceStatus(total: number, paid: number, due: Date): InvoiceWithPaid["status"] {
-  if (paid >= total) return "PAID";
-  if (due < new Date()) return "OVERDUE";
-  return paid > 0 ? "PARTIAL" : "UNPAID";
-}
-
+/**
+ * Bakeries work on sale-or-return: stock is delivered (a delivery note), the bakery reports
+ * what it sold, and pays for that. So a bakery owes the value of its sales minus its payments.
+ */
 export async function accountSummaries() {
   const accounts = await db.bakeryAccount.findMany({
     orderBy: [{ active: "desc" }, { name: "asc" }, { branch: "asc" }],
-    include: { invoices: { include: { payments: true } }, payments: true, returns: true },
+    include: { invoices: { include: { items: true }, orderBy: { issueDate: "asc" } }, payments: true, returns: true, sales: true },
   });
   return accounts.map((a) => {
-    const invoiced = a.invoices.reduce((n, i) => n + i.total, 0);
+    const delivered = a.invoices.reduce((n, i) => n + i.total, 0);
+    const sold = a.sales.reduce((n, s) => n + s.quantity * s.unitPrice, 0);
     const paid = a.payments.reduce((n, p) => n + p.amount, 0);
-    const credited = a.returns.reduce((n, r) => n + r.credit, 0);
-    const overdue = a.invoices.filter((i) => invoiceStatus(i.total, i.payments.reduce((n, p) => n + p.amount, 0), i.dueDate) === "OVERDUE");
+    const stock = stockAtBranch(a.invoices.flatMap((i) => i.items), a.sales, a.returns);
+    const unitsAtBakery = stock.reduce((n, s) => n + Math.max(0, s.atBakery), 0);
+    const stockValue = stock.reduce((n, s) => n + Math.max(0, s.atBakery) * s.unitPrice, 0);
     const lastDelivery = a.invoices.map((i) => i.issueDate).sort((x, y) => +y - +x)[0] ?? null;
-    return { ...a, invoiced, paid, credited, balance: invoiced - paid - credited, overdueCount: overdue.length, lastDelivery };
+    return { ...a, delivered, sold, paid, balance: sold - paid, unitsAtBakery, stockValue, lastDelivery };
   });
 }
 
-/** Units delivered minus units returned, per product name, for one bakery. */
-export function stockAtBranch(items: { name: string; quantity: number }[], returns: { name: string; quantity: number }[]) {
-  const map = new Map<string, { delivered: number; returned: number }>();
+export type StockLine = { name: string; delivered: number; sold: number; returned: number; atBakery: number; unitPrice: number; productId: string | null };
+
+/** Per item name: delivered, sold, taken back, and what is still at the bakery. */
+export function stockAtBranch(
+  items: { name: string; quantity: number; unitPrice: number; productId?: string | null }[],
+  sales: { name: string; quantity: number }[],
+  returns: { name: string; quantity: number }[],
+): StockLine[] {
+  const map = new Map<string, StockLine>();
+  const get = (name: string) => {
+    let m = map.get(name);
+    if (!m) map.set(name, (m = { name, delivered: 0, sold: 0, returned: 0, atBakery: 0, unitPrice: 0, productId: null }));
+    return m;
+  };
   for (const i of items) {
-    const m = map.get(i.name) ?? { delivered: 0, returned: 0 };
+    const m = get(i.name);
     m.delivered += i.quantity;
-    map.set(i.name, m);
+    m.unitPrice = i.unitPrice; // latest delivery price wins (items arrive oldest first)
+    m.productId = i.productId ?? m.productId;
   }
-  for (const r of returns) {
-    const m = map.get(r.name) ?? { delivered: 0, returned: 0 };
-    m.returned += r.quantity;
-    map.set(r.name, m);
-  }
-  return [...map.entries()].map(([name, v]) => ({ name, ...v, net: v.delivered - v.returned })).sort((a, b) => b.delivered - a.delivered);
+  for (const s of sales) get(s.name).sold += s.quantity;
+  for (const r of returns) get(r.name).returned += r.quantity;
+  return [...map.values()]
+    .map((m) => ({ ...m, atBakery: m.delivered - m.sold - m.returned }))
+    .sort((a, b) => b.delivered - a.delivered);
 }
 
 export function monthStart(d = new Date()) {
   return new Date(d.getFullYear(), d.getMonth(), 1);
 }
 
-/** Every unpaid or part-paid invoice, with what is still owed on it. */
-export async function openInvoices() {
-  const invoices = await db.invoice.findMany({ include: { payments: { select: { amount: true } } } });
-  return invoices
-    .map((i) => ({ id: i.id, number: i.number, accountId: i.accountId, dueDate: i.dueDate.toISOString(), outstanding: i.total - i.payments.reduce((n, p) => n + p.amount, 0) }))
-    .filter((i) => i.outstanding > 0);
+/** What each bakery still owes (sales minus payments), for splitting a combined payment. */
+export async function openBalances() {
+  const accounts = await accountSummaries();
+  return accounts.map((a) => ({ accountId: a.id, outstanding: a.balance }));
 }

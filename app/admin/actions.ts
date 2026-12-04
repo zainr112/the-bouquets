@@ -9,7 +9,7 @@ import { hashPassword, verifyPassword, PASSWORD_MIN } from "@/lib/password";
 import { slugify, PRODUCT_TYPES, ORDER_STATUS, EXPENSE_CATEGORIES } from "@/lib/format";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
 import { allocate } from "@/lib/allocate";
-import { openInvoices } from "@/lib/finance";
+import { openBalances } from "@/lib/finance";
 import { DEFAULT_STALL } from "@/lib/stall";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -173,7 +173,7 @@ export async function saveAccount(fd: FormData) {
 async function nextInvoiceNumber() {
   const last = await db.invoice.findFirst({ orderBy: { createdAt: "desc" } });
   const n = last ? parseInt(last.number.replace(/\D/g, ""), 10) + 1 : 1;
-  return "INV-" + String(n).padStart(4, "0");
+  return "DN-" + String(n).padStart(4, "0");
 }
 
 export async function createInvoice(fd: FormData) {
@@ -211,7 +211,7 @@ export async function addPayment(fd: FormData) {
   if (amount <= 0) return;
   await db.payment.create({
     data: {
-      accountId: str(fd, "accountId"), invoiceId: str(fd, "invoiceId") || null, amount,
+      accountId: str(fd, "accountId"), amount,
       method: str(fd, "method") || "CASH", reference: str(fd, "reference"), date: dateOr(str(fd, "date")),
     },
   });
@@ -227,14 +227,16 @@ export async function deletePayment(id: string) {
 
 export async function addReturn(fd: FormData) {
   await requireOwner();
-  const productId = str(fd, "productId");
+  const item = str(fd, "item");
+  const productId = item.startsWith("p:") ? item.slice(2) : str(fd, "productId");
   const product = productId ? await db.product.findUnique({ where: { id: productId } }) : null;
   const quantity = int(fd, "quantity");
   if (quantity <= 0) return;
+  if (item.startsWith("n:")) fd.set("name", item.slice(2));
   await db.stockReturn.create({
     data: {
       accountId: str(fd, "accountId"), productId: product?.id ?? null, name: product?.name ?? (str(fd, "name") || "Item"),
-      quantity, credit: int(fd, "credit"), reason: str(fd, "reason"), date: dateOr(str(fd, "date")),
+      quantity, credit: 0, reason: str(fd, "reason"), date: dateOr(str(fd, "date")),
     },
   });
   revalidatePath("/admin", "layout");
@@ -243,6 +245,25 @@ export async function addReturn(fd: FormData) {
 export async function deleteReturn(id: string) {
   await requireOwner();
   await db.stockReturn.delete({ where: { id } });
+  revalidatePath("/admin", "layout");
+}
+
+/** The bakery reports what it sold: one row per item, priced at the delivery price. */
+export async function addSales(fd: FormData) {
+  await requireOwner();
+  const accountId = str(fd, "accountId");
+  const day = dateOr(str(fd, "date"));
+  const rows = (JSON.parse(str(fd, "lines") || "[]") as { name: string; productId: string | null; quantity: number; unitPrice: number }[])
+    .filter((l) => l.name && Math.round(l.quantity) > 0)
+    .map((l) => ({ accountId, name: l.name, productId: l.productId || null, quantity: Math.round(l.quantity), unitPrice: Math.max(0, Math.round(l.unitPrice)), date: day }));
+  if (!rows.length) return;
+  await db.stockSale.createMany({ data: rows });
+  revalidatePath("/admin", "layout");
+}
+
+export async function deleteSale(id: string) {
+  await requireOwner();
+  await db.stockSale.delete({ where: { id } });
   revalidatePath("/admin", "layout");
 }
 
@@ -255,14 +276,14 @@ export async function addCombinedPayment(_: unknown, fd: FormData) {
   if (!accountIds.length) return { error: "Choose at least one bakery." };
   const known = await db.bakeryAccount.findMany({ where: { id: { in: accountIds } }, select: { id: true } });
   const ids = accountIds.filter((id) => known.some((k) => k.id === id));
-  const parts = allocate(amount, await openInvoices(), ids);
+  const parts = allocate(amount, await openBalances(), ids);
   const method = ["CASH", "BANK", "CHEQUE"].includes(str(fd, "method")) ? str(fd, "method") : "BANK";
   const reference = str(fd, "reference");
   const day = dateOr(str(fd, "date"));
   await db.paymentBatch.create({
     data: {
       amount, method, reference, note: str(fd, "note"), date: day,
-      payments: { create: parts.map((p) => ({ accountId: p.accountId, invoiceId: p.invoiceId, amount: p.amount, method, reference, date: day })) },
+      payments: { create: parts.map((p) => ({ accountId: p.accountId, amount: p.amount, method, reference, date: day })) },
     },
   });
   revalidatePath("/admin", "layout");
