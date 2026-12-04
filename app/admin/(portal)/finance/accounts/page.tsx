@@ -10,6 +10,7 @@ export default async function Accounts() {
   return (
     <>
       <PageHead title="Bakery accounts" sub="Every bakery branch that stocks your products. Deliver stock, raise invoices and record payments here.">
+        <Link href="/admin/finance/stock" className="btn-ghost">Stock table</Link>
         <Link href="/admin/finance/payments" className="btn-ghost">Record combined payment</Link>
         <Link href="/admin/finance/accounts/new" className="btn-primary">+ Add bakery</Link>
       </PageHead>
