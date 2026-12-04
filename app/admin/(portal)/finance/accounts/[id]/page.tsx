@@ -58,8 +58,8 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
         <div className="card p-5">
-          <h2 className="mb-1 text-2xl">Record sales</h2>
-          <p className="mb-4 text-xs text-forest-900/50">What the bakery sold since your last visit. Sales are added to what they owe you.</p>
+          <h2 className="mb-1 text-2xl">Weekly stock update</h2>
+          <p className="mb-4 text-xs text-forest-900/50">Enter what is left at this branch and the sales are worked out for you, or record pieces sold directly. Sales are added to what they owe you.</p>
           <SalesForm accountId={a.id} stock={stock.filter((x) => x.atBakery > 0)} />
         </div>
         <div className="card p-5">
