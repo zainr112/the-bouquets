@@ -56,7 +56,7 @@ export default async function Dashboard() {
             <h2 className="text-2xl">Latest orders</h2>
             <Link href="/admin/orders" className="flex items-center gap-1 text-sm text-forest-700">All orders <ArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
-          {recent.length === 0 ? <Empty>No orders yet — they&rsquo;ll show up here.</Empty> : (
+          {recent.length === 0 ? <Empty>No orders yet. They&rsquo;ll show up here.</Empty> : (
             <table className="w-full">
               <tbody>
                 {recent.map((o) => (

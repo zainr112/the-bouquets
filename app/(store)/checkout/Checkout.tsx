@@ -62,7 +62,7 @@ export default function Checkout({ areas, whatsapp }: { areas: DeliveryArea[]; w
                 <label className="label" htmlFor="area">Area</label>
                 <select id="area" name="area" className="field" value={area} onChange={(e) => setArea(e.target.value)} required>
                   <option value="">Select your area</option>
-                  {areas.map((a) => <option key={a.name} value={a.name}>{a.name} — {a.fee ? rs(a.fee) : "Free delivery"}</option>)}
+                  {areas.map((a) => <option key={a.name} value={a.name}>{a.name}, {a.fee ? rs(a.fee) : "Free delivery"}</option>)}
                 </select>
                 <p className="mt-1.5 text-[12px] text-stone-500">Area not listed? <a href={waLink(whatsapp, "Hi! Do you deliver to ")} target="_blank" rel="noreferrer" className="underline">Message us on WhatsApp</a>.</p>
               </div>

@@ -24,6 +24,12 @@
   --color-blush-300: #e9c3c0;
   --color-blush-500: #c98482;
   --color-rose-700: #9b4a4f;
+  --color-wine-900: #4f1a26;
+  --color-wine-800: #6b2737;
+  --color-wine-700: #8a3346;
+  --color-blush-400: #e3aaa8;
+  --color-sage-400: #9fb79a;
+  --color-lilac-300: #cfc3e3;
   --color-gold-400: #c9a96e;
   --color-gold-500: #b08d4f;
   --color-ink: #1f2622;
@@ -76,6 +82,34 @@
   .print-avoid-break { break-inside: avoid; }
 }
 
+
+/* Flower cursor (storefront, mouse only) */
+@media (pointer: fine) {
+  .tb-cursor { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='9' rx='5.2' ry='7' fill='%23f6dcd8' stroke='%23b5676c' stroke-width='1.3' transform='rotate%280 16 16%29'/%3E%3Cellipse cx='16' cy='9' rx='5.2' ry='7' fill='%23f6dcd8' stroke='%23b5676c' stroke-width='1.3' transform='rotate%2872 16 16%29'/%3E%3Cellipse cx='16' cy='9' rx='5.2' ry='7' fill='%23f6dcd8' stroke='%23b5676c' stroke-width='1.3' transform='rotate%28144 16 16%29'/%3E%3Cellipse cx='16' cy='9' rx='5.2' ry='7' fill='%23f6dcd8' stroke='%23b5676c' stroke-width='1.3' transform='rotate%28216 16 16%29'/%3E%3Cellipse cx='16' cy='9' rx='5.2' ry='7' fill='%23f6dcd8' stroke='%23b5676c' stroke-width='1.3' transform='rotate%28288 16 16%29'/%3E%3Ccircle cx='16' cy='16' r='3.8' fill='%23ecc15e' stroke='%239c7a2e' stroke-width='1'/%3E%3C/svg%3E") 13 13, auto; }
+  .tb-cursor :is(a, button, summary, select, label, [role=button]) { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M16 16 Q25 24 29 30 Q20 29 16 16Z' fill='%237fa58a' stroke='%233f6b4f' stroke-width='1.1'/%3E%3Cellipse cx='16' cy='9' rx='5.2' ry='7' fill='%23d9767d' stroke='%238e2f36' stroke-width='1.3' transform='rotate%280 16 16%29'/%3E%3Cellipse cx='16' cy='9' rx='5.2' ry='7' fill='%23d9767d' stroke='%238e2f36' stroke-width='1.3' transform='rotate%2872 16 16%29'/%3E%3Cellipse cx='16' cy='9' rx='5.2' ry='7' fill='%23d9767d' stroke='%238e2f36' stroke-width='1.3' transform='rotate%28144 16 16%29'/%3E%3Cellipse cx='16' cy='9' rx='5.2' ry='7' fill='%23d9767d' stroke='%238e2f36' stroke-width='1.3' transform='rotate%28216 16 16%29'/%3E%3Cellipse cx='16' cy='9' rx='5.2' ry='7' fill='%23d9767d' stroke='%238e2f36' stroke-width='1.3' transform='rotate%28288 16 16%29'/%3E%3Ccircle cx='16' cy='16' r='3.8' fill='%23f3d27a' stroke='%239c7a2e' stroke-width='1'/%3E%3C/svg%3E") 16 16, pointer; }
+  .tb-cursor :is(input:not([type=checkbox]):not([type=radio]):not([type=submit]), textarea) { cursor: text; }
+  .tb-cursor :is(button:disabled, [aria-disabled=true]) { cursor: not-allowed; }
+}
+
+/* Petals that pop on click */
+.tb-petal { position: fixed; z-index: 9999; pointer-events: none; border-radius: 0 100% 0 100%; box-shadow: inset 0 0 0 .5px rgba(155,74,79,.35); will-change: transform, opacity; }
+.tb-petal-bloom { border-radius: 0; box-shadow: none; line-height: 0; }
+
+/* Bouquet loader */
+@keyframes tb-bloom { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes tb-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes tb-dot { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+.tb-bloom { transform-box: fill-box; transform-origin: center; animation: tb-bloom .6s var(--ease-soft) both; }
+.tb-sway { transform-origin: 50% 95%; animation: tb-sway 2.4s ease-in-out .9s infinite; }
+.tb-dots span { animation: tb-dot 1.2s ease-in-out infinite; }
+.tb-dots span:nth-child(2) { animation-delay: .2s; }
+.tb-dots span:nth-child(3) { animation-delay: .4s; }
+
+/* Welcome note */
+@keyframes tb-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes tb-spin-in { from { opacity: 0; transform: rotate(-120deg) scale(.4); } to { opacity: 1; transform: none; } }
+.tb-rise { animation: tb-rise .6s var(--ease-soft) both; }
+.tb-spin-in { animation: tb-spin-in .9s var(--ease-soft) .2s both; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

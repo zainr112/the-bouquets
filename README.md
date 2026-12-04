@@ -1,4 +1,4 @@
-# The Bouquets — online store + studio portal
+# The Bouquets: online store + studio portal
 
 Next.js 16 · Tailwind CSS 4 · Motion · Prisma on Cloudflare D1 · photos in R2 · runs on Cloudflare Workers via OpenNext
 
@@ -7,7 +7,7 @@ Next.js 16 · Tailwind CSS 4 · Motion · Prisma on Cloudflare D1 · photos in R
 ```bash
 npm install
 cp .dev.vars.example .dev.vars   # then set ADMIN_PASSWORD and SESSION_SECRET
-npm run setup     # creates the local D1 database + sample products, occasions, bakery accounts
+npm run setup     # creates the local D1 database + occasions and sample bakery accounts
 npm run dev       # http://localhost:3000
 ```
 
@@ -88,7 +88,7 @@ The site runs on Cloudflare Workers through the [OpenNext adapter](https://openn
      npx wrangler d1 execute the-bouquets --remote --file data-export.sql
      bash scripts/upload-photos-to-r2.sh
      ```
-     Don't run the seed as well: the sample products would clash with your real ones.
+     Don't run the seed as well: it adds sample bakery accounts.
 7. **Set the secrets** (you'll be prompted for each value):
    ```bash
    npx wrangler secret put ADMIN_PASSWORD

@@ -33,7 +33,7 @@ const BLOOMS = [
   { petal: "#efd27a", dark: "#b8913a" }, // butter
 ];
 
-/** A galvanised flower bucket, drawn — no photo. */
+/** A galvanised flower bucket, drawn. Shown when a product has no photo yet. */
 function Bucket({ tone }: { tone: number }) {
   const c = BLOOMS[tone % BLOOMS.length];
   const heads: [number, number, number][] = [[46, 58, 15], [80, 48, 17], [114, 58, 15], [62, 80, 14], [98, 78, 15], [30, 82, 11], [130, 84, 11]];
@@ -65,10 +65,15 @@ function CartItem({ p, i }: { p: CardProduct; i: number }) {
   const { add } = useCart();
   return (
     <div className="flex flex-col items-center">
-      <Link href={`/product/${p.slug}`} className="relative block w-full max-w-[190px] transition duration-300 hover:-translate-y-1" aria-label={p.name}>
-        <Bucket tone={i} />
+      <Link href={`/product/${p.slug}`} className="relative block w-full max-w-[190px]" aria-label={p.name}>
+        {p.image ? (
+          <span className="block aspect-[4/5] overflow-hidden border-[5px] border-cream-50 bg-cream-200 shadow-[0_1px_3px_rgba(27,42,34,0.18)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={p.image} alt={p.name} loading="lazy" className="h-full w-full object-cover transition duration-500 hover:scale-[1.03]" />
+          </span>
+        ) : <Bucket tone={i} />}
         {/* hanging tag */}
-        <span className="absolute -right-1 top-[62%] flex rotate-6 flex-col items-center" aria-hidden>
+        <span className="absolute -right-2 top-[64%] flex rotate-6 flex-col items-center" aria-hidden>
           <span className="h-4 w-px bg-forest-900/50" />
           <span className="bg-[#c8a77c] px-2 py-1 text-[10px] font-semibold tabular-nums tracking-wide text-forest-950 shadow-sm">{rs(p.price)}</span>
         </span>

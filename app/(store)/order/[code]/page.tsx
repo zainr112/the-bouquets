@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { rs, waLink } from "@/lib/format";
+import { Celebrate } from "@/components/store/Delight";
+import { Sprig } from "@/components/store/Doodles";
 
 export const metadata = { title: "Order placed" };
 
@@ -13,9 +15,12 @@ export default async function OrderPlaced({ params }: { params: Promise<{ code: 
   const msg = `Hi! I just placed order ${o.code} (${rs(o.total)}) on the website. Name: ${o.customerName}. Sharing the bank transfer screenshot.`;
   return (
     <section className="container-x max-w-2xl py-16 md:py-24">
+      <Celebrate />
       <div className="text-center">
+        <Sprig className="mx-auto mb-4 h-5 w-28 text-rose-700" />
         <div className="eyebrow mb-4 text-stone-500">Order {o.code}</div>
         <h1 className="text-[40px] md:text-[56px]">Thank you, {o.customerName.split(" ")[0]}</h1>
+        <p className="mt-1 font-script text-[30px] leading-none text-rose-700">we can&rsquo;t wait to make it</p>
         <p className="mx-auto mt-4 max-w-md text-[16px] text-forest-900/65">We have received your order. To confirm it, please complete the bank transfer below and send us the screenshot on WhatsApp.</p>
       </div>
 

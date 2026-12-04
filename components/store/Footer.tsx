@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import { waLink } from "@/lib/format";
+import { Scallop } from "./Doodles";
 
 type Occ = { name: string; slug: string };
 
@@ -8,7 +9,8 @@ export default function Footer({ occasions, whatsapp, instagram }: { occasions: 
   const col = "space-y-2.5 text-[14px] text-cream-100/70";
   const head = "eyebrow mb-5 text-cream-100/45";
   return (
-    <footer className="bg-forest-900 text-cream-100">
+    <footer className="relative bg-forest-900 text-cream-100">
+      <Scallop color="var(--color-forest-900)" className="absolute inset-x-0 -top-[10px] rotate-180" />
       <div className="container-x grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:py-20">
         <div>
           <Logo tone="light" className="h-16" />
@@ -23,7 +25,7 @@ export default function Footer({ occasions, whatsapp, instagram }: { occasions: 
             <li><Link href="/shop" className="hover:text-cream-50">All products</Link></li>
             <li><Link href="/trending" className="hover:text-cream-50">Bestsellers</Link></li>
             <li><Link href="/make-your-own" className="hover:text-cream-50">Custom orders</Link></li>
-            <li><Link href="/#stores" className="hover:text-cream-50">Buy in store</Link></li>
+            <li><Link href="/delivery#stores" className="hover:text-cream-50">Buy in store</Link></li>
           </ul>
         </div>
         <div>
@@ -39,7 +41,7 @@ export default function Footer({ occasions, whatsapp, instagram }: { occasions: 
           <ul className={col}>
             <li><a href={waLink(whatsapp, "Hi The Bouquets! ")} target="_blank" rel="noreferrer" className="hover:text-cream-50">WhatsApp {whatsapp}</a></li>
             <li><a href={`https://instagram.com/${instagram}`} target="_blank" rel="noreferrer" className="hover:text-cream-50">Instagram @{instagram}</a></li>
-            <li><Link href="/#delivery" className="hover:text-cream-50">Delivery &amp; FAQ</Link></li>
+            <li><Link href="/delivery" className="hover:text-cream-50">Delivery &amp; FAQ</Link></li>
           </ul>
         </div>
       </div>

@@ -46,7 +46,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
                     </Link>
                   </td>
                   <td className="td">{rs(p.price)}</td>
-                  <td className="td max-w-[200px] text-xs text-forest-900/60">{p.occasions.map((o) => o.name).join(", ") || "—"}</td>
+                  <td className="td max-w-[200px] text-xs text-forest-900/60">{p.occasions.map((o) => o.name).join(", ") || "None"}</td>
                   <td className="td"><Toggle id={p.id} field="trending" on={p.trending} label="Trending" /></td>
                   <td className="td"><Toggle id={p.id} field="inStock" on={p.inStock} label="In stock" /></td>
                   <td className="td"><Toggle id={p.id} field="active" on={p.active} label="Visible on store" /></td>

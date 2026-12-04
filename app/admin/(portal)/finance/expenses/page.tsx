@@ -11,7 +11,7 @@ export default async function Expenses() {
   const today = todayISO();
   return (
     <>
-      <PageHead title="Expenses" sub="Flowers from the mandi, wrapping paper, riders — log it here to see your real profit." />
+      <PageHead title="Expenses" sub="Flowers from the mandi, wrapping paper, riders. Log it here to see your real profit." />
       <form action={addExpense} className="card mb-6 grid gap-3 p-5 md:grid-cols-[1fr_140px_150px_1.4fr_auto] md:items-end">
         <div><label className="label">Category</label><select name="category" className="field">{Object.entries(EXPENSE_CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
         <div><label className="label">Amount (Rs.)</label><input name="amount" type="number" min={1} required className="field" /></div>
