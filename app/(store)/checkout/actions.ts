@@ -2,12 +2,21 @@
 import { db } from "@/lib/db";
 import { getSettings, deliveryFee as feeOf } from "@/lib/settings";
 import { isCake, CAKE_MESSAGE_MAX } from "@/lib/format";
+import { evaluateVoucher, findVoucher, saveContact, useVoucher, type VoucherResult } from "@/lib/marketing";
 
 type Input = {
   items: { id: string; qty: number; message?: string }[];
   customerName: string; phone: string; address: string; area: string;
   deliveryDate: string; cardMessage: string; notes: string;
+  voucher?: string;
 };
+
+/** Live check for the voucher box at checkout. The subtotal is worked out again from the database. */
+export async function checkVoucher(code: string, items: { id: string; qty: number }[]): Promise<VoucherResult> {
+  const products = await db.product.findMany({ where: { id: { in: items.map((i) => i.id) }, active: true }, select: { id: true, price: true } });
+  const subtotal = items.reduce((n, i) => n + (products.find((p) => p.id === i.id)?.price ?? 0) * Math.max(1, Math.min(50, Math.floor(i.qty))), 0);
+  return evaluateVoucher(await findVoucher(code), subtotal);
+}
 
 export async function placeOrder(input: Input): Promise<{ ok: true; code: string } | { ok: false; error: string }> {
   const name = input.customerName?.trim();
@@ -26,6 +35,15 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
 
   const subtotal = lines.reduce((n, l) => n + l.p!.price * l.qty, 0);
 
+  let discount = 0, voucherCode = "";
+  if (input.voucher?.trim()) {
+    const v = await findVoucher(input.voucher);
+    const r = evaluateVoucher(v, subtotal);
+    if (!r.ok || !v) return { ok: false, error: r.ok ? "That code isn't valid." : r.error + " Remove it to place the order without it." };
+    if (!(await useVoucher(v))) return { ok: false, error: "That code has just been fully used. Remove it to place the order without it." };
+    discount = r.discount; voucherCode = r.code;
+  }
+
   let code = "";
   for (let i = 0; i < 10; i++) {
     code = "TB-" + Math.floor(1000 + Math.random() * 9000);
@@ -37,9 +55,10 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
       code, customerName: name.slice(0, 100), phone, address: input.address.trim().slice(0, 500), area: input.area.slice(0, 60),
       deliveryDate: input.deliveryDate?.slice(0, 20) ?? "", cardMessage: input.cardMessage?.slice(0, 300) ?? "", notes: input.notes?.slice(0, 1000) ?? "",
       paymentMethod: "BANK",
-      subtotal, deliveryFee, total: subtotal + deliveryFee,
+      subtotal, voucherCode, discount, deliveryFee, total: subtotal - discount + deliveryFee,
       items: { create: lines.map((l) => ({ productId: l.p!.id, name: l.p!.name, price: l.p!.price, quantity: l.qty, message: isCake(l.p!) ? l.message : "" })) },
     },
   });
+  await saveContact(phone, name, "Website order");
   return { ok: true, code };
 }

@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { Loader2 } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
+import { Loader2, Tag, X } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { rs, todayISO, LAHORE_AREAS, isCake, CAKE_MESSAGE_MAX } from "@/lib/format";
 import { Bloom } from "@/components/store/Doodles";
 import ProductImage from "@/components/store/ProductImage";
-import { placeOrder } from "./actions";
+import { placeOrder, checkVoucher } from "./actions";
 
 export default function Checkout({ fee, note }: { fee: number; note: string }) {
   const { items, subtotal, clear, setMessage } = useCart();
@@ -15,6 +15,28 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [area, setArea] = useState("");
+  const [code, setCode] = useState("");
+  const [voucher, setVoucher] = useState<{ code: string; discount: number; label: string } | null>(null);
+  const [vError, setVError] = useState("");
+  const [checking, startCheck] = useTransition();
+  const lineKey = items.map((i) => `${i.id}:${i.qty}`).join(",");
+  const [appliedFor, setAppliedFor] = useState("");
+  // If the bag changes after a code is applied, work the discount out again.
+  useEffect(() => {
+    if (voucher && appliedFor !== lineKey) applyVoucher(voucher.code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lineKey]);
+  const discount = voucher?.discount ?? 0;
+
+  function applyVoucher(c = code) {
+    setVError("");
+    if (!c.trim()) return;
+    startCheck(async () => {
+      const r = await checkVoucher(c, items.map((i) => ({ id: i.id, qty: i.qty })));
+      if (r.ok) { setVoucher({ code: r.code, discount: r.discount, label: r.label }); setAppliedFor(lineKey); setCode(""); }
+      else { setVoucher(null); setVError(r.error); }
+    });
+  }
   const today = todayISO();
 
   function submit(fd: FormData) {
@@ -24,7 +46,7 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
         items: items.map((i) => ({ id: i.id, qty: i.qty, message: i.message ?? "" })),
         customerName: String(fd.get("name")), phone: String(fd.get("phone")), address: String(fd.get("address")),
         area, deliveryDate: String(fd.get("date")), cardMessage: String(fd.get("card")),
-        notes: String(fd.get("notes")),
+        notes: String(fd.get("notes")), voucher: voucher?.code ?? "",
       });
       if (!res.ok) return setError(res.error);
       clear();
@@ -108,9 +130,32 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
             </ul>
             <dl className="mt-3 space-y-2 border-t border-line pt-4 text-[14px]">
               <div className="flex justify-between"><dt>Subtotal</dt><dd className="tabular-nums">{rs(subtotal)}</dd></div>
+              {voucher && (
+                <div className="flex items-center justify-between text-forest-600">
+                  <dt className="flex items-center gap-1.5">
+                    <Tag className="h-3.5 w-3.5" strokeWidth={1.6} /> {voucher.code} <span className="text-stone-500">({voucher.label})</span>
+                    <button type="button" onClick={() => setVoucher(null)} aria-label="Remove voucher" className="ml-1 p-1 text-stone-500 hover:text-forest-900"><X className="h-3.5 w-3.5" /></button>
+                  </dt>
+                  <dd className="tabular-nums">−{rs(discount)}</dd>
+                </div>
+              )}
               <div className="flex justify-between"><dt>Delivery, handled with care</dt><dd className="tabular-nums">{fee ? rs(fee) : "Free"}</dd></div>
-              <div className="flex justify-between border-t border-line pt-3 text-[17px] font-medium"><dt>Total</dt><dd className="tabular-nums">{rs(subtotal + fee)}</dd></div>
+              <div className="flex justify-between border-t border-line pt-3 text-[17px] font-medium"><dt>Total</dt><dd className="tabular-nums">{rs(subtotal - discount + fee)}</dd></div>
             </dl>
+            {!voucher && (
+              <div className="mt-4">
+                <label htmlFor="voucher" className="text-[12px] uppercase tracking-[0.12em] text-stone-500">Have a voucher?</label>
+                <div className="mt-1.5 flex gap-2">
+                  <input id="voucher" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Enter code" autoComplete="off"
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyVoucher(); } }}
+                    className="field min-w-0 flex-1 py-2.5 uppercase tracking-wider" />
+                  <button type="button" onClick={() => applyVoucher()} disabled={checking || !code.trim()} className="btn-ghost shrink-0 px-5 py-2.5">
+                    {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : "Apply"}
+                  </button>
+                </div>
+                {vError && <p className="mt-1.5 text-[13px] text-rose-700" role="alert">{vError}</p>}
+              </div>
+            )}
             <p className="mt-4 flex gap-2.5 bg-blush-100 px-4 py-3 text-[13px] leading-relaxed text-forest-900/75">
               <Bloom className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{note}</span>

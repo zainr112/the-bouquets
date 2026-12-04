@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS } from "@/lib/settings";
 import { allocate } from "@/lib/allocate";
 import { openBalances, stockAtBranch } from "@/lib/finance";
 import { DEFAULT_STALL } from "@/lib/stall";
+import { cleanCode, evaluateVoucher, findVoucher, normalizePhone, saveContact, useVoucher } from "@/lib/marketing";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const int = (fd: FormData, k: string) => Math.round(Number(fd.get(k)) || 0);
@@ -140,16 +141,20 @@ export async function createManualOrder(fd: FormData) {
   const known = new Set((await db.product.findMany({ where: { id: { in: ids } }, select: { id: true } })).map((p) => p.id));
   const subtotal = lines.reduce((n, l) => n + l.quantity * l.price, 0);
   const deliveryFee = Math.max(0, int(fd, "deliveryFee"));
+  const discount = Math.min(subtotal, Math.max(0, int(fd, "discount")));
+  const voucherCode = cleanCode(str(fd, "voucherCode"));
+  if (voucherCode) { const v = await findVoucher(voucherCode); if (v) await useVoucher(v); }
   const order = await db.order.create({
     data: {
       code: "TB-" + Math.floor(10000 + Math.random() * 89999),
       customerName: str(fd, "customerName"), phone: str(fd, "phone"), address: str(fd, "address"), area: str(fd, "area"),
       deliveryDate: str(fd, "deliveryDate"), cardMessage: str(fd, "cardMessage"), notes: "Source: " + (str(fd, "source") || "Instagram/WhatsApp") + "\n" + str(fd, "notes"),
       paymentMethod: "BANK", paymentStatus: fd.get("paid") === "on" ? "PAID" : "UNPAID",
-      status: "CONFIRMED", subtotal, deliveryFee, total: subtotal + deliveryFee,
+      status: "CONFIRMED", subtotal, voucherCode, discount, deliveryFee, total: subtotal - discount + deliveryFee,
       items: { create: lines.map((l) => ({ ...l, productId: l.productId && known.has(l.productId) ? l.productId : null })) },
     },
   });
+  await saveContact(str(fd, "phone"), str(fd, "customerName"), "Manual order");
   revalidatePath("/admin", "layout");
   redirect(`/admin/orders/${order.id}/invoice?saved=1`);
 }
@@ -172,6 +177,7 @@ export async function editOrder(fd: FormData) {
   const known = new Set((await db.product.findMany({ where: { id: { in: ids } }, select: { id: true } })).map((p) => p.id));
   const subtotal = lines.reduce((n, l) => n + l.quantity * l.price, 0);
   const deliveryFee = Math.max(0, int(fd, "deliveryFee"));
+  const discount = Math.min(subtotal, Math.max(0, int(fd, "discount")));
   await db.orderItem.deleteMany({ where: { orderId: id } });
   await db.order.update({
     where: { id },
@@ -179,10 +185,11 @@ export async function editOrder(fd: FormData) {
       customerName: str(fd, "customerName"), phone: str(fd, "phone"), address: str(fd, "address"), area: str(fd, "area"),
       deliveryDate: str(fd, "deliveryDate"), cardMessage: str(fd, "cardMessage"), notes: str(fd, "notes"),
       paymentStatus: fd.get("paid") === "on" ? "PAID" : "UNPAID",
-      subtotal, deliveryFee, total: subtotal + deliveryFee,
+      subtotal, voucherCode: cleanCode(str(fd, "voucherCode")), discount, deliveryFee, total: subtotal - discount + deliveryFee,
       items: { create: lines.map((l) => ({ ...l, productId: l.productId && known.has(l.productId) ? l.productId : null })) },
     },
   });
+  await saveContact(str(fd, "phone"), str(fd, "customerName"), "Manual order", false);
   revalidatePath("/admin", "layout");
   redirect(`/admin/orders/${id}`);
 }
@@ -521,4 +528,86 @@ export async function deleteUser(id: string) {
   if (user.role === "OWNER" && user.active && (await activeOwners(id)) === 0) return;
   await db.user.delete({ where: { id } });
   revalidatePath("/admin/team");
+}
+
+// ───────── Vouchers ─────────
+export async function previewVoucher(code: string, subtotal: number) {
+  await requireAdmin();
+  return evaluateVoucher(await findVoucher(code), Math.max(0, Math.round(subtotal)));
+}
+
+const dateOrNull = (v: string, end = false) => (v ? new Date(v + (end ? "T23:59:59+05:00" : "T00:00:00+05:00")) : null);
+
+export async function saveVoucher(fd: FormData) {
+  await requireAdmin();
+  const id = str(fd, "id");
+  const code = cleanCode(str(fd, "code"));
+  const kind = str(fd, "kind") === "FLAT" ? "FLAT" : "PERCENT";
+  const value = Math.max(1, int(fd, "value"));
+  if (!code) throw new Error("Give the voucher a code.");
+  if (kind === "PERCENT" && value > 100) throw new Error("A percentage can't be more than 100.");
+  const clash = await db.voucher.findUnique({ where: { code } });
+  if (clash && clash.id !== id) throw new Error(`The code ${code} already exists.`);
+  const data = {
+    code, kind, value, minOrder: Math.max(0, int(fd, "minOrder")), maxUses: Math.max(0, int(fd, "maxUses")),
+    active: fd.get("active") === "on", startsAt: dateOrNull(str(fd, "startsAt")), endsAt: dateOrNull(str(fd, "endsAt"), true), note: str(fd, "note").slice(0, 200),
+  };
+  if (id) await db.voucher.update({ where: { id }, data });
+  else await db.voucher.create({ data });
+  revalidatePath("/admin/vouchers");
+}
+
+export async function deleteVoucher(id: string) {
+  await requireAdmin();
+  await db.voucher.delete({ where: { id } });
+  revalidatePath("/admin/vouchers");
+}
+
+// ───────── Sale banners ─────────
+const THEMES = ["blush", "butter", "lilac", "sage", "peach", "forest"];
+export async function saveBanner(fd: FormData) {
+  await requireAdmin();
+  const id = str(fd, "id");
+  const title = str(fd, "title").slice(0, 80);
+  if (!title) throw new Error("A banner needs a headline.");
+  let link = str(fd, "link") || "/shop";
+  if (!link.startsWith("/") && !/^https:\/\//.test(link)) link = "/" + link;
+  const data = {
+    title, subtitle: str(fd, "subtitle").slice(0, 160), code: cleanCode(str(fd, "code")), link: link.slice(0, 300),
+    theme: THEMES.includes(str(fd, "theme")) ? str(fd, "theme") : "blush",
+    active: fd.get("active") === "on", startsAt: dateOrNull(str(fd, "startsAt")), endsAt: dateOrNull(str(fd, "endsAt"), true), sortOrder: int(fd, "sortOrder"),
+  };
+  if (id) await db.banner.update({ where: { id }, data });
+  else await db.banner.create({ data });
+  revalidatePath("/", "layout");
+}
+
+export async function deleteBanner(id: string) {
+  await requireAdmin();
+  await db.banner.delete({ where: { id } });
+  revalidatePath("/", "layout");
+}
+
+// ───────── Customer contacts ─────────
+export async function addContact(fd: FormData) {
+  await requireAdmin();
+  const phone = normalizePhone(str(fd, "phone"));
+  if (!phone) throw new Error("That doesn't look like a phone number.");
+  const name = str(fd, "name").slice(0, 100);
+  const hit = await db.contact.findUnique({ where: { phone } });
+  if (hit) await db.contact.update({ where: { phone }, data: { name: name || hit.name, optedOut: false } });
+  else await db.contact.create({ data: { phone, name, source: "Added by hand" } });
+  revalidatePath("/admin/customers");
+}
+
+export async function setContactOptOut(id: string, optedOut: boolean) {
+  await requireAdmin();
+  await db.contact.update({ where: { id }, data: { optedOut } });
+  revalidatePath("/admin/customers");
+}
+
+export async function deleteContact(id: string) {
+  await requireAdmin();
+  await db.contact.delete({ where: { id } });
+  revalidatePath("/admin/customers");
 }

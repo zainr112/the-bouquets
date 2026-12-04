@@ -3,7 +3,7 @@ import Logo from "@/components/Logo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { LayoutGrid, Flower2, ShoppingBag, Tags, Landmark, Receipt, Settings, LogOut, ExternalLink, Menu, X, Store, Star, Tent, Users, Wallet, KeyRound, Boxes } from "lucide-react";
+import { LayoutGrid, Flower2, ShoppingBag, Tags, Landmark, Receipt, Settings, LogOut, ExternalLink, Menu, X, Store, Star, Tent, Users, Wallet, KeyRound, Boxes, BookUser, TicketPercent, Megaphone } from "lucide-react";
 import type { SessionUser } from "@/lib/auth";
 import { logout } from "@/app/admin/actions";
 
@@ -14,6 +14,10 @@ const NAV = [
   { href: "/admin/stall", label: "Flower cart", icon: Tent },
   { href: "/admin/occasions", label: "Occasions", icon: Tags },
   { href: "/admin/reviews", label: "Reviews", icon: Star },
+  { section: "Marketing" },
+  { href: "/admin/customers", label: "Customers", icon: BookUser },
+  { href: "/admin/vouchers", label: "Vouchers", icon: TicketPercent },
+  { href: "/admin/banners", label: "Sale banners", icon: Megaphone },
   { section: "Finance", owner: true },
   { href: "/admin/finance", label: "Finance overview", icon: Landmark, exact: true, owner: true },
   { href: "/admin/finance/accounts", label: "Bakery accounts", icon: Store, owner: true },

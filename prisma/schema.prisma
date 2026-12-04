@@ -61,6 +61,9 @@ model Order {
   paymentStatus String      @default("UNPAID") // UNPAID | PAID
   status        String      @default("PENDING") // PENDING | CONFIRMED | PREPARING | OUT_FOR_DELIVERY | DELIVERED | CANCELLED
   subtotal      Int
+  /// Voucher the customer used, and the rupees it took off the subtotal.
+  voucherCode   String      @default("")
+  discount      Int         @default(0)
   deliveryFee   Int         @default(0)
   total         Int
   items         OrderItem[]
@@ -79,6 +82,49 @@ model OrderItem {
   quantity  Int
   /** Writing on the cake, if the customer asked for any. */
   message   String   @default("")
+}
+
+/// A sale banner shown at the top of the store while it is on.
+model Banner {
+  id        String    @id @default(cuid())
+  title     String // "Eid Sale"
+  subtitle  String    @default("") // "20% off every bouquet"
+  code      String    @default("") // voucher code to show on the banner
+  link      String    @default("/shop")
+  theme     String    @default("blush") // blush | butter | lilac | sage | peach | forest
+  active    Boolean   @default(true)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+}
+
+/// A discount code customers type at checkout.
+model Voucher {
+  id        String    @id @default(cuid())
+  code      String    @unique // stored upper case
+  kind      String    @default("PERCENT") // PERCENT | FLAT
+  value     Int // percent (1-100) or rupees
+  minOrder  Int       @default(0) // subtotal needed, in rupees
+  maxUses   Int       @default(0) // 0 = no limit
+  uses      Int       @default(0)
+  active    Boolean   @default(true)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  note      String    @default("")
+  createdAt DateTime  @default(now())
+}
+
+/// A customer's WhatsApp number, saved from their orders, for sale and new-product alerts.
+model Contact {
+  id        String   @id @default(cuid())
+  phone     String   @unique // international digits, e.g. 923001234567
+  name      String   @default("")
+  source    String   @default("") // Website order | Manual order | Added by hand
+  orders    Int      @default(0)
+  optedOut  Boolean  @default(false)
+  lastOrder DateTime?
+  createdAt DateTime @default(now())
 }
 
 // ─────────────────────────── Finance ───────────────────────────

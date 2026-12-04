@@ -140,3 +140,10 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Sale banner: fades in, the flower sways a little */
+.tb-banner { animation: tb-banner-in .5s ease-out both; }
+.tb-banner-bloom { animation: tb-banner-sway 4s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes tb-banner-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes tb-banner-sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .tb-banner, .tb-banner-bloom { animation: none; } }
