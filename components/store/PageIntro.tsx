@@ -1,15 +1,12 @@
-import { RiseText, Reveal } from "./Reveal";
-
 export default function PageIntro({ eyebrow, title, italic, text, bg = "" }: { eyebrow: string; title: string; italic?: string; text?: string; bg?: string }) {
   return (
-    <section className={`relative overflow-hidden ${bg}`}>
-      <div className="mx-auto max-w-7xl px-5 pt-16 pb-12 md:px-8 md:pt-24 md:pb-16">
-        <Reveal><div className="eyebrow mb-5 text-forest-700">{eyebrow}</div></Reveal>
-        <h1 className="max-w-4xl text-[clamp(3rem,7vw,5.8rem)] leading-[0.92]">
-          <RiseText text={title} />
-          {italic && <><br /><RiseText text={italic} className="italic text-forest-600" delay={0.15} /></>}
+    <section className={`border-b border-line ${bg}`}>
+      <div className="container-x pt-12 pb-10 text-center md:pt-20 md:pb-14">
+        <div className="eyebrow mb-4 text-stone-500">{eyebrow}</div>
+        <h1 className="mx-auto max-w-3xl text-[40px] md:text-[60px]">
+          {title}{italic && <> <em className="font-normal">{italic}</em></>}
         </h1>
-        {text && <Reveal delay={0.3}><p className="mt-6 max-w-xl text-lg text-forest-900/65">{text}</p></Reveal>}
+        {text && <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-forest-900/65 md:text-[16px]">{text}</p>}
       </div>
     </section>
   );

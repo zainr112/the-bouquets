@@ -3,9 +3,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { saveImage } from "@/lib/uploads";
-import { createSession, destroySession, requireAdmin } from "@/lib/auth";
+import { createSession, destroySession, requireAdmin, requireOwner, requireUser } from "@/lib/auth";
+import { secret } from "@/lib/secrets";
+import { hashPassword, verifyPassword, PASSWORD_MIN } from "@/lib/password";
 import { slugify, PRODUCT_TYPES, ORDER_STATUS, EXPENSE_CATEGORIES } from "@/lib/format";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
+import { allocate } from "@/lib/allocate";
+import { openInvoices } from "@/lib/finance";
 import { DEFAULT_STALL } from "@/lib/stall";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -14,9 +18,21 @@ const dateOr = (v: string, fallback = new Date()) => (v ? new Date(v + "T12:00:0
 
 // ───────── Auth ─────────
 export async function login(_: unknown, fd: FormData) {
-  const pw = str(fd, "password");
-  if (!process.env.ADMIN_PASSWORD || pw !== process.env.ADMIN_PASSWORD) return { error: "That password isn't right." };
-  await createSession();
+  const username = str(fd, "username").toLowerCase();
+  const pw = String(fd.get("password") ?? "");
+  if (!username || !pw) return { error: "Enter your username and password." };
+  const nUsers = await db.user.count();
+  if (nUsers === 0) {
+    // First sign-in: the ADMIN_PASSWORD secret creates the first owner account.
+    const bootstrap = secret("ADMIN_PASSWORD");
+    if (!bootstrap || pw !== bootstrap) return { error: "Username or password isn't right." };
+    const user = await db.user.create({ data: { name: username, username, role: "OWNER", passwordHash: await hashPassword(pw) } });
+    await createSession(user);
+    redirect("/admin/account?welcome=1");
+  }
+  const user = await db.user.findUnique({ where: { username } });
+  if (!user || !user.active || !(await verifyPassword(pw, user.passwordHash))) return { error: "Username or password isn't right." };
+  await createSession(user);
   redirect("/admin");
 }
 export async function logout() {
@@ -131,7 +147,7 @@ export async function createManualOrder(fd: FormData) {
       code: "TB-" + Math.floor(10000 + Math.random() * 89999),
       customerName: str(fd, "customerName"), phone: str(fd, "phone"), address: str(fd, "address"), area: str(fd, "area"),
       deliveryDate: str(fd, "deliveryDate"), cardMessage: str(fd, "cardMessage"), notes: "Source: " + (str(fd, "source") || "Instagram/WhatsApp") + "\n" + str(fd, "notes"),
-      paymentMethod: str(fd, "paymentMethod") === "BANK" ? "BANK" : "COD", paymentStatus: fd.get("paid") === "on" ? "PAID" : "UNPAID",
+      paymentMethod: "BANK", paymentStatus: fd.get("paid") === "on" ? "PAID" : "UNPAID",
       status: "CONFIRMED", subtotal, deliveryFee, total: subtotal + deliveryFee,
       items: { create: lines.map((l) => ({ ...l, productId: l.productId && known.has(l.productId) ? l.productId : null })) },
     },
@@ -142,7 +158,7 @@ export async function createManualOrder(fd: FormData) {
 
 // ───────── Bakery accounts ─────────
 export async function saveAccount(fd: FormData) {
-  await requireAdmin();
+  await requireOwner();
   const id = str(fd, "id");
   const data = {
     name: str(fd, "name") || "Cake A Lot", branch: str(fd, "branch"), address: str(fd, "address"),
@@ -161,7 +177,7 @@ async function nextInvoiceNumber() {
 }
 
 export async function createInvoice(fd: FormData) {
-  await requireAdmin();
+  await requireOwner();
   const accountId = str(fd, "accountId");
   const acc = await db.bakeryAccount.findUniqueOrThrow({ where: { id: accountId } });
   const lines = (JSON.parse(str(fd, "lines") || "[]") as { productId: string; name: string; quantity: number; unitPrice: number }[])
@@ -183,14 +199,14 @@ export async function createInvoice(fd: FormData) {
 }
 
 export async function deleteInvoice(id: string) {
-  await requireAdmin();
+  await requireOwner();
   const inv = await db.invoice.delete({ where: { id } });
   revalidatePath("/admin", "layout");
   redirect(`/admin/finance/accounts/${inv.accountId}`);
 }
 
 export async function addPayment(fd: FormData) {
-  await requireAdmin();
+  await requireOwner();
   const amount = int(fd, "amount");
   if (amount <= 0) return;
   await db.payment.create({
@@ -203,13 +219,14 @@ export async function addPayment(fd: FormData) {
 }
 
 export async function deletePayment(id: string) {
-  await requireAdmin();
-  await db.payment.delete({ where: { id } });
+  await requireOwner();
+  // Shares of a combined payment are removed together, from the Payments received page.
+  await db.payment.deleteMany({ where: { id, batchId: null } });
   revalidatePath("/admin", "layout");
 }
 
 export async function addReturn(fd: FormData) {
-  await requireAdmin();
+  await requireOwner();
   const productId = str(fd, "productId");
   const product = productId ? await db.product.findUnique({ where: { id: productId } }) : null;
   const quantity = int(fd, "quantity");
@@ -224,14 +241,42 @@ export async function addReturn(fd: FormData) {
 }
 
 export async function deleteReturn(id: string) {
-  await requireAdmin();
+  await requireOwner();
   await db.stockReturn.delete({ where: { id } });
+  revalidatePath("/admin", "layout");
+}
+
+// ───────── Combined payments ─────────
+export async function addCombinedPayment(_: unknown, fd: FormData) {
+  await requireOwner();
+  const amount = int(fd, "amount");
+  const accountIds = fd.getAll("accountIds").map(String).filter(Boolean);
+  if (amount <= 0) return { error: "Enter the amount received." };
+  if (!accountIds.length) return { error: "Choose at least one bakery." };
+  const known = await db.bakeryAccount.findMany({ where: { id: { in: accountIds } }, select: { id: true } });
+  const ids = accountIds.filter((id) => known.some((k) => k.id === id));
+  const parts = allocate(amount, await openInvoices(), ids);
+  const method = ["CASH", "BANK", "CHEQUE"].includes(str(fd, "method")) ? str(fd, "method") : "BANK";
+  const reference = str(fd, "reference");
+  const day = dateOr(str(fd, "date"));
+  await db.paymentBatch.create({
+    data: {
+      amount, method, reference, note: str(fd, "note"), date: day,
+      payments: { create: parts.map((p) => ({ accountId: p.accountId, invoiceId: p.invoiceId, amount: p.amount, method, reference, date: day })) },
+    },
+  });
+  revalidatePath("/admin", "layout");
+  return { ok: `Recorded ${parts.length} part${parts.length === 1 ? "" : "s"} across ${new Set(parts.map((p) => p.accountId)).size} bakeries.` };
+}
+export async function deleteCombinedPayment(id: string) {
+  await requireOwner();
+  await db.paymentBatch.delete({ where: { id } });
   revalidatePath("/admin", "layout");
 }
 
 // ───────── Expenses ─────────
 export async function addExpense(fd: FormData) {
-  await requireAdmin();
+  await requireOwner();
   const category = str(fd, "category");
   const amount = int(fd, "amount");
   if (!EXPENSE_CATEGORIES[category] || amount <= 0) return;
@@ -239,14 +284,14 @@ export async function addExpense(fd: FormData) {
   revalidatePath("/admin", "layout");
 }
 export async function deleteExpense(id: string) {
-  await requireAdmin();
+  await requireOwner();
   await db.expense.delete({ where: { id } });
   revalidatePath("/admin", "layout");
 }
 
 // ───────── Settings ─────────
 export async function saveSettings(fd: FormData) {
-  await requireAdmin();
+  await requireOwner();
   for (const key of Object.keys(DEFAULT_SETTINGS)) {
     const value = str(fd, key);
     await db.setting.upsert({ where: { key }, update: { value }, create: { key, value } });
@@ -302,4 +347,79 @@ export async function saveStall(fd: FormData) {
   await db.setting.upsert({ where: { key: "stall" }, update: { value }, create: { key: "stall", value } });
   revalidatePath("/", "layout");
   redirect("/admin/stall?saved=1");
+}
+
+// ───────── Staff ─────────
+const USERNAME = /^[a-z0-9._-]{3,32}$/;
+
+export async function changePassword(_: unknown, fd: FormData) {
+  const me = await requireUser();
+  const current = String(fd.get("current") ?? "");
+  const next = String(fd.get("next") ?? "");
+  const name = str(fd, "name");
+  const user = await db.user.findUnique({ where: { id: me.id } });
+  if (!user) return { error: "Account not found." };
+  if (name && name !== user.name) await db.user.update({ where: { id: me.id }, data: { name } });
+  if (!next) { revalidatePath("/admin", "layout"); return { ok: "Saved." }; }
+  if (!(await verifyPassword(current, user.passwordHash))) return { error: "Your current password isn't right." };
+  if (next.length < PASSWORD_MIN) return { error: `New password must be at least ${PASSWORD_MIN} characters.` };
+  if (next !== String(fd.get("confirm") ?? "")) return { error: "The new passwords don't match." };
+  const updated = await db.user.update({ where: { id: me.id }, data: { passwordHash: await hashPassword(next), sessionVersion: { increment: 1 } } });
+  await createSession(updated); // other devices are signed out, this one stays in
+  return { ok: "Password changed. You've been signed out on other devices." };
+}
+
+async function activeOwners(exceptId?: string) {
+  return db.user.count({ where: { role: "OWNER", active: true, ...(exceptId ? { id: { not: exceptId } } : {}) } });
+}
+
+export async function createUser(_: unknown, fd: FormData) {
+  await requireOwner();
+  const name = str(fd, "name");
+  const username = str(fd, "username").toLowerCase();
+  const password = String(fd.get("password") ?? "");
+  const role = str(fd, "role") === "OWNER" ? "OWNER" : "WORKER";
+  if (!name) return { error: "Enter a name." };
+  if (!USERNAME.test(username)) return { error: "Username: 3–32 characters, lowercase letters, numbers, dots, dashes or underscores." };
+  if (password.length < PASSWORD_MIN) return { error: `Password must be at least ${PASSWORD_MIN} characters.` };
+  if (await db.user.findUnique({ where: { username } })) return { error: "That username is taken." };
+  await db.user.create({ data: { name, username, role, passwordHash: await hashPassword(password) } });
+  revalidatePath("/admin/team");
+  return { ok: `Account created for ${name}. Share the username and password with them.` };
+}
+
+export async function updateUser(_: unknown, fd: FormData) {
+  const me = await requireOwner();
+  const id = str(fd, "id");
+  const user = await db.user.findUnique({ where: { id } });
+  if (!user) return { error: "Account not found." };
+  const role = str(fd, "role") === "OWNER" ? "OWNER" : "WORKER";
+  const active = fd.get("active") === "on";
+  const password = String(fd.get("password") ?? "");
+  if ((role !== "OWNER" || !active) && user.role === "OWNER" && (await activeOwners(id)) === 0)
+    return { error: "There must be at least one active owner." };
+  if (id === me.id && !active) return { error: "You can't deactivate your own account." };
+  if (password && password.length < PASSWORD_MIN) return { error: `Password must be at least ${PASSWORD_MIN} characters.` };
+  const signOut = !!password || !active || role !== user.role;
+  await db.user.update({
+    where: { id },
+    data: {
+      name: str(fd, "name") || user.name, role, active,
+      ...(password ? { passwordHash: await hashPassword(password) } : {}),
+      ...(signOut ? { sessionVersion: { increment: 1 } } : {}),
+    },
+  });
+  if (id === me.id && signOut) { await destroySession(); redirect("/admin/login"); }
+  revalidatePath("/admin/team");
+  return { ok: password ? "Saved. The new password is active." : "Saved." };
+}
+
+export async function deleteUser(id: string) {
+  const me = await requireOwner();
+  if (id === me.id) return;
+  const user = await db.user.findUnique({ where: { id } });
+  if (!user) return;
+  if (user.role === "OWNER" && user.active && (await activeOwners(id)) === 0) return;
+  await db.user.delete({ where: { id } });
+  revalidatePath("/admin/team");
 }

@@ -42,3 +42,11 @@ export function stockAtBranch(items: { name: string; quantity: number }[], retur
 export function monthStart(d = new Date()) {
   return new Date(d.getFullYear(), d.getMonth(), 1);
 }
+
+/** Every unpaid or part-paid invoice, with what is still owed on it. */
+export async function openInvoices() {
+  const invoices = await db.invoice.findMany({ include: { payments: { select: { amount: true } } } });
+  return invoices
+    .map((i) => ({ id: i.id, number: i.number, accountId: i.accountId, dueDate: i.dueDate.toISOString(), outstanding: i.total - i.payments.reduce((n, p) => n + p.amount, 0) }))
+    .filter((i) => i.outstanding > 0);
+}

@@ -1,13 +1,17 @@
+import { requireOwner } from "@/lib/auth";
 import Link from "next/link";
 import { rs, date } from "@/lib/format";
 import { accountSummaries } from "@/lib/finance";
 import { PageHead, Badge } from "@/components/admin/ui";
 
 export default async function Accounts() {
+  await requireOwner();
   const accounts = await accountSummaries();
   return (
     <>
       <PageHead title="Bakery accounts" sub="Every bakery branch that stocks your products. Deliver stock, raise invoices and record payments here.">
+        <Link href="/admin/finance/stock" className="btn-ghost">Stock table</Link>
+        <Link href="/admin/finance/payments" className="btn-ghost">Record combined payment</Link>
         <Link href="/admin/finance/accounts/new" className="btn-primary">+ Add bakery</Link>
       </PageHead>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

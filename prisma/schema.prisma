@@ -133,7 +133,22 @@ model Payment {
   method    String        @default("CASH") // CASH | BANK | CHEQUE
   reference String        @default("")
   date      DateTime      @default(now())
+  /// Set when this payment is one bakery's share of a combined payment.
+  batch     PaymentBatch? @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  batchId   String?
   createdAt DateTime      @default(now())
+}
+
+/// One payment received for several bakeries at once, split across their invoices.
+model PaymentBatch {
+  id        String    @id @default(cuid())
+  amount    Int
+  method    String    @default("BANK") // CASH | BANK | CHEQUE
+  reference String    @default("")
+  note      String    @default("")
+  date      DateTime  @default(now())
+  payments  Payment[]
+  createdAt DateTime  @default(now())
 }
 
 /// Unsold / damaged stock taken back from a bakery — credited to the account.
@@ -174,4 +189,20 @@ model Review {
   visible   Boolean  @default(true)
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
+}
+
+// ─────────────────────────── Staff ───────────────────────────
+
+/// People who can sign in to the admin portal.
+model User {
+  id             String   @id @default(cuid())
+  name           String
+  username       String   @unique
+  passwordHash   String
+  role           String   @default("WORKER") // OWNER | WORKER
+  active         Boolean  @default(true)
+  /// Bumped on password change / deactivation to sign out existing sessions.
+  sessionVersion Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }

@@ -29,30 +29,35 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ t
     return s ? `/shop?${s}` : "/shop";
   };
   const chip = (active: boolean) =>
-    `whitespace-nowrap rounded-full border px-4 py-2 text-[13px] transition ${active ? "border-forest-800 bg-forest-800 text-cream-100" : "border-forest-900/15 hover:border-forest-900/50"}`;
+    `whitespace-nowrap border-b py-1 text-[13px] uppercase tracking-[0.1em] transition ${active ? "border-forest-900 text-forest-900" : "border-transparent text-forest-900/55 hover:text-forest-900"}`;
 
   return (
     <>
-      <PageIntro eyebrow="The shop" title="Everything we" italic="make by hand." text="Bouquets, cakes, baskets and boxes, all delivered across Lahore." />
-      <section className="mx-auto max-w-7xl px-5 pb-28 md:px-8">
-        <div className="sticky top-16 z-20 -mx-5 mb-10 space-y-3 border-y border-forest-900/10 bg-cream-100/90 px-5 py-4 backdrop-blur-xl md:mx-0 md:rounded-2xl md:border md:px-5">
-          <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
+      <PageIntro eyebrow="Shop" title="The collection" text="Bouquets, cakes, gift baskets and boxes, made to order and delivered across Lahore." />
+      <section className="container-x pb-24">
+        <div className="sticky top-[68px] z-20 -mx-5 mb-10 space-y-3 border-b border-line bg-cream-100/95 px-5 py-4 backdrop-blur md:top-[84px] md:-mx-10 md:px-10">
+          <div className="flex items-center gap-6 overflow-x-auto [scrollbar-width:none]">
             <Link href={href({ type: undefined })} className={chip(!sp.type)}>All</Link>
             {Object.entries(PRODUCT_TYPES).map(([k, v]) => <Link key={k} href={href({ type: k })} className={chip(sp.type === k)}>{v}</Link>)}
-            <div className="ml-auto flex shrink-0 items-center gap-2 pl-4 text-[13px] text-forest-900/60">
-              Sort
-              {[["new", "Newest"], ["low", "Price ↑"], ["high", "Price ↓"]].map(([k, v]) => (
-                <Link key={k} href={href({ sort: k === "new" ? undefined : k })} className={`rounded-full px-3 py-1.5 ${(sp.sort ?? "new") === k ? "bg-forest-900/8 text-forest-900" : ""}`}>{v}</Link>
-              ))}
-            </div>
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
-            <span className="eyebrow shrink-0 text-forest-900/45">For</span>
-            <Link href={href({ occasion: undefined })} className={chip(!sp.occasion)}>Any occasion</Link>
-            {occasions.map((o) => <Link key={o.slug} href={href({ occasion: o.slug })} className={chip(sp.occasion === o.slug)}>{o.name}</Link>)}
+          <div className="flex items-center gap-3 text-[13px]">
+            <label htmlFor="occ" className="sr-only">Occasion</label>
+            <form action="/shop" className="flex flex-1 flex-wrap items-center gap-3">
+              {sp.type && <input type="hidden" name="type" value={sp.type} />}
+              <select id="occ" name="occasion" defaultValue={sp.occasion ?? ""} className="rounded-[3px] border border-forest-900/20 bg-white px-3 py-2">
+                <option value="">Any occasion</option>
+                {occasions.map((o) => <option key={o.slug} value={o.slug}>{o.name}</option>)}
+              </select>
+              <select name="sort" defaultValue={sp.sort ?? ""} className="rounded-[3px] border border-forest-900/20 bg-white px-3 py-2">
+                <option value="">Newest</option>
+                <option value="low">Price: low to high</option>
+                <option value="high">Price: high to low</option>
+              </select>
+              <button className="text-[12px] uppercase tracking-[0.12em] underline underline-offset-4">Apply</button>
+            </form>
+            <span className="hidden text-stone-500 sm:block">{products.length} {products.length === 1 ? "item" : "items"}</span>
           </div>
         </div>
-        <p className="mb-8 text-sm text-forest-900/50">{products.length} {products.length === 1 ? "piece" : "pieces"}</p>
         <ProductGrid products={products} />
       </section>
     </>

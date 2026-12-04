@@ -17,16 +17,16 @@ export type StallConfig = {
 
 export const DEFAULT_STALL: StallConfig = {
   show: true,
-  sign: "The Bouquets Stall",
-  tagline: "Open daily · Lahore",
-  headline: "Fresh every",
-  headlineAccent: "morning",
-  specialsTitle: "Today’s specials",
+  sign: "The Bouquets",
+  tagline: "Fresh flowers · Lahore",
+  headline: "On the cart",
+  headlineAccent: "this week",
+  specialsTitle: "Today’s picks",
   specials: [],
   shelf: [],
-  bellText: "Ring for help",
-  bellMessage: "Hi! I'm at your stall 🌸 ",
-  linkText: "See everything trending →",
+  bellText: "Order on WhatsApp",
+  bellMessage: "Hi! I'd like to order from your flower cart: ",
+  linkText: "See all bestsellers",
 };
 
 export async function getStall(): Promise<StallConfig> {

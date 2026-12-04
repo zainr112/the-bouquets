@@ -14,9 +14,9 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   ]);
   return (
     <CartProvider>
-      <div className="grain">
+      <div className="flex min-h-screen flex-col">
         <Header occasions={occasions} announcement={s.announcement} whatsapp={s.whatsapp} />
-        <main>{children}</main>
+        <main className="flex-1">{children}</main>
         <Footer occasions={occasions} whatsapp={s.whatsapp} instagram={s.instagram} />
         <CartDrawer />
       </div>

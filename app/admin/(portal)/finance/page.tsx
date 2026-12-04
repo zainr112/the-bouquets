@@ -1,3 +1,4 @@
+import { requireOwner } from "@/lib/auth";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { rs, date, EXPENSE_CATEGORIES } from "@/lib/format";
@@ -5,6 +6,7 @@ import { accountSummaries, invoiceStatus, monthStart } from "@/lib/finance";
 import { PageHead, Stat, Badge, Empty } from "@/components/admin/ui";
 
 export default async function FinanceOverview({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
+  await requireOwner();
   const sp = await searchParams;
   const now = new Date();
   const base = sp.m ? new Date(sp.m + "-01T00:00:00") : now;

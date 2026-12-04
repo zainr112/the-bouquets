@@ -1,17 +1,17 @@
 import { db } from "@/lib/db";
-import { getSettings } from "@/lib/settings";
+import { deliveryAreas, getSettings } from "@/lib/settings";
 import PageIntro from "@/components/store/PageIntro";
 import CustomBuilder from "./CustomBuilder";
 
-export const metadata = { title: "Make your own", description: "Design a custom bouquet, gift basket, box or cake and send it to us on WhatsApp." };
+export const metadata = { title: "Custom orders", description: "Design a custom bouquet, gift basket, box or cake and send it to us on WhatsApp." };
 
 export default async function MakeYourOwn() {
   const [occasions, s] = await Promise.all([db.occasion.findMany({ orderBy: { sortOrder: "asc" }, select: { name: true } }), getSettings()]);
   return (
     <>
-      <PageIntro eyebrow="Make your own" title="Tell us the idea." italic="We'll do the rest."
-        text="Fill in what you can — nothing here is final. Your details open straight in WhatsApp, where we'll plan it with you and share a quote." />
-      <CustomBuilder occasions={occasions.map((o) => o.name)} whatsapp={s.whatsapp} />
+      <PageIntro eyebrow="Custom orders" title="Tell us what you have in mind"
+        text="Fill in what you can. Your brief opens in WhatsApp, where we will confirm the details and send a quote." />
+      <CustomBuilder occasions={occasions.map((o) => o.name)} whatsapp={s.whatsapp} areas={deliveryAreas(s).map((a) => a.name)} />
     </>
   );
 }

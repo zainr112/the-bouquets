@@ -3,8 +3,6 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { rs, waLink } from "@/lib/format";
-import { Reveal } from "@/components/store/Reveal";
-import { Sprig, WhatsAppIcon } from "@/components/store/icons";
 
 export const metadata = { title: "Order placed" };
 
@@ -12,35 +10,40 @@ export default async function OrderPlaced({ params }: { params: Promise<{ code: 
   const { code } = await params;
   const [o, s] = await Promise.all([db.order.findUnique({ where: { code }, include: { items: true } }), getSettings()]);
   if (!o) notFound();
-  const msg = `Hi! I just placed order ${o.code} (${rs(o.total)}) on the website. Name: ${o.customerName}.`;
+  const msg = `Hi! I just placed order ${o.code} (${rs(o.total)}) on the website. Name: ${o.customerName}. Sharing the bank transfer screenshot.`;
   return (
-    <section className="mx-auto max-w-2xl px-5 py-24 text-center">
-      <Reveal>
-        <Sprig className="mx-auto mb-6 h-6 w-20 text-forest-600" />
-        <div className="eyebrow mb-4 text-forest-700">Order {o.code}</div>
-        <h1 className="text-5xl md:text-7xl">Thank you, <span className="italic text-forest-600">{o.customerName.split(" ")[0]}.</span></h1>
-        <p className="mx-auto mt-6 max-w-md text-lg text-forest-900/65">We&rsquo;ve got your order and will confirm the details on WhatsApp shortly.</p>
-      </Reveal>
-      <Reveal delay={0.15}>
-        <div className="mt-12 rounded-[28px] bg-cream-50 p-8 text-left">
-          <ul className="divide-y divide-forest-900/10 text-sm">
-            {o.items.map((i) => <li key={i.id} className="flex justify-between py-3"><span>{i.name} × {i.quantity}</span><span>{rs(i.price * i.quantity)}</span></li>)}
-            <li className="flex justify-between py-3"><span>Delivery</span><span>{o.deliveryFee ? rs(o.deliveryFee) : "Free"}</span></li>
-            <li className="flex justify-between py-3 text-lg font-medium"><span>Total</span><span>{rs(o.total)}</span></li>
-          </ul>
-          {o.paymentMethod === "BANK" && (
-            <div className="mt-6 rounded-2xl bg-sage-100 p-5 text-sm">
-              <div className="mb-2 font-medium">Bank transfer details</div>
-              <pre className="whitespace-pre-wrap font-sans text-forest-900/75">{s.bankDetails}</pre>
-              <p className="mt-3 text-forest-900/60">Please send the payment screenshot with your order number on WhatsApp.</p>
-            </div>
-          )}
+    <section className="container-x max-w-2xl py-16 md:py-24">
+      <div className="text-center">
+        <div className="eyebrow mb-4 text-stone-500">Order {o.code}</div>
+        <h1 className="text-[40px] md:text-[56px]">Thank you, {o.customerName.split(" ")[0]}</h1>
+        <p className="mx-auto mt-4 max-w-md text-[16px] text-forest-900/65">We have received your order. To confirm it, please complete the bank transfer below and send us the screenshot on WhatsApp.</p>
+      </div>
+
+      <div className="mt-12 border border-line bg-white">
+        <div className="border-b border-line px-6 py-4 eyebrow text-stone-500">Step 1 · Bank transfer</div>
+        <div className="px-6 py-5">
+          <pre className="whitespace-pre-wrap font-sans text-[15px] leading-relaxed">{s.bankDetails}</pre>
+          <div className="mt-4 flex items-baseline justify-between border-t border-line pt-4">
+            <span className="text-[14px] text-stone-500">Amount to transfer</span>
+            <span className="font-display text-[28px]">{rs(o.total)}</span>
+          </div>
+          <p className="mt-2 text-[13px] text-stone-500">Please use <span className="text-forest-900">{o.code}</span> as the payment reference.</p>
         </div>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <a href={waLink(s.whatsapp, msg)} target="_blank" rel="noreferrer" className="btn bg-[#25D366] px-7 py-4 text-forest-950 hover:bg-[#2ee073]"><WhatsAppIcon /> Message us about this order</a>
-          <Link href="/shop" className="btn-ghost px-7 py-4">Keep browsing</Link>
+        <div className="border-t border-line px-6 py-4 eyebrow text-stone-500">Step 2 · Send the screenshot</div>
+        <div className="px-6 pb-6 pt-2">
+          <a href={waLink(s.whatsapp, msg)} target="_blank" rel="noreferrer" className="btn-primary w-full py-4">Send on WhatsApp</a>
         </div>
-      </Reveal>
+      </div>
+
+      <div className="mt-8 border border-line bg-white px-6 py-5">
+        <div className="eyebrow mb-3 text-stone-500">Order summary</div>
+        <ul className="text-[14px]">
+          {o.items.map((i) => <li key={i.id} className="flex justify-between border-b border-line py-3"><span>{i.name} × {i.quantity}</span><span className="tabular-nums">{rs(i.price * i.quantity)}</span></li>)}
+          <li className="flex justify-between border-b border-line py-3"><span>Delivery{o.area ? ` (${o.area})` : ""}</span><span className="tabular-nums">{o.deliveryFee ? rs(o.deliveryFee) : "Free"}</span></li>
+          <li className="flex justify-between pt-4 text-[16px] font-medium"><span>Total</span><span className="tabular-nums">{rs(o.total)}</span></li>
+        </ul>
+      </div>
+      <div className="mt-8 text-center"><Link href="/shop" className="text-[12px] uppercase tracking-[0.14em] underline underline-offset-4">Continue shopping</Link></div>
     </section>
   );
 }

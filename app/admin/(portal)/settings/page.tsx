@@ -1,8 +1,11 @@
-import { getSettings } from "@/lib/settings";
+import { deliveryAreas, getSettings } from "@/lib/settings";
+import DeliveryAreasEditor from "@/components/admin/DeliveryAreasEditor";
 import { PageHead } from "@/components/admin/ui";
 import { saveSettings } from "../../actions";
+import { requireOwner } from "@/lib/auth";
 
 export default async function SettingsPage() {
+  await requireOwner();
   const s = await getSettings();
   const F = ({ k, label, hint, area }: { k: keyof typeof s; label: string; hint?: string; area?: boolean }) => (
     <div>
@@ -17,11 +20,11 @@ export default async function SettingsPage() {
       <form action={saveSettings} className="card grid max-w-3xl gap-5 p-6 sm:grid-cols-2">
         <F k="whatsapp" label="WhatsApp number" hint="All WhatsApp buttons go here, e.g. 03001234567" />
         <F k="instagram" label="Instagram handle" hint="Without the @" />
-        <F k="deliveryFee" label="Delivery fee (Rs.)" />
-        <F k="freeDeliveryOver" label="Free delivery over (Rs.)" hint="0 to turn off" />
         <div className="sm:col-span-2"><F k="announcement" label="Top-bar announcement" /></div>
         <div className="sm:col-span-2"><F k="businessAddress" label="Business address (shown on invoices)" /></div>
-        <div className="sm:col-span-2"><F k="bankDetails" label="Bank details" hint="Shown to customers who pick bank transfer, and on invoices." area /></div>
+        <div className="sm:col-span-2"><F k="bankDetails" label="Bank details" hint="Shown to customers after they order, and on invoices." area /></div>
+        <div className="sm:col-span-2 border-t border-forest-900/10 pt-5 font-display text-2xl">Delivery charges by area</div>
+        <div className="sm:col-span-2"><DeliveryAreasEditor initial={deliveryAreas(s)} /></div>
         <div className="sm:col-span-2 border-t border-forest-900/10 pt-5 font-display text-2xl">Google reviews</div>
         <div className="sm:col-span-2"><F k="googleReviewsUrl" label="Google Maps link" hint="Open your business on Google Maps, tap Share and paste the link here." /></div>
         <F k="googleRating" label="Star rating" hint="e.g. 4.9" />

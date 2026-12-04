@@ -1,3 +1,4 @@
+import { requireOwner } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { rs, date, EXPENSE_CATEGORIES, todayISO } from "@/lib/format";
 import { PageHead, Empty } from "@/components/admin/ui";
@@ -5,6 +6,7 @@ import ConfirmButton from "@/components/admin/ConfirmButton";
 import { addExpense, deleteExpense } from "../../../actions";
 
 export default async function Expenses() {
+  await requireOwner();
   const expenses = await db.expense.findMany({ orderBy: { date: "desc" }, take: 200 });
   const today = todayISO();
   return (

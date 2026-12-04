@@ -4,14 +4,17 @@ import { db } from "@/lib/db";
 import { rs, date, ORDER_STATUS, todayISO } from "@/lib/format";
 import { accountSummaries, monthStart } from "@/lib/finance";
 import { PageHead, Stat, Badge, Empty } from "@/components/admin/ui";
+import { requireUser } from "@/lib/auth";
 
 export default async function Dashboard() {
+  const me = await requireUser();
+  const owner = me.role === "OWNER";
   const ms = monthStart();
   const [pending, monthOrders, recent, accounts, monthExpenses, productCount] = await Promise.all([
     db.order.count({ where: { status: "PENDING" } }),
     db.order.findMany({ where: { createdAt: { gte: ms }, status: { not: "CANCELLED" } } }),
     db.order.findMany({ orderBy: { createdAt: "desc" }, take: 8 }),
-    accountSummaries(),
+    owner ? accountSummaries() : Promise.resolve([]),
     db.expense.aggregate({ _sum: { amount: true }, where: { date: { gte: ms } } }),
     db.product.count({ where: { active: true } }),
   ]);
@@ -26,15 +29,25 @@ export default async function Dashboard() {
 
   return (
     <>
-      <PageHead title={hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"} sub={new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}>
-        <Link href="/admin/orders/new" className="btn-ghost">Log an Insta order</Link>
+      <PageHead title={`${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}, ${me.name.split(" ")[0]}`} sub={new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}>
+        <Link href="/admin/orders/new" className="btn-ghost">Log an order</Link>
         <Link href="/admin/products/new" className="btn-primary">Add product</Link>
       </PageHead>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat tone="dark" label="New orders" value={String(pending)} hint="Waiting for confirmation" />
-        <Stat label="Order revenue · this month" value={rs(onlineRevenue)} hint={`${monthOrders.length} orders`} />
-        <Stat tone="blush" label="Owed by bakeries" value={rs(outstanding)} hint={overdue ? `${overdue} overdue invoice${overdue > 1 ? "s" : ""}` : "Nothing overdue"} />
-        <Stat tone="sage" label="Expenses · this month" value={rs(monthExpenses._sum.amount ?? 0)} hint={`${productCount} live products`} />
+        {owner ? (
+          <>
+            <Stat label="Order revenue · this month" value={rs(onlineRevenue)} hint={`${monthOrders.length} orders`} />
+            <Stat tone="blush" label="Owed by bakeries" value={rs(outstanding)} hint={overdue ? `${overdue} overdue invoice${overdue > 1 ? "s" : ""}` : "Nothing overdue"} />
+            <Stat tone="sage" label="Expenses · this month" value={rs(monthExpenses._sum.amount ?? 0)} hint={`${productCount} live products`} />
+          </>
+        ) : (
+          <>
+            <Stat label="Orders · this month" value={String(monthOrders.length)} />
+            <Stat label="Upcoming deliveries" value={String(upcoming.length)} />
+            <Stat label="Live products" value={String(productCount)} />
+          </>
+        )}
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
@@ -76,7 +89,7 @@ export default async function Dashboard() {
               </ul>
             )}
           </div>
-          <div className="card p-5">
+          {owner && <div className="card p-5">
             <div className="mb-3 flex items-center justify-between"><h2 className="text-2xl">Bakery balances</h2><Link href="/admin/finance/accounts" className="text-sm text-forest-700">Manage</Link></div>
             <ul className="divide-y divide-forest-900/5">
               {accounts.filter((a) => a.active).map((a) => (
@@ -88,7 +101,7 @@ export default async function Dashboard() {
                 </li>
               ))}
             </ul>
-          </div>
+          </div>}
         </div>
       </div>
     </>

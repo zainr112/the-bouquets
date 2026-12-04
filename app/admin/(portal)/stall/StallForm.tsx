@@ -36,10 +36,10 @@ export default function StallForm({ config, products, autoShelf }: { config: Sta
       <div className="card p-6 lg:col-span-2">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="font-display text-2xl">On the shelves</h2>
+            <h2 className="font-display text-2xl">On the cart</h2>
             <p className="mt-1 text-sm text-forest-900/55">Pick up to 4 products. Leave empty to show your latest trending products automatically.</p>
           </div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="show" defaultChecked={config.show} className="h-4 w-4 accent-forest-800" /> Show the stall on the home page</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="show" defaultChecked={config.show} className="h-4 w-4 accent-forest-800" /> Show the flower cart on the home page</label>
         </div>
 
         {!shelf.length && (
@@ -53,7 +53,7 @@ export default function StallForm({ config, products, autoShelf }: { config: Sta
             const p = byId(id);
             return (
               <div key={id + i} className="rounded-2xl border border-forest-900/10 bg-cream-50 p-4">
-                <div className="eyebrow text-forest-900/40">Shelf {i + 1}</div>
+                <div className="eyebrow text-forest-900/40">Spot {i + 1}</div>
                 <select value={id} onChange={(e) => setShelf((s) => s.map((x, j) => (j === i ? e.target.value : x)))} className="field mt-2 py-2 text-sm">
                   {products.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
                 </select>
@@ -78,15 +78,15 @@ export default function StallForm({ config, products, autoShelf }: { config: Sta
 
       {/* Chalkboard */}
       <div className="card space-y-4 p-6">
-        <h2 className="font-display text-2xl">Chalkboard</h2>
+        <h2 className="font-display text-2xl">Specials board</h2>
         <Field label="Title" name="specialsTitle" value={config.specialsTitle} />
         <div>
           <div className="flex items-center justify-between">
             <span className="label mb-0">Specials</span>
             <button type="button" onClick={() => setSpecials(shownShelf.slice(0, 3).map((id) => byId(id)).filter(Boolean).map((p) => ({ name: p!.name, price: p!.price })))}
-              className="flex items-center gap-1.5 text-xs font-medium text-forest-700 hover:underline"><Wand2 className="h-3.5 w-3.5" /> Fill from shelf</button>
+              className="flex items-center gap-1.5 text-xs font-medium text-forest-700 hover:underline"><Wand2 className="h-3.5 w-3.5" /> Fill from cart</button>
           </div>
-          {specials.length === 0 && <p className="mt-2 rounded-xl bg-cream-50 px-4 py-3 text-sm text-forest-900/55">Empty: the board lists the first 3 shelf products.</p>}
+          {specials.length === 0 && <p className="mt-2 rounded-xl bg-cream-50 px-4 py-3 text-sm text-forest-900/55">Empty: the board lists the products on the cart.</p>}
           <div className="mt-2 space-y-2">
             {specials.map((x, i) => (
               <div key={i} className="grid grid-cols-[1fr_110px_36px] items-center gap-2">
@@ -109,15 +109,15 @@ export default function StallForm({ config, products, autoShelf }: { config: Sta
         <Field label="Small line above headline" name="tagline" value={config.tagline} />
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Headline" name="headline" value={config.headline} />
-          <Field label="Headline (pink, italic)" name="headlineAccent" value={config.headlineAccent} />
+          <Field label="Headline (second part)" name="headlineAccent" value={config.headlineAccent} />
         </div>
-        <Field label="Bell button" name="bellText" value={config.bellText} />
-        <Field label="Bell WhatsApp message" name="bellMessage" value={config.bellMessage} hint="The message that opens in WhatsApp when someone taps the bell." />
-        <Field label="Link under the bell" name="linkText" value={config.linkText} hint="Goes to the Trending page. Leave empty to hide it." />
+        <Field label="WhatsApp button" name="bellText" value={config.bellText} />
+        <Field label="WhatsApp message" name="bellMessage" value={config.bellMessage} hint="The message that opens in WhatsApp when someone taps the button." />
+        <Field label="Link under the button" name="linkText" value={config.linkText} hint="Goes to the Bestsellers page. Leave empty to hide it." />
       </div>
 
       <div className="flex items-center gap-3 lg:col-span-2">
-        <button className="btn-primary px-8 py-3.5">Save stall</button>
+        <button className="btn-primary px-8 py-3.5">Save flower cart</button>
         <Link href="/#stall" target="_blank" className="btn-ghost">View on site</Link>
       </div>
     </form>
