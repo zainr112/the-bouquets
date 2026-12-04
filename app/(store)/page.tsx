@@ -7,6 +7,7 @@ import { rs, waLink } from "@/lib/format";
 import FlowerCart from "@/components/store/FlowerCart";
 import Reviews from "@/components/store/Reviews";
 import { Bloom, Sprig } from "@/components/store/Doodles";
+import { ProductGrid } from "@/components/store/ProductCard";
 
 function Heading({ eyebrow, title, italic, link }: { eyebrow: string; title: string; italic?: string; link?: { href: string; label: string } }) {
   return (
@@ -21,13 +22,14 @@ function Heading({ eyebrow, title, italic, link }: { eyebrow: string; title: str
 
 export default async function Home() {
   const stall = await getStall();
-  const [trending, s, reviews, byType] = await Promise.all([
+  const [trending, s, reviews, byType, hot] = await Promise.all([
     stall.shelf.length
       ? db.product.findMany({ where: { active: true, id: { in: stall.shelf } }, select: cardSelect }).then((ps) => stall.shelf.map((id) => ps.find((p) => p.id === id)).filter((p) => !!p))
       : db.product.findMany({ where: { active: true, trending: true }, select: cardSelect, take: 4, orderBy: { updatedAt: "desc" } }),
     getSettings(),
     db.review.findMany({ where: { visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true, name: true, rating: true, text: true, when: true } }),
     db.product.groupBy({ by: ["type"], where: { active: true }, _min: { price: true }, _count: true }),
+    db.product.findMany({ where: { active: true, trending: true }, select: cardSelect, take: 8, orderBy: { updatedAt: "desc" } }),
   ]);
   const showReviews = reviews.length > 0 || !!s.googleReviewsUrl;
 
@@ -69,6 +71,14 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* Trending, right after the landing section */}
+      {hot.length > 0 && (
+        <section id="trending" className="scroll-mt-24 container-x pt-20 pb-4 md:pt-28">
+          <Heading eyebrow="Trending" title="Loved right" italic="now" link={{ href: "/trending", label: "See all trending" }} />
+          <ProductGrid products={hot} />
+        </section>
+      )}
+
       {/* Categories */}
       {categories.length > 0 && (
         <section className="container-x pt-20 pb-16 md:pt-28 md:pb-24">
@@ -90,7 +100,7 @@ export default async function Home() {
       {stall.show && trending.length > 0 && (
         <section id="stall" className="scroll-mt-24 bg-cream-50 pt-20 pb-24 md:pt-24 md:pb-28">
           <div className="container-x">
-            <Heading eyebrow="Trending" title="From the" italic="flower cart" />
+            <Heading eyebrow="Hand-picked" title="From the" italic="flower cart" />
             <FlowerCart products={trending} whatsapp={s.whatsapp} config={stall} />
           </div>
         </section>
