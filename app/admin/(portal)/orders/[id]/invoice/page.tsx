@@ -3,9 +3,8 @@ import { notFound } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
-import { rs, date, waLink, ORDER_STATUS } from "@/lib/format";
-import { Badge } from "@/components/admin/ui";
-import CuteInvoice from "@/components/admin/CuteInvoice";
+import { rs, date, waLink } from "@/lib/format";
+import Invoice from "@/components/admin/Invoice";
 import PrintButton from "@/components/admin/PrintButton";
 import { WhatsAppIcon } from "@/components/store/icons";
 
@@ -23,7 +22,7 @@ export default async function OrderInvoice({ params, searchParams }: {
   const first = o.customerName.split(" ")[0] || "there";
 
   const lines = [
-    `Assalam o Alaikum ${first}! 🌸`,
+    `Assalam o Alaikum ${first},`,
     `Here is your invoice from The Bouquets.`,
     ``,
     `*Invoice ${number}*`,
@@ -33,10 +32,10 @@ export default async function OrderInvoice({ params, searchParams }: {
     ...(o.deliveryFee ? [`• Delivery — ${rs(o.deliveryFee)}`] : []),
     ``,
     `*Total: ${rs(o.total)}*`,
-    paid ? `Status: Paid ✅` : `Status: Payment due (${method})`,
-    ...(!paid && o.paymentMethod === "BANK" && s.bankDetails ? [``, `Bank details:`, s.bankDetails] : []),
+    paid ? `Status: Paid` : `Status: Payment due (${method})`,
+    ...(!paid && s.bankDetails ? [``, `Bank details:`, s.bankDetails, `Reference: ${number}`] : []),
     ``,
-    `Thank you for ordering with us! 💐`,
+    `Thank you for ordering with The Bouquets.`,
   ];
 
   return (
@@ -54,31 +53,29 @@ export default async function OrderInvoice({ params, searchParams }: {
       </div>
 
       {(sp.saved || sp.delivered) && (
-        <div className="no-print mx-auto mb-6 flex max-w-3xl items-center gap-3 rounded-2xl bg-sage-100 px-5 py-4 text-sm text-forest-800">
+        <div className="no-print mx-auto mb-6 flex max-w-[820px] items-center gap-3 rounded-md bg-sage-100 px-5 py-4 text-sm text-forest-800">
           <CheckCircle2 className="h-5 w-5 shrink-0" />
           {sp.saved ? "Order logged. Its invoice is ready to send or print." : "Order marked as delivered. Here is its invoice."}
         </div>
       )}
 
-      <CuteInvoice
+      <Invoice
         number={number}
-        badges={<><Badge value={o.paymentStatus} /><Badge value={o.status} label={ORDER_STATUS[o.status]} /></>}
+        status={{ label: paid ? "Paid" : "Payment due", paid }}
         business={{ address: s.businessAddress, whatsapp: s.whatsapp, instagram: s.instagram }}
         billedTo={<>
-          <div className="font-medium text-forest-900">{o.customerName}</div>
+          <div className="font-medium">{o.customerName}</div>
           <div>{o.phone}</div>
-          {(o.address || o.area) && <div className="mt-0.5 whitespace-pre-wrap text-forest-900/60">{[o.address, o.area].filter(Boolean).join(", ")}</div>}
+          {(o.address || o.area) && <div className="whitespace-pre-wrap text-neutral-600">{[o.address, o.area].filter(Boolean).join(", ")}</div>}
         </>}
-        meta={[["Order date", date(o.createdAt)], ["Delivery", o.deliveryDate ? date(o.deliveryDate) : "To be confirmed"]]}
+        meta={[["Invoice date", date(o.createdAt)], ["Delivery", o.deliveryDate ? date(o.deliveryDate) : "To be confirmed"]]}
         items={o.items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, unit: i.price }))}
-        totals={[["Subtotal", rs(o.subtotal)], ["Delivery", o.deliveryFee ? rs(o.deliveryFee) : "Free"], ["Payment", method]]}
-        totalLabel={paid ? "Paid" : "Total due"}
+        totals={[["Subtotal", rs(o.subtotal)], [`Delivery${o.area ? ` (${o.area})` : ""}`, o.deliveryFee ? rs(o.deliveryFee) : "Free"], ["Payment method", method]]}
+        totalLabel={paid ? "Total paid" : "Total due"}
         total={o.total}
-        paid={paid}
         note={o.cardMessage ? `“${o.cardMessage}”` : undefined}
-        noteTitle="Your card message"
-        bankDetails={!paid && o.paymentMethod === "BANK" ? s.bankDetails : undefined}
-        thanks={`Thank you, ${first}! We hope it made someone smile.`}
+        noteTitle="Card message"
+        bankDetails={!paid ? s.bankDetails : undefined}
       />
     </>
   );

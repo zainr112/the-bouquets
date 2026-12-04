@@ -12,7 +12,7 @@ npm run dev       # http://localhost:3000
 ```
 
 - **Store:** http://localhost:3000
-- **Studio portal:** http://localhost:3000/admin, password is `ADMIN_PASSWORD` in `.dev.vars`
+- **Studio portal:** http://localhost:3000/admin. The first time, sign in with any username and the `ADMIN_PASSWORD` from `.dev.vars`: that creates the first owner account (see *Staff accounts* below)
 
 `npm run dev` uses local copies of the D1 database and the R2 photo bucket, kept in `.wrangler/state`.
 To try the real Workers runtime before deploying: `npm run preview` (http://localhost:8787).
@@ -99,7 +99,7 @@ The site runs on Cloudflare Workers through the [OpenNext adapter](https://openn
    ```bash
    npm run deploy
    ```
-   It prints your URL, e.g. `https://the-bouquets.<your-subdomain>.workers.dev`. Open `/admin` and log in.
+   It prints your URL, e.g. `https://the-bouquets.<your-subdomain>.workers.dev`. Open `/admin` and sign in (see *Staff accounts* below).
 
    …or from GitHub with **Workers Builds** (Dashboard → Workers & Pages → `the-bouquets` → Settings → Build):
    - Build command: `npm run build` (runs the OpenNext build, which also runs `next build`)
@@ -123,3 +123,11 @@ The site runs on Cloudflare Workers through the [OpenNext adapter](https://openn
 ### Good to know
 - `next` is pinned to **16.4.6**. Next 16.5 loads a build manifest at runtime in a way the current OpenNext adapter (1.20.x) doesn't patch, so every page answers *Internal Server Error* on Workers. Upgrade only once an OpenNext release supports 16.5, and check with `npm run preview` first.
 - Photo URLs stay `/uploads/<file>`; the route reads them from R2 and caches them for a year.
+
+## Staff accounts
+
+- **First sign-in:** while there are no accounts yet, signing in with any username and the `ADMIN_PASSWORD` secret creates an **owner** account with that username. You are then asked to choose your own password. From then on `ADMIN_PASSWORD` no longer signs anyone in.
+- **Owners** see everything, including Finance, Settings and **Team** (add people, reset passwords, change roles, deactivate or delete accounts). There is always at least one active owner.
+- **Staff** can manage orders, products, occasions, reviews and the flower cart. They don't see finance, settings or the team.
+- Everyone can change their name and password under **My account**. Changing a password signs that person out on their other devices.
+- Forgotten password: an owner resets it on the Team page.

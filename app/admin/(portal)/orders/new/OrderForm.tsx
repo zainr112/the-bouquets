@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { PenLine, Plus, Search, Trash2 } from "lucide-react";
-import { rs, LAHORE_AREAS, PRODUCT_TYPES } from "@/lib/format";
+import { rs, PRODUCT_TYPES } from "@/lib/format";
+import type { DeliveryArea } from "@/lib/settings";
 import { createManualOrder } from "@/app/admin/actions";
 
 type Product = { id: string; name: string; price: number; type: string };
@@ -10,9 +11,10 @@ type Line = { key: number; productId: string; name: string; quantity: number; pr
 let nextKey = 1;
 const blank = (): Line => ({ key: nextKey++, productId: "", name: "", quantity: 1, price: 0 });
 
-export default function OrderForm({ products, deliveryFee }: { products: Product[]; deliveryFee: number }) {
+export default function OrderForm({ products, areas }: { products: Product[]; areas: DeliveryArea[] }) {
   const [lines, setLines] = useState<Line[]>([]);
-  const [fee, setFee] = useState(deliveryFee);
+  const [fee, setFee] = useState(0);
+  const [area, setArea] = useState("");
   const [q, setQ] = useState("");
 
   const set = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
@@ -108,7 +110,14 @@ export default function OrderForm({ products, deliveryFee }: { products: Product
           <div><label className="label">Customer name *</label><input name="customerName" required className="field" /></div>
           <div><label className="label">Phone *</label><input name="phone" required className="field" /></div>
           <div className="sm:col-span-2"><label className="label">Address</label><textarea name="address" className="field" rows={2} /></div>
-          <div><label className="label">Area</label><select name="area" className="field"><option value="">—</option>{LAHORE_AREAS.map((a) => <option key={a}>{a}</option>)}</select></div>
+          <div>
+            <label className="label">Area</label>
+            <select name="area" className="field" value={area} onChange={(e) => { setArea(e.target.value); const a = areas.find((x) => x.name === e.target.value); if (a) setFee(a.fee); }}>
+              <option value="">—</option>
+              {areas.map((a) => <option key={a.name} value={a.name}>{a.name} ({rs(a.fee)})</option>)}
+              <option value="Other">Other</option>
+            </select>
+          </div>
           <div><label className="label">Delivery date</label><input type="date" name="deliveryDate" className="field" /></div>
           <div><label className="label">Came from</label><select name="source" className="field"><option>Instagram</option><option>WhatsApp</option><option>Phone call</option><option>Walk-in</option></select></div>
           <div><label className="label">Card message</label><input name="cardMessage" className="field" /></div>
@@ -127,8 +136,8 @@ export default function OrderForm({ products, deliveryFee }: { products: Product
           </div>
           <div className="flex items-baseline justify-between border-t border-forest-900/10 pt-3"><span>Total</span><span className="font-display text-3xl">{rs(subtotal + (fee || 0))}</span></div>
         </div>
-        <div><label className="label">Payment</label><select name="paymentMethod" className="field"><option value="COD">Cash on delivery</option><option value="BANK">Bank transfer</option></select></div>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="paid" className="h-4 w-4 accent-forest-800" /> Already paid</label>
+        <p className="text-[13px] text-forest-900/60">Payment: bank transfer</p>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="paid" className="h-4 w-4 accent-forest-800" /> Transfer already received</label>
         <button disabled={!valid} className="btn-primary w-full py-3.5">Save order &amp; make invoice</button>
       </div>
     </form>

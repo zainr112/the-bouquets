@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 @theme {
-  --color-forest-950: #0c1c14;
-  --color-forest-900: #12281d;
-  --color-forest-800: #1a3829;
-  --color-forest-700: #234b37;
+  --color-forest-950: #111a15;
+  --color-forest-900: #1b2a22;
+  --color-forest-800: #24392d;
+  --color-forest-700: #2f4a3b;
   --color-forest-600: #2e6148;
   --color-forest-500: #477a5f;
   --color-sage-300: #b9cbb4;
   --color-sage-200: #d3dfcf;
   --color-sage-100: #e6ede2;
-  --color-cream-50: #fcfaf5;
-  --color-cream-100: #f7f2e8;
-  --color-cream-200: #efe6d5;
-  --color-cream-300: #e3d6bf;
+  --color-cream-50: #fdfcf9;
+  --color-cream-100: #f6f3ee;
+  --color-cream-200: #ece6dc;
+  --color-cream-300: #ddd4c6;
   --color-blush-100: #fbefec;
   --color-blush-200: #f3dcd8;
   --color-butter-100: #fbf3d9;
@@ -26,10 +26,12 @@
   --color-rose-700: #9b4a4f;
   --color-gold-400: #c9a96e;
   --color-gold-500: #b08d4f;
-  --color-ink: #1d2a23;
+  --color-ink: #1f2622;
+  --color-stone-500: #8a857c;
+  --color-line: #e4ded3;
 
-  --font-display: var(--font-fraunces), "Fraunces", Georgia, serif;
-  --font-sans: var(--font-figtree), "Figtree", system-ui, sans-serif;
+  --font-display: var(--font-serif), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-sans-family), "Jost", system-ui, sans-serif;
 
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -38,39 +40,30 @@
   html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
   body { @apply bg-cream-100 text-ink font-sans; }
   ::selection { background: var(--color-blush-300); color: var(--color-forest-900); }
-  h1, h2, h3, .display { font-family: var(--font-display); font-weight: 450; letter-spacing: -0.02em; }
-  .font-display, h1, h2, h3 { font-variation-settings: "SOFT" 100; }
+  h1, h2, h3, .display { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; line-height: 1.08; }
   input, textarea, select, button { font: inherit; }
 }
 
-/* subtle paper grain over the whole storefront */
-.grain::after {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: .05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-@utility eyebrow { @apply text-[11px] uppercase tracking-[0.28em] font-medium; }
+@utility eyebrow { @apply text-[11px] uppercase tracking-[0.22em] font-medium; }
 
 .link-underline { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .5s var(--ease-soft); }
 .link-underline:hover { background-size: 100% 1px; }
 
-@utility field { @apply w-full rounded-xl border border-forest-900/15 bg-cream-50 px-4 py-3 text-[15px] outline-none transition placeholder:text-forest-900/35 focus:border-forest-700 focus:ring-4 focus:ring-forest-700/10; }
-@utility label { @apply mb-1.5 block text-[13px] font-medium text-forest-900/80; }
+@utility field { @apply w-full rounded-[3px] border border-forest-900/20 bg-white px-3.5 py-3 text-[15px] outline-none transition placeholder:text-forest-900/35 focus:border-forest-800 focus:ring-2 focus:ring-forest-800/10; }
+@utility label { @apply mb-1.5 block text-[13px] font-medium text-forest-900/75; }
 
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium tracking-wide transition duration-300 disabled:opacity-50; }
-@utility btn-primary { @apply btn bg-forest-800 text-cream-100 hover:bg-forest-700; }
-@utility btn-ghost { @apply btn border border-forest-900/20 text-forest-900 hover:border-forest-900 hover:bg-forest-900 hover:text-cream-100; }
-@utility btn-light { @apply btn bg-cream-100 text-forest-900 hover:bg-white; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-[3px] px-6 py-3 text-[13px] font-medium uppercase tracking-[0.12em] transition duration-200 disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-forest-900 text-cream-50 hover:bg-forest-700; }
+@utility btn-ghost { @apply btn border border-forest-900/25 text-forest-900 hover:border-forest-900; }
+@utility btn-light { @apply btn bg-cream-50 text-forest-900 hover:bg-white; }
 
-@keyframes marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
-.animate-marquee { animation: marquee 40s linear infinite; }
-@keyframes sway { 0%,100% { transform: rotate(-2deg) } 50% { transform: rotate(2deg) } }
-.animate-sway { animation: sway 7s ease-in-out infinite; transform-origin: 50% 100%; }
-@keyframes floaty { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
-.animate-floaty { animation: floaty 6s ease-in-out infinite; }
+/* Storefront layout helpers */
+@utility container-x { @apply mx-auto w-full max-w-[1240px] px-5 md:px-10; }
+@utility section-y { @apply py-16 md:py-24; }
+
 
 /* Admin */
-@utility card { @apply rounded-2xl border border-forest-900/10 bg-white; }
+@utility card { @apply rounded-md border border-forest-900/10 bg-white; }
 @utility th { @apply px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-forest-900/50; }
 @utility td { @apply border-t border-forest-900/5 px-4 py-3 text-sm; }
 
@@ -82,10 +75,6 @@
   .print-avoid-break { break-inside: avoid; }
 }
 
-@keyframes wobble { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) } }
-.group:hover .group-hover\:animate-wobble { animation: wobble .5s ease-in-out 2; }
-@keyframes swing { 0% { transform: rotate(0) } 25% { transform: rotate(10deg) } 50% { transform: rotate(-7deg) } 75% { transform: rotate(4deg) } 100% { transform: rotate(0) } }
-@keyframes ring { 0%,100% { transform: rotate(0) } 20% { transform: rotate(18deg) } 40% { transform: rotate(-16deg) } 60% { transform: rotate(10deg) } 80% { transform: rotate(-6deg) } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

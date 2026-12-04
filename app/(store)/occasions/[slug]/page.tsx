@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight } from "lucide-react";
 import { db } from "@/lib/db";
 import { cardSelect } from "@/lib/queries";
 import { ProductGrid } from "@/components/store/ProductCard";
-import { Reveal, RiseText } from "@/components/store/Reveal";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const o = await db.occasion.findUnique({ where: { slug: (await params).slug } });
@@ -20,32 +18,27 @@ export default async function OccasionPage({ params }: { params: Promise<{ slug:
   if (!o) notFound();
   return (
     <>
-      <section className="relative overflow-hidden" style={{ backgroundColor: o.accent }}>
-        <div className="absolute -right-32 -top-32 h-[520px] w-[520px] rounded-full bg-white/25 animate-floaty" />
-        <div className="relative mx-auto max-w-7xl px-5 pt-16 pb-14 md:px-8 md:pt-24 md:pb-20">
-          <Reveal><div className="eyebrow mb-5 text-forest-900/60">Occasion</div></Reveal>
-          <h1 className="text-[clamp(3.4rem,9vw,7.5rem)] leading-[0.9]"><RiseText text={o.name} /></h1>
-          <Reveal delay={0.2}><p className="mt-5 max-w-lg font-display text-2xl italic text-forest-900/75 md:text-3xl">{o.tagline}</p></Reveal>
+      <section className="border-b border-line">
+        <div className="container-x pt-12 pb-10 text-center md:pt-20 md:pb-14">
+          <div className="eyebrow mb-4 text-stone-500">Occasions</div>
+          <h1 className="text-[40px] md:text-[60px]">{o.name}</h1>
+          {o.tagline && <p className="mx-auto mt-4 max-w-lg text-[16px] text-forest-900/65">{o.tagline}</p>}
         </div>
-      </section>
-      <div className="border-b border-forest-900/10">
-        <div className="mx-auto flex max-w-7xl gap-6 overflow-x-auto px-5 py-4 text-sm [scrollbar-width:none] md:px-8">
+        <div className="container-x flex gap-7 overflow-x-auto pb-4 text-[12px] uppercase tracking-[0.12em] [scrollbar-width:none] md:justify-center">
           {all.map((x) => (
-            <Link key={x.slug} href={`/occasions/${x.slug}`} className={`whitespace-nowrap ${x.slug === slug ? "font-medium text-forest-900 underline underline-offset-8" : "text-forest-900/55 hover:text-forest-900"}`}>{x.name}</Link>
+            <Link key={x.slug} href={`/occasions/${x.slug}`} className={`whitespace-nowrap border-b py-1 ${x.slug === slug ? "border-forest-900 text-forest-900" : "border-transparent text-forest-900/55 hover:text-forest-900"}`}>{x.name}</Link>
           ))}
         </div>
-      </div>
-      <section className="mx-auto max-w-7xl px-5 py-16 md:px-8 md:py-20">
+      </section>
+      <section className="container-x section-y">
         <ProductGrid products={o.products} />
-        <Reveal>
-          <div className="mt-24 flex flex-col items-start justify-between gap-6 rounded-[28px] bg-forest-900 p-10 text-cream-100 md:flex-row md:items-center md:p-14">
-            <div>
-              <div className="font-display text-4xl md:text-5xl">Have something specific in mind?</div>
-              <p className="mt-2 text-cream-100/65">We&rsquo;ll build a {o.name.toLowerCase()} gift around your idea and budget.</p>
-            </div>
-            <Link href="/make-your-own" className="btn-light shrink-0 px-7 py-4">Make your own <ArrowRight className="h-4 w-4" /></Link>
+        <div className="mt-20 flex flex-col items-start justify-between gap-6 border-t border-line pt-10 md:flex-row md:items-center">
+          <div>
+            <div className="font-display text-[28px] md:text-[34px]">Looking for something specific?</div>
+            <p className="mt-1 text-[15px] text-forest-900/65">We can design a {o.name.toLowerCase()} gift around your idea and budget.</p>
           </div>
-        </Reveal>
+          <Link href="/make-your-own" className="btn-primary shrink-0 px-8 py-4">Request a custom order</Link>
+        </div>
       </section>
     </>
   );

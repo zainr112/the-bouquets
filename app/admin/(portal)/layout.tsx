@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import Sidebar from "@/components/admin/Sidebar";
 
@@ -6,11 +6,11 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Studio", robots: { index: false } };
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
-  await requireAdmin();
+  const me = await requireUser();
   const newOrders = await db.order.count({ where: { status: "PENDING" } });
   return (
     <div className="min-h-screen bg-cream-100 print:min-h-0 print:bg-white">
-      <Sidebar newOrders={newOrders} />
+      <Sidebar newOrders={newOrders} user={me} />
       <div className="lg:pl-64 print:pl-0">
         <div className="mx-auto max-w-6xl px-5 py-8 md:px-10 md:py-10 print:max-w-none print:p-0">{children}</div>
       </div>

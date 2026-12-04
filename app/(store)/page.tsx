@@ -1,40 +1,31 @@
 import Link from "next/link";
-import { ArrowRight, Banknote, ChevronDown, Clock, Flower2, MapPin, PenLine, Truck } from "lucide-react";
+import Image from "next/image";
 import { db } from "@/lib/db";
-import { getSettings } from "@/lib/settings";
+import { deliveryAreas, getSettings } from "@/lib/settings";
 import { getStall } from "@/lib/stall";
 import { cardSelect } from "@/lib/queries";
 import { rs, waLink } from "@/lib/format";
-import Hero from "@/components/store/Hero";
-import Stall from "@/components/store/Stall";
-import OccasionTags from "@/components/store/OccasionTags";
+import FlowerCart from "@/components/store/FlowerCart";
 import Reviews from "@/components/store/Reviews";
-import { Reveal, RiseText } from "@/components/store/Reveal";
-import ProductArt from "@/components/store/ProductArt";
-import { InstagramIcon, WhatsAppIcon } from "@/components/store/icons";
+import ProductImage from "@/components/store/ProductImage";
 
-function SectionHead({ title, sub, link }: { title: string; sub?: string; link?: { href: string; label: string } }) {
+function SectionHead({ eyebrow, title, sub, link, center }: { eyebrow?: string; title: string; sub?: string; link?: { href: string; label: string }; center?: boolean }) {
   return (
-    <Reveal y={12}>
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 md:mb-10">
-        <div>
-          <h2 className="text-4xl leading-tight md:text-5xl">{title}</h2>
-          {sub && <p className="mt-2 max-w-xl text-forest-900/60">{sub}</p>}
-        </div>
-        {link && (
-          <Link href={link.href} className="group flex items-center gap-1.5 text-sm font-medium text-forest-700 hover:text-forest-900">
-            {link.label} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
-          </Link>
-        )}
+    <div className={`mb-10 flex gap-4 md:mb-14 ${center ? "flex-col items-center text-center" : "flex-wrap items-end justify-between"}`}>
+      <div className={center ? "flex flex-col items-center" : ""}>
+        {eyebrow && <div className="eyebrow mb-3 text-stone-500">{eyebrow}</div>}
+        <h2 className="text-[34px] md:text-[46px]">{title}</h2>
+        {sub && <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-forest-900/65">{sub}</p>}
       </div>
-    </Reveal>
+      {link && <Link href={link.href} className="text-[12px] uppercase tracking-[0.14em] underline underline-offset-[6px] hover:text-forest-600">{link.label}</Link>}
+    </div>
   );
 }
 
 export default async function Home() {
   const stall = await getStall();
-  const [occasions, trending, stores, s, reviews, byType] = await Promise.all([
-    db.occasion.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true, slug: true, accent: true } }),
+  const [occasions, trending, stores, s, reviews, byType, heroProducts] = await Promise.all([
+    db.occasion.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true, slug: true, tagline: true } }),
     stall.shelf.length
       ? db.product.findMany({ where: { active: true, id: { in: stall.shelf } }, select: cardSelect }).then((ps) => stall.shelf.map((id) => ps.find((p) => p.id === id)).filter((p) => !!p))
       : db.product.findMany({ where: { active: true, trending: true }, select: cardSelect, take: 4, orderBy: { updatedAt: "desc" } }),
@@ -42,132 +33,166 @@ export default async function Home() {
     getSettings(),
     db.review.findMany({ where: { visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true, name: true, rating: true, text: true, when: true } }),
     db.product.groupBy({ by: ["type"], where: { active: true }, _min: { price: true }, _count: true }),
+    db.product.findMany({ where: { active: true, image: { not: null } }, select: { image: true, type: true, name: true }, orderBy: [{ trending: "desc" }, { updatedAt: "desc" }], take: 5 }),
   ]);
   const showReviews = reviews.length > 0 || !!s.googleReviewsUrl;
-  const fee = Number(s.deliveryFee) || 0;
-  const freeOver = Number(s.freeDeliveryOver) || 0;
-  const minPrice = (type: string) => byType.find((t) => t.type === type)?._min.price;
+  const areas = deliveryAreas(s);
+  const fees = areas.map((a) => a.fee);
+  const feeRange = fees.length ? (Math.min(...fees) === Math.max(...fees) ? rs(fees[0]) : `${rs(Math.min(...fees))} – ${rs(Math.max(...fees))}`) : "";
+  const hero = heroProducts[0];
 
   const categories = [
-    { type: "BOUQUET", label: "Bouquets", bg: "bg-blush-200" },
-    { type: "CAKE", label: "Cakes", bg: "bg-butter-200" },
-    { type: "BASKET", label: "Gift baskets", bg: "bg-sage-200" },
-    { type: "BOX", label: "Gift boxes", bg: "bg-lilac-200" },
-  ];
+    { type: "BOUQUET", label: "Bouquets" },
+    { type: "CAKE", label: "Cakes" },
+    { type: "BASKET", label: "Gift baskets" },
+    { type: "BOX", label: "Gift boxes" },
+  ].map((c) => {
+    const t = byType.find((b) => b.type === c.type);
+    const img = heroProducts.find((p) => p.type === c.type)?.image ?? null;
+    return { ...c, from: t?._min.price ?? null, count: t?._count ?? 0, image: img };
+  });
 
-  const faqs = [
-    ["Do you deliver outside Lahore?", "Not at the moment. We deliver anywhere within Lahore only."],
-    ["Can I get same-day delivery?", "Yes. Order before 2 pm and we'll deliver the same day, subject to availability. For custom pieces, message us as early as you can."],
-    ["Can I add my own gifts to a bouquet or basket?", "Yes. Chocolates, perfume, a teddy, cash for a money bouquet — drop them off or send them to us and we'll build the arrangement around them. Message us on WhatsApp to plan it."],
-    ["How do I pay?", "Cash on delivery or bank transfer. If you choose bank transfer, we'll share account details after you order."],
-    ["Can I include a message?", "Yes. Every order comes with a free card, handwritten with your message. Add it at checkout."],
-    ...(stores.length ? [["Can I buy in person?", `Yes. A selection of our ready-made pieces is available at ${stores.map((b) => `${b.name} ${b.branch}`).join(", ")}.`]] : []),
+  const faqs: [string, string][] = [
+    ["Where do you deliver?", "Anywhere within Lahore. The delivery charge depends on your area and is shown at checkout before you place the order."],
+    ["When will my order arrive?", "Delivery timing depends on the order. Once you place it, we confirm the delivery date and time with you on WhatsApp."],
+    ["How do I pay?", "By bank transfer. Account details are shown after you place your order; send us a screenshot of the transfer on WhatsApp and we will confirm."],
+    ["Can I add my own gifts?", "Yes. Chocolates, perfume, a soft toy or cash for a money bouquet. Send them to us and we will build the arrangement around them."],
+    ["Can I include a message?", "Yes. Every order includes a handwritten card with your message. Add it at checkout."],
+    ...(stores.length ? [["Can I buy in person?", `A selection of ready-made pieces is available at ${stores.map((b) => `${b.name} ${b.branch}`).join(", ")}.`] as [string, string]] : []),
   ];
 
   return (
     <>
-      <Hero whatsapp={s.whatsapp} rating={s.googleRating} reviewCount={s.googleReviewCount} reviewsUrl={s.googleReviewsUrl} hasStores={stores.length > 0} />
-
-      {/* Trust bar */}
-      <section className="border-y border-forest-900/10 bg-cream-50">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-5 py-8 md:px-8 lg:grid-cols-4">
-          {[
-            [Truck, "Same-day delivery", "Order before 2 pm, anywhere in Lahore", "bg-blush-200 text-rose-700"],
-            [Flower2, "Made to order", "Fresh flowers, arranged on the day", "bg-sage-200 text-forest-700"],
-            [PenLine, "Free card message", "Handwritten, in your words", "bg-butter-200 text-gold-500"],
-            [Banknote, "Pay on delivery", "Cash or bank transfer", "bg-lilac-200 text-[#6b5a8e]"],
-          ].map(([I, t, d, c]) => {
-            const Icon = I as typeof Truck;
-            return (
-              <div key={t as string} className="flex items-center gap-3">
-                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${c as string}`}><Icon className="h-5 w-5" strokeWidth={1.7} /></span>
-                <div><div className="text-sm font-medium">{t as string}</div><div className="text-[13px] text-forest-900/55">{d as string}</div></div>
+      {/* Hero */}
+      <section className="border-b border-line">
+        <div className="container-x grid items-center gap-10 py-10 md:py-16 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:py-20">
+          <div className="order-2 lg:order-1">
+            <div className="eyebrow text-stone-500">Florist &amp; gifting · Lahore</div>
+            <h1 className="mt-5 text-[44px] leading-[1.02] sm:text-[56px] lg:text-[72px]">
+              Flowers and gifts,<br /><em className="font-normal">made to order.</em>
+            </h1>
+            <p className="mt-6 max-w-md text-[16px] leading-relaxed text-forest-900/70">
+              Fresh bouquets, cakes and gift baskets, arranged by hand and delivered across Lahore with your message.
+            </p>
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <Link href="/shop" className="btn-primary whitespace-nowrap px-8 py-4">Shop the collection</Link>
+              <Link href="/make-your-own" className="btn-ghost whitespace-nowrap px-8 py-4">Custom orders</Link>
+            </div>
+            {s.googleRating && (
+              <div className="mt-9 text-[13px] text-stone-500">
+                Rated <span className="text-forest-900">{s.googleRating}/5</span>{s.googleReviewCount ? ` from ${s.googleReviewCount} Google reviews` : " on Google"}
               </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Occasions */}
-      <section className="bg-gradient-to-b from-blush-100 to-cream-100 py-20 md:py-28">
-        <div className="mx-auto max-w-7xl px-5 md:px-8">
-          <div className="mb-12 flex flex-col items-center text-center">
-            <Reveal y={10}><span className="eyebrow rounded-full bg-blush-200 px-4 py-1.5 text-rose-700">Shop by occasion</span></Reveal>
-            <h2 className="mt-5 max-w-2xl text-5xl leading-[0.95] md:text-6xl">
-              <RiseText text="A little something" /><br /><RiseText text="for every moment." className="italic text-rose-700" delay={0.2} />
-            </h2>
-            <Reveal delay={0.2}><p className="mt-5 max-w-md text-forest-900/65">Birthdays, anniversaries, nikkahs, Eid, or just because.</p></Reveal>
+            )}
           </div>
-          <OccasionTags occasions={occasions} />
+          <div className="order-1 lg:order-2">
+            <div className="relative aspect-[4/3] overflow-hidden bg-cream-200 sm:aspect-[5/4] lg:aspect-[4/5]">
+              {hero ? (
+                <ProductImage image={hero.image} type={hero.type} name={hero.name} />
+              ) : (
+                <div className="grid h-full place-items-center bg-forest-900">
+                  <Image src="/logo-light.png" alt="" width={260} height={260} className="w-1/2 opacity-90" priority />
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Bestsellers stall */}
+      {/* Service strip */}
+      <section className="border-b border-line bg-cream-50">
+        <div className="container-x grid grid-cols-2 divide-line py-7 text-center md:grid-cols-4 md:divide-x">
+          {[
+            ["Delivery across Lahore", feeRange ? `Charges by area, ${feeRange}` : "Charges by area"],
+            ["Made to order", "Arranged fresh for you"],
+            ["Handwritten card", "Free with every order"],
+            ["Bank transfer", "Simple, secure payment"],
+          ].map(([t, d]) => (
+            <div key={t} className="px-3 py-3">
+              <div className="font-display text-[18px] leading-tight md:text-[20px]">{t}</div>
+              <div className="mt-1 text-[12px] text-stone-500">{d}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Categories */}
+      <section className="container-x section-y">
+        <SectionHead eyebrow="Shop" title="Shop by category" link={{ href: "/shop", label: "View all" }} />
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:gap-x-6 lg:grid-cols-4">
+          {categories.map((c) => (
+            <Link key={c.type} href={`/shop?type=${c.type}`} className="group block">
+              <div className="aspect-[4/5] overflow-hidden bg-cream-200">
+                <div className="h-full w-full transition duration-700 group-hover:scale-[1.03]">
+                  <ProductImage image={c.image} type={c.type} name={c.label} />
+                </div>
+              </div>
+              <div className="mt-4 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+                <span className="font-display text-[22px] leading-none md:text-[24px]">{c.label}</span>
+                {c.from != null && <span className="text-[13px] text-stone-500">from {rs(c.from)}</span>}
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Flower cart */}
       {stall.show && trending.length > 0 && (
-        <section id="stall" className="scroll-mt-24 overflow-hidden bg-cream-50 py-20 md:py-24">
-          <div className="mx-auto max-w-7xl px-5 md:px-8">
-            <SectionHead title="This week’s bestsellers" sub="Our most-ordered pieces right now." link={{ href: "/trending", label: "See all bestsellers" }} />
-            <Stall products={trending} whatsapp={s.whatsapp} config={stall} />
+        <section id="stall" className="scroll-mt-24 overflow-hidden border-y border-line bg-cream-50 section-y">
+          <div className="container-x">
+            <SectionHead center eyebrow="Bestsellers" title="From the flower cart" sub="Our most-ordered pieces this week." />
+            <FlowerCart products={trending} whatsapp={s.whatsapp} config={stall} />
           </div>
         </section>
       )}
 
-      {/* Categories with starting prices */}
-      <section className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-24">
-        <SectionHead title="Shop by category" />
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
-          {categories.map((c, i) => {
-            const from = minPrice(c.type);
-            const count = byType.find((t) => t.type === c.type)?._count ?? 0;
-            return (
-              <Reveal key={c.type} delay={i * 0.06} y={14}>
-                <Link href={`/shop?type=${c.type}`} className={`group block rounded-3xl p-3 pb-4 transition duration-300 hover:-translate-y-1 ${c.bg}`}>
-                  <div className="aspect-[4/5] overflow-hidden rounded-2xl">
-                    <div className="h-full w-full transition duration-700 group-hover:scale-[1.04]">
-                      <ProductArt type={c.type} seed={c.label + "x"} className="h-full w-full" />
-                    </div>
-                  </div>
-                  <div className="mt-3 flex items-baseline justify-between gap-2 px-1">
-                    <span className="font-display text-2xl">{c.label}</span>
-                    <span className="text-xs text-forest-900/55">{count} items</span>
-                  </div>
-                  {from != null && <div className="px-1 text-sm text-forest-900/70">From {rs(from)}</div>}
+      {/* Occasions */}
+      {occasions.length > 0 && (
+        <section className="container-x section-y">
+          <SectionHead eyebrow="Occasions" title="Something for every occasion" />
+          <ul className="grid border-t border-line sm:grid-cols-2 lg:grid-cols-3">
+            {occasions.map((o) => (
+              <li key={o.id} className="border-b border-line sm:odd:border-r lg:border-r lg:[&:nth-child(3n)]:border-r-0 sm:[&:nth-child(2n)]:border-r-0 lg:[&:nth-child(2n)]:border-r">
+                <Link href={`/occasions/${o.slug}`} className="group flex items-center justify-between gap-4 py-6 sm:px-6">
+                  <span>
+                    <span className="block font-display text-[24px] leading-tight">{o.name}</span>
+                    {o.tagline && <span className="mt-1 block text-[13px] text-stone-500">{o.tagline}</span>}
+                  </span>
+                  <span className="text-[18px] text-stone-500 transition group-hover:translate-x-1 group-hover:text-forest-900" aria-hidden>→</span>
                 </Link>
-              </Reveal>
-            );
-          })}
-        </div>
-      </section>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Custom orders */}
       <section className="bg-forest-900 text-cream-100">
-        <div className="mx-auto grid max-w-7xl gap-12 px-5 py-20 md:px-8 md:py-24 lg:grid-cols-2 lg:gap-20">
-          <Reveal y={12}>
-            <h2 className="text-4xl leading-tight md:text-5xl">Custom orders, <span className="italic text-blush-300">made your way.</span></h2>
-            <p className="mt-4 max-w-md text-lg leading-relaxed text-cream-100/70">
-              Want something specific? Tell us the occasion, colours and budget, or send us items to include — chocolates, perfume, a teddy, cash for Eidi — and we&rsquo;ll make it for you.
+        <div className="container-x section-y grid gap-12 lg:grid-cols-2 lg:gap-20">
+          <div>
+            <div className="eyebrow text-cream-100/50">Custom orders</div>
+            <h2 className="mt-3 text-[34px] text-cream-50 md:text-[46px]">Made around your idea</h2>
+            <p className="mt-5 max-w-md text-[16px] leading-relaxed text-cream-100/70">
+              Tell us the occasion, colours and budget, or send items to include, and we will design a piece around them.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/make-your-own" className="btn-light px-7 py-4">Start a custom order</Link>
-              <a href={waLink(s.whatsapp, "Hi! I'd like to make a custom order.")} target="_blank" rel="noreferrer"
-                className="btn border border-cream-100/25 px-7 py-4 text-cream-100 hover:bg-cream-100/10"><WhatsAppIcon className="h-4 w-4" /> WhatsApp us</a>
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <Link href="/make-your-own" className="btn-light px-8 py-4">Start a custom order</Link>
+              <a href={waLink(s.whatsapp, "Hi! I'd like to place a custom order.")} target="_blank" rel="noreferrer"
+                className="btn border border-cream-100/30 px-8 py-4 text-cream-100 hover:bg-cream-100/10">Message on WhatsApp</a>
             </div>
-          </Reveal>
-          <ol className="divide-y divide-cream-100/10 border-y border-cream-100/10">
+          </div>
+          <ol className="border-t border-cream-100/15">
             {[
-              ["Send us your idea", "Fill in the custom order form or message us on WhatsApp. Photos of what you like help."],
-              ["Get a quote", "We suggest flowers and wrapping, confirm the price and fix a delivery date."],
-              ["We deliver", "Made fresh and delivered anywhere in Lahore, with your card message."],
+              ["Share your brief", "Use the custom order form or message us. Reference photos help."],
+              ["Receive a quote", "We suggest flowers and wrapping, confirm the price and agree a delivery time."],
+              ["We deliver", "Made fresh and delivered within Lahore, with your card."],
             ].map(([t, d], i) => (
-              <Reveal key={t} delay={i * 0.08} y={10}>
-                <li className="flex gap-5 py-6">
-                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full font-display text-lg text-forest-900 ${["bg-blush-300", "bg-butter-200", "bg-sage-300"][i]}`}>{i + 1}</span>
-                  <div>
-                    <div className="text-lg font-medium">{t}</div>
-                    <p className="mt-1 text-cream-100/60">{d}</p>
-                  </div>
-                </li>
-              </Reveal>
+              <li key={t} className="flex gap-6 border-b border-cream-100/15 py-6">
+                <span className="font-display text-[22px] text-cream-100/40">0{i + 1}</span>
+                <div>
+                  <div className="font-display text-[22px] text-cream-50">{t}</div>
+                  <p className="mt-1 text-[14px] leading-relaxed text-cream-100/60">{d}</p>
+                </div>
+              </li>
             ))}
           </ol>
         </div>
@@ -175,125 +200,79 @@ export default async function Home() {
 
       {/* Reviews */}
       {showReviews && (
-        <section id="reviews" className="scroll-mt-24 bg-butter-100 py-20 md:py-24">
-          <div className="mx-auto max-w-7xl px-5 md:px-8">
-            <SectionHead title="What our customers say" />
-            <Reviews reviews={reviews} url={s.googleReviewsUrl} rating={s.googleRating} count={s.googleReviewCount} />
-          </div>
+        <section id="reviews" className="scroll-mt-24 container-x section-y">
+          <SectionHead center eyebrow="Reviews" title="What our customers say" />
+          <Reviews reviews={reviews} url={s.googleReviewsUrl} rating={s.googleRating} count={s.googleReviewCount} />
         </section>
       )}
 
       {/* Delivery & FAQ */}
-      <section id="delivery" className="mx-auto grid max-w-7xl scroll-mt-24 gap-12 px-5 py-20 md:px-8 md:py-24 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
-        <Reveal y={12}>
-          <h2 className="text-4xl leading-tight md:text-5xl">Delivery</h2>
-          <dl className="mt-6 divide-y divide-forest-900/10 border-y border-forest-900/10 text-[15px]">
-            {[
-              [Truck, "Delivery charge", fee ? `${rs(fee)}${freeOver ? ` · free on orders over ${rs(freeOver)}` : ""}` : "Free"],
-              [Clock, "Same-day cut-off", "Order before 2 pm"],
-              [MapPin, "Where we deliver", "Anywhere in Lahore"],
-              [Banknote, "Payment", "Cash on delivery or bank transfer"],
-            ].map(([I, k, v]) => {
-              const Icon = I as typeof Truck;
-              return (
-                <div key={k as string} className="flex items-start gap-3 py-4">
-                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" strokeWidth={1.6} />
-                  <dt className="w-36 shrink-0 text-forest-900/60">{k as string}</dt>
-                  <dd className="font-medium">{v as string}</dd>
-                </div>
-              );
-            })}
-          </dl>
-        </Reveal>
-        <Reveal y={12} delay={0.08}>
-          <h2 className="text-4xl leading-tight md:text-5xl">Questions</h2>
-          <div className="mt-6 divide-y divide-forest-900/10 border-y border-forest-900/10">
-            {faqs.map(([q, a]) => (
-              <details key={q} className="group py-1">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
-                  {q}
-                  <ChevronDown className="h-4 w-4 shrink-0 text-forest-900/50 transition group-open:rotate-180" />
-                </summary>
-                <p className="pb-5 pr-8 text-[15px] leading-relaxed text-forest-900/65">{a}</p>
-              </details>
-            ))}
+      <section id="delivery" className="scroll-mt-24 border-t border-line bg-cream-50">
+        <div className="container-x section-y grid gap-14 lg:grid-cols-[1.2fr_1fr] lg:gap-20">
+          <div>
+            <div className="eyebrow mb-3 text-stone-500">Delivery</div>
+            <h2 className="text-[34px] md:text-[46px]">Delivery charges</h2>
+            <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-forest-900/65">
+              We deliver across Lahore. Charges depend on the area. Your area not listed? <a href={waLink(s.whatsapp, "Hi! Do you deliver to ")} target="_blank" rel="noreferrer" className="underline underline-offset-2">Message us</a>.
+            </p>
+            {areas.length > 0 && (
+              <ul className="mt-8 grid border-t border-line text-[14px] sm:grid-cols-2 sm:gap-x-8">
+                {areas.map((a) => (
+                  <li key={a.name} className="flex justify-between border-b border-line py-3">
+                    <span>{a.name}</span>
+                    <span className="tabular-nums text-forest-900/70">{a.fee ? rs(a.fee) : "Free"}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-        </Reveal>
+          <div>
+            <div className="eyebrow mb-3 text-stone-500">FAQ</div>
+            <h2 className="text-[34px] md:text-[46px]">Questions</h2>
+            <div className="mt-8 border-t border-line">
+              {faqs.map(([q, a]) => (
+                <details key={q} className="group border-b border-line">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] [&::-webkit-details-marker]:hidden">
+                    {q}
+                    <span className="text-[20px] leading-none text-stone-500 transition group-open:rotate-45" aria-hidden>+</span>
+                  </summary>
+                  <p className="pb-6 pr-8 text-[15px] leading-relaxed text-forest-900/65">{a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* Stores */}
       {stores.length > 0 && (
-        <section id="stores" className="scroll-mt-24 bg-sage-100 py-20 md:py-24">
-          <div className="mx-auto max-w-7xl px-5 md:px-8">
-            <SectionHead title="Buy in store" sub="A selection of our ready-made bouquets and gifts is available at these bakeries in Lahore." />
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {stores.map((b, i) => (
-                <Reveal key={b.id} delay={i * 0.06} y={12}>
-                  <div className="flex h-full gap-4 rounded-2xl bg-cream-50 p-6">
-                    <MapPin className="mt-1 h-5 w-5 shrink-0 text-forest-600" strokeWidth={1.6} />
-                    <div>
-                      <div className="font-display text-2xl leading-tight">{b.name}</div>
-                      <div className="text-sm font-medium text-forest-700">{b.branch}</div>
-                      {b.address && <div className="mt-2 text-sm text-forest-900/55">{b.address}</div>}
-                    </div>
-                  </div>
-                </Reveal>
-              ))}
-            </div>
+        <section id="stores" className="scroll-mt-24 container-x section-y">
+          <SectionHead eyebrow="In store" title="Buy in person" sub="A selection of our ready-made bouquets and gifts is available at these bakeries in Lahore." />
+          <div className="grid border-t border-line sm:grid-cols-2 lg:grid-cols-3">
+            {stores.map((b) => (
+              <div key={b.id} className="border-b border-line py-6 sm:pr-6">
+                <div className="font-display text-[24px] leading-tight">{b.name}</div>
+                <div className="mt-1 text-[13px] uppercase tracking-[0.12em] text-stone-500">{b.branch}</div>
+                {b.address && <div className="mt-3 text-[14px] text-forest-900/65">{b.address}</div>}
+              </div>
+            ))}
           </div>
         </section>
       )}
 
-      {/* Contact band */}
-      <section className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-24">
-        <Reveal y={12}>
-          <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-gradient-to-r from-blush-200 via-peach-200 to-butter-200 p-8 md:flex-row md:items-center md:p-12">
-            <div>
-              <h2 className="text-3xl leading-tight md:text-4xl">Not sure what to get?</h2>
-              <p className="mt-2 text-forest-900/60">Message us with the occasion and your budget and we&rsquo;ll suggest something.</p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <a href={waLink(s.whatsapp, "Hi! Could you help me choose a gift?")} target="_blank" rel="noreferrer" className="btn-primary px-6 py-3.5"><WhatsAppIcon className="h-4 w-4" /> WhatsApp</a>
-              <a href={`https://instagram.com/${s.instagram}`} target="_blank" rel="noreferrer" className="btn-ghost px-6 py-3.5"><InstagramIcon className="h-4 w-4" /> @{s.instagram}</a>
-            </div>
+      {/* About */}
+      <section id="about" className="scroll-mt-24 border-t border-line bg-cream-200/50">
+        <div className="container-x section-y mx-auto max-w-3xl text-center">
+          <div className="eyebrow text-stone-500">About us</div>
+          <p className="mt-6 font-display text-[26px] leading-snug md:text-[34px]">
+            &ldquo;Every bouquet, cake and gift box we send is wrapped as if it were going to someone we love. Thank you for letting us be part of your occasions.&rdquo;
+          </p>
+          <div className="mt-6 text-[13px] uppercase tracking-[0.14em] text-stone-500">Eeman Dar, Founder</div>
+          <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
+            <a href={waLink(s.whatsapp, "Hi! Could you help me choose a gift?")} target="_blank" rel="noreferrer" className="btn-primary px-8 py-4">Ask us on WhatsApp</a>
+            <a href={`https://instagram.com/${s.instagram}`} target="_blank" rel="noreferrer" className="btn-ghost px-8 py-4">Instagram @{s.instagram}</a>
           </div>
-        </Reveal>
-      </section>
-
-      {/* A note from the owner */}
-      <section id="from-eeman" className="scroll-mt-24 bg-gradient-to-b from-cream-100 to-blush-100 px-5 pt-4 pb-24 md:px-8 md:pb-32">
-        <Reveal y={20}>
-          <div className="relative mx-auto max-w-3xl">
-            <div aria-hidden className="absolute -top-4 -left-3 h-20 w-20 rounded-full bg-butter-200 md:-left-8 md:h-24 md:w-24" />
-            <div aria-hidden className="absolute -right-3 -bottom-5 h-24 w-24 rounded-full bg-sage-200 md:-right-8 md:h-32 md:w-32" />
-            <div className="relative -rotate-1 rounded-[28px] bg-cream-50 px-7 py-10 shadow-[0_24px_50px_-28px_rgba(18,40,29,0.45)] md:px-14 md:py-14">
-              <span aria-hidden className="absolute -top-3 left-1/2 h-7 w-28 -translate-x-1/2 rotate-2 rounded-sm bg-blush-300/80" />
-              <div className="flex items-center gap-4">
-                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-blush-200 font-display text-2xl text-rose-700">E</span>
-                <div>
-                  <div className="eyebrow text-rose-700">A note from the owner</div>
-                  <h2 className="mt-1 text-3xl leading-tight md:text-4xl">Hi, I&rsquo;m <span className="whitespace-nowrap">Eeman <span aria-hidden>🌸</span></span></h2>
-                </div>
-              </div>
-              <div className="mt-7 space-y-4 text-[17px] leading-relaxed text-forest-900/80">
-                <p>
-                  Every bouquet, cake and gift box that leaves The Bouquets is wrapped as if it&rsquo;s going to someone I love, because to you, it is.
-                </p>
-                <p>
-                  Thank you for letting us be a small part of your birthdays, nikkahs, Eid mornings and all the little &ldquo;just because&rdquo; days in between. Seeing your messages and photos when a gift lands at the door is honestly my favourite part of the day.
-                </p>
-                <p>
-                  If you ever want something a little different, message me. I love a new idea.
-                </p>
-              </div>
-              <div className="mt-8">
-                <div className="text-forest-900/60">With love (and far too much ribbon),</div>
-                <div className="mt-1 font-display text-4xl italic text-rose-700 md:text-5xl">Eeman Dar</div>
-                <div className="mt-1 text-sm text-forest-900/55">Founder, The Bouquets</div>
-              </div>
-            </div>
-          </div>
-        </Reveal>
+        </div>
       </section>
     </>
   );

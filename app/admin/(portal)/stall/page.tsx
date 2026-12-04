@@ -13,10 +13,10 @@ export default async function StallAdmin({ searchParams }: { searchParams: Promi
   ]);
   return (
     <>
-      <PageHead title="Stall" sub="Everything on the bestsellers stall on your home page: shelves, chalkboard, sign and words." />
+      <PageHead title="Flower cart" sub="The bestsellers cart on your home page: the four products on it, the sign, the specials board and the wording." />
       {sp.saved && (
         <div className="mb-6 flex max-w-5xl items-center gap-3 rounded-2xl bg-sage-100 px-5 py-4 text-sm text-forest-800">
-          <CheckCircle2 className="h-5 w-5 shrink-0" /> Stall saved. It&rsquo;s live on the home page.
+          <CheckCircle2 className="h-5 w-5 shrink-0" /> Flower cart saved. It&rsquo;s live on the home page.
         </div>
       )}
       <StallForm config={config} products={products} autoShelf={trending.map((t) => t.id)} />

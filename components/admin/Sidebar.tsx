@@ -3,30 +3,33 @@ import Logo from "@/components/Logo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { LayoutGrid, Flower2, ShoppingBag, Tags, Landmark, Receipt, Settings, LogOut, ExternalLink, Menu, X, Store, Star, Tent } from "lucide-react";
+import { LayoutGrid, Flower2, ShoppingBag, Tags, Landmark, Receipt, Settings, LogOut, ExternalLink, Menu, X, Store, Star, Tent, Users, Wallet, KeyRound } from "lucide-react";
+import type { SessionUser } from "@/lib/auth";
 import { logout } from "@/app/admin/actions";
 
 const NAV = [
   { href: "/admin", label: "Overview", icon: LayoutGrid, exact: true },
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
   { href: "/admin/products", label: "Products", icon: Flower2 },
-  { href: "/admin/stall", label: "Stall", icon: Tent },
+  { href: "/admin/stall", label: "Flower cart", icon: Tent },
   { href: "/admin/occasions", label: "Occasions", icon: Tags },
   { href: "/admin/reviews", label: "Reviews", icon: Star },
-  { section: "Finance" },
-  { href: "/admin/finance", label: "Finance overview", icon: Landmark, exact: true },
-  { href: "/admin/finance/accounts", label: "Bakery accounts", icon: Store },
-  { href: "/admin/finance/expenses", label: "Expenses", icon: Receipt },
-  { section: "" },
-  { href: "/admin/settings", label: "Settings", icon: Settings },
+  { section: "Finance", owner: true },
+  { href: "/admin/finance", label: "Finance overview", icon: Landmark, exact: true, owner: true },
+  { href: "/admin/finance/accounts", label: "Bakery accounts", icon: Store, owner: true },
+  { href: "/admin/finance/payments", label: "Payments received", icon: Wallet, owner: true },
+  { href: "/admin/finance/expenses", label: "Expenses", icon: Receipt, owner: true },
+  { section: "Admin", owner: true },
+  { href: "/admin/team", label: "Team", icon: Users, owner: true },
+  { href: "/admin/settings", label: "Settings", icon: Settings, owner: true },
 ] as const;
 
-export default function Sidebar({ newOrders }: { newOrders: number }) {
+export default function Sidebar({ newOrders, user }: { newOrders: number; user: SessionUser }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const nav = (
     <nav className="flex flex-1 flex-col gap-0.5 px-3">
-      {NAV.map((n, i) =>
+      {NAV.filter((n) => user.role === "OWNER" || !("owner" in n && n.owner)).map((n, i) =>
         "section" in n ? (
           <div key={i} className="eyebrow mt-6 mb-2 px-3 text-cream-100/35">{n.section}</div>
         ) : (
@@ -47,6 +50,12 @@ export default function Sidebar({ newOrders }: { newOrders: number }) {
         )
       )}
       <div className="mt-auto space-y-0.5 pb-5 pt-6">
+        <div className="mb-2 border-t border-cream-100/10 px-3 pt-4 text-[13px] text-cream-100/80">
+          {user.name}<span className="block text-[11px] uppercase tracking-wider text-cream-100/40">{user.role === "OWNER" ? "Owner" : "Staff"}</span>
+        </div>
+        <Link href="/admin/account" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] text-cream-100/60 hover:text-cream-100">
+          <KeyRound className="h-[18px] w-[18px]" strokeWidth={1.6} /> My account
+        </Link>
         <Link href="/" target="_blank" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] text-cream-100/60 hover:text-cream-100">
           <ExternalLink className="h-[18px] w-[18px]" strokeWidth={1.6} /> View store
         </Link>

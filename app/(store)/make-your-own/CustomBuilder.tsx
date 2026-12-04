@@ -1,8 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
-import { motion } from "motion/react";
 import { Check } from "lucide-react";
-import { LAHORE_AREAS, waLink, todayISO } from "@/lib/format";
+import { waLink, todayISO } from "@/lib/format";
 import { WhatsAppIcon } from "@/components/store/icons";
 
 const KINDS = ["Bouquet", "Gift basket", "Gift box", "Cake", "Bouquet + cake", "Not sure yet"];
@@ -15,7 +14,7 @@ const COLOURS: [string, string][] = [
 function Chip({ on, children, onClick }: { on: boolean; children: React.ReactNode; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick}
-      className={`flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm transition duration-300 ${on ? "border-forest-800 bg-forest-800 text-cream-100" : "border-forest-900/15 bg-cream-50 hover:border-forest-900/40"}`}>
+      className={`flex items-center gap-2 rounded-[3px] border px-4 py-2.5 text-[14px] transition ${on ? "border-forest-900 bg-forest-900 text-cream-50" : "border-forest-900/20 bg-white hover:border-forest-900/50"}`}>
       {on && <Check className="h-3.5 w-3.5" />}{children}
     </button>
   );
@@ -23,21 +22,20 @@ function Chip({ on, children, onClick }: { on: boolean; children: React.ReactNod
 
 function Block({ n, title, hint, children }: { n: number; title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <motion.fieldset initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="border-t border-forest-900/10 py-10">
+    <fieldset className="border-t border-line py-9">
       <div className="mb-6 flex items-baseline gap-4">
-        <span className="font-display text-2xl italic text-blush-500">0{n}</span>
+        <span className="font-display text-[20px] text-stone-500">0{n}</span>
         <div>
-          <legend className="font-display text-3xl">{title}</legend>
+          <legend className="font-display text-[26px] leading-tight">{title}</legend>
           {hint && <p className="mt-1 text-sm text-forest-900/55">{hint}</p>}
         </div>
       </div>
       {children}
-    </motion.fieldset>
+    </fieldset>
   );
 }
 
-export default function CustomBuilder({ occasions, whatsapp }: { occasions: string[]; whatsapp: string }) {
+export default function CustomBuilder({ occasions, whatsapp, areas }: { occasions: string[]; whatsapp: string; areas: string[] }) {
   const [kinds, setKinds] = useState<string[]>([]);
   const [occasion, setOccasion] = useState("");
   const [budget, setBudget] = useState("");
@@ -67,14 +65,14 @@ export default function CustomBuilder({ occasions, whatsapp }: { occasions: stri
       card && `• Card message: "${card}"`,
       notes && `• Notes: ${notes}`,
     ].filter(Boolean);
-    return [`Hi The Bouquets! 🌸 I'd like a custom order.`, bullets.join("\n"), name ? `— ${name}` : ""].filter(Boolean).join("\n\n");
+    return [`Hi The Bouquets, I'd like to place a custom order.`, bullets.join("\n"), name ? `— ${name}` : ""].filter(Boolean).join("\n\n");
   }, [kinds, occasion, budget, colours, items, itemsBy, date, area, recipient, card, notes, name]);
 
   const filled = [kinds.length, occasion, budget, colours.length, date, area].filter(Boolean).length;
   const today = todayISO();
 
   return (
-    <section className="mx-auto grid max-w-7xl gap-12 px-5 pb-28 md:px-8 lg:grid-cols-[1.3fr_1fr]">
+    <section className="container-x grid gap-12 pb-24 lg:grid-cols-[1.3fr_1fr]">
       <div>
         <Block n={1} title="What should we make?" hint="Pick as many as you like.">
           <div className="flex flex-wrap gap-2">{KINDS.map((k) => <Chip key={k} on={kinds.includes(k)} onClick={() => toggle(kinds, setKinds, k)}>{k}</Chip>)}</div>
@@ -91,8 +89,8 @@ export default function CustomBuilder({ occasions, whatsapp }: { occasions: stri
               const on = colours.includes(c);
               return (
                 <button key={c} type="button" onClick={() => toggle(colours, setColours, c)}
-                  className={`flex flex-col items-center gap-3 rounded-2xl border p-4 text-sm transition ${on ? "border-forest-800 bg-forest-800/5" : "border-forest-900/10 bg-cream-50 hover:border-forest-900/30"}`}>
-                  <motion.span animate={{ scale: on ? 1.12 : 1 }} className="h-10 w-10 rounded-full ring-1 ring-forest-900/10" style={{ background: sw }} />
+                  className={`flex items-center gap-3 rounded-[3px] border p-3 text-left text-[14px] transition ${on ? "border-forest-900 bg-white" : "border-forest-900/15 bg-white/60 hover:border-forest-900/40"}`}>
+                  <span className={`h-6 w-6 shrink-0 rounded-full ring-1 ring-forest-900/15 ${on ? "outline outline-2 outline-offset-2 outline-forest-900" : ""}`} style={{ background: sw }} />
                   {c}
                 </button>
               );
@@ -113,7 +111,8 @@ export default function CustomBuilder({ occasions, whatsapp }: { occasions: stri
               <label className="label">Area</label>
               <select className="field" value={area} onChange={(e) => setArea(e.target.value)}>
                 <option value="">Select area</option>
-                {LAHORE_AREAS.map((a) => <option key={a}>{a}</option>)}
+                {areas.map((a) => <option key={a}>{a}</option>)}
+                <option>Other</option>
               </select>
             </div>
             <div><label className="label">Who is it for?</label><input className="field" placeholder="e.g. My mother, Ayesha" value={recipient} onChange={(e) => setRecipient(e.target.value)} /></div>
@@ -124,22 +123,18 @@ export default function CustomBuilder({ occasions, whatsapp }: { occasions: stri
         </Block>
       </div>
 
-      <aside className="lg:pt-10">
-        <div className="sticky top-24 overflow-hidden rounded-[28px] bg-forest-900 text-cream-100">
-          <div className="flex items-center justify-between px-7 pt-7">
-            <div className="eyebrow text-blush-300">Your message</div>
-            <div className="flex gap-1">{Array.from({ length: 6 }).map((_, i) => (
-              <span key={i} className={`h-1.5 w-5 rounded-full transition-colors duration-500 ${i < filled ? "bg-blush-300" : "bg-cream-100/15"}`} />
-            ))}</div>
+      <aside className="lg:pt-9">
+        <div className="sticky top-28 border border-line bg-white">
+          <div className="flex items-center justify-between border-b border-line px-6 py-4">
+            <div className="eyebrow text-stone-500">Your brief</div>
+            <div className="text-[12px] text-stone-500">{filled}/6 completed</div>
           </div>
-          <div className="m-5 rounded-2xl rounded-tl-sm bg-[#DCF8C6] p-5 text-[14px] leading-relaxed text-[#1f2c22] shadow-inner">
-            <pre className="whitespace-pre-wrap font-sans">{message}</pre>
-          </div>
-          <div className="px-7 pb-7">
-            <a href={waLink(whatsapp, message)} target="_blank" rel="noreferrer" className="btn w-full bg-[#25D366] py-4 text-[15px] text-forest-950 hover:bg-[#2ee073]">
-              <WhatsAppIcon className="h-5 w-5" /> Send on WhatsApp
+          <pre className="max-h-[50vh] overflow-auto whitespace-pre-wrap px-6 py-5 font-sans text-[14px] leading-relaxed text-forest-900/85">{message}</pre>
+          <div className="border-t border-line p-6">
+            <a href={waLink(whatsapp, message)} target="_blank" rel="noreferrer" className="btn-primary w-full py-4">
+              <WhatsAppIcon className="h-4 w-4" /> Send on WhatsApp
             </a>
-            <p className="mt-4 text-center text-xs text-cream-100/50">Opens WhatsApp with this message ready to send. You can attach inspiration photos there.</p>
+            <p className="mt-3 text-center text-[12px] text-stone-500">Opens WhatsApp with this brief. You can attach reference photos there.</p>
           </div>
         </div>
       </aside>

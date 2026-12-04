@@ -1,9 +1,11 @@
+import { requireOwner } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { PageHead } from "@/components/admin/ui";
 import DeliveryForm from "./DeliveryForm";
 
 export default async function Deliver({ params }: { params: Promise<{ id: string }> }) {
+  await requireOwner();
   const { id } = await params;
   const [a, products, lastInvoice] = await Promise.all([
     db.bakeryAccount.findUnique({ where: { id } }),

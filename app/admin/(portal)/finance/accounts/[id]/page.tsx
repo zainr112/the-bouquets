@@ -1,3 +1,4 @@
+import { requireOwner } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Truck, Phone } from "lucide-react";
@@ -10,6 +11,7 @@ import ConfirmButton from "@/components/admin/ConfirmButton";
 import { addPayment, addReturn, deletePayment, deleteReturn } from "../../../../actions";
 
 export default async function AccountDetail({ params }: { params: Promise<{ id: string }> }) {
+  await requireOwner();
   const { id } = await params;
   const [a, products] = await Promise.all([
     db.bakeryAccount.findUnique({
@@ -87,7 +89,8 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <div className="card p-5">
-          <h2 className="mb-4 text-2xl">Record a payment</h2>
+          <h2 className="mb-1 text-2xl">Record a payment</h2>
+          <p className="mb-4 text-xs text-forest-900/50">For this bakery only. If one payment covers several bakeries, use <Link href="/admin/finance/payments" className="underline">Payments received</Link>.</p>
           <form action={addPayment} className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="accountId" value={a.id} />
             <div><label className="label">Amount (Rs.) *</label><input name="amount" type="number" min={1} required className="field" /></div>
@@ -107,7 +110,11 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
                 <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
                   <div><div className="font-medium">{rs(p.amount)} <span className="font-normal text-forest-900/50">· {p.method.toLowerCase()}</span></div>
                     <div className="text-xs text-forest-900/50">{date(p.date)}{p.invoice ? ` · ${p.invoice.number}` : ""}{p.reference ? ` · ${p.reference}` : ""}</div></div>
-                  <form action={deletePayment.bind(null, p.id)}><ConfirmButton message="Delete this payment?" className="text-xs text-rose-700/70 hover:text-rose-700">Remove</ConfirmButton></form>
+                  {p.batchId ? (
+                    <Link href="/admin/finance/payments" className="text-xs text-forest-900/50 hover:text-forest-900">Combined payment</Link>
+                  ) : (
+                    <form action={deletePayment.bind(null, p.id)}><ConfirmButton message="Delete this payment?" className="text-xs text-rose-700/70 hover:text-rose-700">Remove</ConfirmButton></form>
+                  )}
                 </li>
               ))}
             </ul>
