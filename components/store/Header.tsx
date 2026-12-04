@@ -13,7 +13,7 @@ const LINKS = [
   { href: "/shop", label: "Shop" },
   { href: "/trending", label: "Bestsellers" },
   { href: "/make-your-own", label: "Custom orders" },
-  { href: "/#delivery", label: "Delivery" },
+  { href: "/delivery", label: "Delivery" },
 ];
 
 export default function Header({ occasions, announcement, whatsapp }: { occasions: Occ[]; announcement: string; whatsapp: string }) {
@@ -78,7 +78,7 @@ export default function Header({ occasions, announcement, whatsapp }: { occasion
           {/* right */}
           <div className="flex items-center justify-end gap-6">
             <a href={waLink(whatsapp, "Hi The Bouquets! ")} target="_blank" rel="noreferrer" className="hidden text-[13px] uppercase tracking-[0.12em] hover:text-forest-600 lg:block">WhatsApp</a>
-            <Link href="/#delivery" className="hidden text-[13px] uppercase tracking-[0.12em] hover:text-forest-600 lg:block">Delivery</Link>
+            <Link href="/delivery" className="hidden text-[13px] uppercase tracking-[0.12em] hover:text-forest-600 lg:block">Delivery</Link>
             {bag}
           </div>
         </div>

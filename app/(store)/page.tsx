@@ -1,281 +1,136 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { deliveryAreas, getSettings } from "@/lib/settings";
+import { getSettings } from "@/lib/settings";
 import { getStall } from "@/lib/stall";
 import { cardSelect } from "@/lib/queries";
 import { rs, waLink } from "@/lib/format";
 import FlowerCart from "@/components/store/FlowerCart";
 import Reviews from "@/components/store/Reviews";
-import { BouquetDoodle, CakeDoodle, BasketDoodle, GiftBoxDoodle, Sticker, BrandTag, Bloom, Sprig, Scallop } from "@/components/store/Doodles";
+import { Bloom, Sprig } from "@/components/store/Doodles";
 
-function SectionHead({ eyebrow, title, script, sub, link, center }: { eyebrow?: string; title: string; script?: string; sub?: string; link?: { href: string; label: string }; center?: boolean }) {
+function Heading({ eyebrow, title, italic, link }: { eyebrow: string; title: string; italic?: string; link?: { href: string; label: string } }) {
   return (
-    <div className={`mb-10 flex gap-4 md:mb-14 ${center ? "flex-col items-center text-center" : "flex-wrap items-end justify-between"}`}>
-      <div className={center ? "flex flex-col items-center" : ""}>
-        {center && <Sprig className="mb-3 h-5 w-28 text-rose-700" />}
-        {eyebrow && <div className="eyebrow mb-3 text-stone-500">{eyebrow}</div>}
-        <h2 className="text-[34px] md:text-[46px]">{title}</h2>
-        {script && <p className="mt-1 font-script text-[28px] leading-none text-rose-700 md:text-[32px]">{script}</p>}
-        {sub && <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-forest-900/65">{sub}</p>}
-      </div>
-      {link && <Link href={link.href} className="text-[12px] uppercase tracking-[0.14em] underline underline-offset-[6px] hover:text-forest-600">{link.label}</Link>}
+    <div className="mb-10 flex flex-col items-center text-center md:mb-14">
+      <Sprig className="mb-4 h-5 w-28 text-gold-500" />
+      <div className="eyebrow mb-3 text-stone-500">{eyebrow}</div>
+      <h2 className="text-[36px] md:text-[52px]">{title}{italic && <> <em className="font-normal text-wine-700">{italic}</em></>}</h2>
+      {link && <Link href={link.href} className="mt-4 text-[12px] uppercase tracking-[0.16em] underline underline-offset-[6px] hover:text-wine-700">{link.label}</Link>}
     </div>
   );
 }
 
 export default async function Home() {
   const stall = await getStall();
-  const [occasions, trending, stores, s, reviews, byType] = await Promise.all([
-    db.occasion.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true, slug: true, tagline: true } }),
+  const [trending, s, reviews, byType] = await Promise.all([
     stall.shelf.length
       ? db.product.findMany({ where: { active: true, id: { in: stall.shelf } }, select: cardSelect }).then((ps) => stall.shelf.map((id) => ps.find((p) => p.id === id)).filter((p) => !!p))
       : db.product.findMany({ where: { active: true, trending: true }, select: cardSelect, take: 4, orderBy: { updatedAt: "desc" } }),
-    db.bakeryAccount.findMany({ where: { active: true, showOnSite: true }, orderBy: { branch: "asc" } }),
     getSettings(),
     db.review.findMany({ where: { visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true, name: true, rating: true, text: true, when: true } }),
     db.product.groupBy({ by: ["type"], where: { active: true }, _min: { price: true }, _count: true }),
   ]);
   const showReviews = reviews.length > 0 || !!s.googleReviewsUrl;
-  const areas = deliveryAreas(s);
-  const fees = areas.map((a) => a.fee);
-  const feeRange = fees.length ? (Math.min(...fees) === Math.max(...fees) ? rs(fees[0]) : `${rs(Math.min(...fees))} – ${rs(Math.max(...fees))}`) : "";
 
   const categories = [
-    { type: "BOUQUET", label: "Bouquets", note: "Hand-tied, wrapped your way", Art: BouquetDoodle, bg: "bg-blush-100" },
-    { type: "CAKE", label: "Cakes", note: "Piped, bowed and personalised", Art: CakeDoodle, bg: "bg-cream-200" },
-    { type: "BASKET", label: "Gift baskets", note: "Flowers, treats and more", Art: BasketDoodle, bg: "bg-sage-100" },
-    { type: "BOX", label: "Gift boxes", note: "Blooms and chocolates, boxed", Art: GiftBoxDoodle, bg: "bg-butter-100" },
+    { types: ["BOUQUET", "FLOWERS"], href: "/shop?type=BOUQUET", label: "Bouquets", bg: "bg-blush-200", petal: "#e3aaa8", edge: "#9b4a4f", center: "#f1cd6b" },
+    { types: ["CAKE"], href: "/shop?type=CAKE", label: "Cakes", bg: "bg-butter-200", petal: "#fbf3d9", edge: "#b8913a", center: "#e3aaa8" },
+    { types: ["BOX", "BASKET"], href: "/shop?type=BOX", label: "Gift boxes", bg: "bg-lilac-200", petal: "#f1edf7", edge: "#7d6a9c", center: "#f1cd6b" },
+    { types: ["COMBO"], href: "/shop?type=COMBO", label: "Combos", bg: "bg-sage-200", petal: "#fdfcf9", edge: "#4b7a5c", center: "#e3aaa8" },
   ].map((c) => {
-    const t = byType.find((b) => b.type === c.type);
-    return { ...c, from: t?._min.price ?? null, count: t?._count ?? 0 };
-  });
-
-  const faqs: [string, string][] = [
-    ["Where do you deliver?", "Anywhere within Lahore. The delivery charge depends on your area and is shown at checkout before you place the order."],
-    ["When will my order arrive?", "Delivery timing depends on the order. Once you place it, we confirm the delivery date and time with you on WhatsApp."],
-    ["How do I pay?", "By bank transfer. Account details are shown after you place your order; send us a screenshot of the transfer on WhatsApp and we will confirm."],
-    ["Can I add my own gifts?", "Yes. Chocolates, perfume, a soft toy or cash for a money bouquet. Send them to us and we will build the arrangement around them."],
-    ...(stores.length ? [["Can I buy in person?", `A selection of ready-made pieces is available at ${stores.map((b) => `${b.name} ${b.branch}`).join(", ")}.`] as [string, string]] : []),
-  ];
+    const rows = byType.filter((b) => c.types.includes(b.type));
+    const prices = rows.map((r) => r._min.price).filter((p): p is number => p != null);
+    return { ...c, from: prices.length ? Math.min(...prices) : null, count: rows.reduce((n, r) => n + r._count, 0) };
+  }).filter((c) => c.count > 0);
 
   return (
     <>
       {/* Hero */}
-      <section className="overflow-hidden">
-        <div className="container-x grid items-center gap-12 py-12 md:py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:py-20">
-          <div>
-            <div className="eyebrow flex items-center gap-2.5 text-stone-500"><Bloom className="h-5 w-5" />Florist &amp; gifting · Lahore</div>
-            <h1 className="mt-5 text-[46px] leading-[1.02] sm:text-[58px] lg:text-[74px]">
-              Flowers and gifts,<br /><em className="font-normal text-rose-700">made to order.</em>
-            </h1>
-            <p className="mt-2 font-script text-[30px] leading-none text-rose-700 md:text-[36px]">wrapped with love, by hand</p>
-            <p className="mt-6 max-w-md text-[16px] leading-relaxed text-forest-900/70">
-              Fresh bouquets, cakes and gift boxes from our studio in Lahore. Pick something from the shop, or tell us your idea and we will make it.
-            </p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Link href="/shop" className="btn-primary whitespace-nowrap px-8 py-4">Shop the collection</Link>
-              <Link href="/make-your-own" className="btn-ghost whitespace-nowrap px-8 py-4">Custom orders</Link>
+      <section className="relative bg-blush-200">
+        <div className="pointer-events-none absolute inset-3 border border-gold-500/45 md:inset-6" aria-hidden />
+        <div className="pointer-events-none absolute inset-[18px] border border-gold-500/20 md:inset-[30px]" aria-hidden />
+        <div className="container-x relative flex min-h-[78vh] flex-col items-center justify-center px-9 py-20 text-center md:min-h-[84vh] md:py-24">
+          <Bloom className="h-11 w-11 md:h-12 md:w-12" petal="#fbefec" stroke="#8a3346" center="#c9a96e" />
+          <div className="eyebrow mt-6 text-wine-800/70">Florist &amp; gifting · Lahore</div>
+          <h1 className="mt-6 text-[54px] leading-[0.98] text-forest-900 sm:text-[76px] lg:text-[104px]">
+            Flowers, wrapped<br /><em className="font-normal text-wine-700">with love.</em>
+          </h1>
+          <p className="mt-7 max-w-md text-[16px] leading-relaxed text-forest-900/70 md:text-[17px]">
+            Bouquets, cakes and gift boxes, made to order and delivered across Lahore.
+          </p>
+          <div className="mt-10 flex w-full items-center justify-center gap-5">
+            <span className="hidden h-px w-20 bg-gold-500/60 md:block" aria-hidden />
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+              <Link href="/shop" className="btn bg-wine-800 px-9 py-4 text-cream-50 hover:bg-wine-900">Shop the collection</Link>
+              <Link href="/make-your-own" className="btn border border-wine-800/40 px-9 py-4 text-wine-800 hover:border-wine-800 hover:bg-wine-800/5">Custom orders</Link>
             </div>
-            {s.googleRating && (
-              <div className="mt-9 text-[13px] text-stone-500">
-                Rated <span className="text-forest-900">{s.googleRating}/5</span>{s.googleReviewCount ? ` from ${s.googleReviewCount} Google reviews` : " on Google"}
-              </div>
-            )}
+            <span className="hidden h-px w-20 bg-gold-500/60 md:block" aria-hidden />
           </div>
-          <div className="relative mx-auto w-full max-w-[460px]">
-            <div className="relative aspect-[4/5] bg-blush-100">
-              <div className="absolute inset-4 border border-forest-900/15" />
-              <BouquetDoodle className="absolute inset-x-[12%] top-[8%] h-[80%] w-[76%] text-forest-900" />
-              <p className="absolute inset-x-0 bottom-[6%] text-center font-script text-[34px] leading-none text-forest-900/80">for someone special</p>
-            </div>
-            <Bloom className="absolute -right-3 -top-4 h-10 w-10 rotate-12 md:-right-6 md:h-12 md:w-12" />
-            <Bloom className="absolute -bottom-4 left-[18%] h-8 w-8 -rotate-12" petal="#f6e4a8" stroke="#c9a24f" center="#e9b9b6" />
-            <Bloom className="absolute -left-3 top-[46%] hidden h-7 w-7 md:block" petal="#fbefec" />
-            <Sticker className="absolute -left-2 -top-5 h-24 w-24 -rotate-12 drop-shadow-sm md:-left-10 md:-top-6 md:h-32 md:w-32" />
-            <div className="absolute -right-1 bottom-16 rotate-[8deg] md:-right-6"><BrandTag /></div>
-          </div>
-        </div>
-      </section>
-
-      {/* Service strip */}
-      <section className="relative border-b border-line bg-cream-50">
-        <Scallop color="var(--color-cream-100)" className="absolute inset-x-0 top-0" />
-        <div className="container-x grid grid-cols-2 divide-line py-7 text-center md:grid-cols-4 md:divide-x">
-          {[
-            ["Delivery across Lahore", feeRange ? `Charges by area, ${feeRange}` : "Charges by area"],
-            ["Made to order", "Arranged fresh for you"],
-            ["Custom orders", "Made around your idea"],
-            ["Bank transfer", "Simple, secure payment"],
-          ].map(([t, d]) => (
-            <div key={t} className="px-3 pt-5 pb-3">
-              <div className="font-display text-[18px] leading-tight md:text-[20px]">{t}</div>
-              <div className="mt-1 text-[12px] text-stone-500">{d}</div>
-            </div>
-          ))}
+          <div className="mt-14 hidden text-[11px] uppercase tracking-[0.24em] text-wine-800/55 sm:block">Estd 2025 · Delivery across Lahore · Bank transfer</div>
         </div>
       </section>
 
       {/* Categories */}
-      <section className="container-x pt-14 pb-20 md:pt-20 md:pb-28">
-        <SectionHead eyebrow="Shop" title="Shop by category" script="pick a little happiness" link={{ href: "/shop", label: "View all" }} />
-        <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:gap-x-6 lg:grid-cols-4">
-          {categories.map((c) => (
-            <Link key={c.type} href={`/shop?type=${c.type}`} className="group block">
-              <div className={`relative grid aspect-[4/5] place-items-center overflow-hidden ${c.bg}`}>
-                <c.Art className="h-[72%] w-[72%] text-forest-900 transition duration-500 group-hover:-rotate-2 group-hover:scale-[1.04]" />
-                <span className="absolute inset-x-0 bottom-4 hidden text-center font-script md:block text-[22px] leading-none text-forest-900/70 md:text-[26px]">{c.note}</span>
-              </div>
-              <div className="mt-4 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
-                <span className="font-display text-[22px] leading-none md:text-[24px]">{c.label}</span>
-                {c.from != null && <span className="text-[13px] text-stone-500">from {rs(c.from)}</span>}
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {categories.length > 0 && (
+        <section className="container-x pt-20 pb-16 md:pt-28 md:pb-24">
+          <Heading eyebrow="The collection" title="Shop by" italic="category" />
+          <div className="grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-4">
+            {categories.map((c) => (
+              <Link key={c.label} href={c.href} className={`group relative flex aspect-[4/5] flex-col lg:aspect-square items-center justify-center px-4 text-center ${c.bg}`}>
+                <span className="pointer-events-none absolute inset-2.5 border border-white/70" aria-hidden />
+                <Bloom className="h-14 w-14 transition duration-700 group-hover:rotate-[72deg] md:h-20 md:w-20" petal={c.petal} stroke={c.edge} center={c.center} />
+                <span className="mt-5 font-display text-[26px] leading-none md:text-[34px]">{c.label}</span>
+                {c.from != null && <span className="mt-2 text-[12px] uppercase tracking-[0.16em] text-forest-900/60">from {rs(c.from)}</span>}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Flower cart */}
       {stall.show && trending.length > 0 && (
-        <section id="stall" className="scroll-mt-24 overflow-hidden border-y border-line bg-cream-50 section-y">
+        <section id="stall" className="scroll-mt-24 bg-cream-50 pt-20 pb-24 md:pt-24 md:pb-28">
           <div className="container-x">
-            <SectionHead center eyebrow="Bestsellers" title="From the flower cart" sub="Our most-ordered pieces this week." />
+            <Heading eyebrow="Bestsellers" title="From the" italic="flower cart" />
             <FlowerCart products={trending} whatsapp={s.whatsapp} config={stall} />
           </div>
         </section>
       )}
 
-      {/* Occasions */}
-      {occasions.length > 0 && (
-        <section className="container-x section-y">
-          <SectionHead eyebrow="Occasions" title="Something for every occasion" script="big days and small ones" />
-          <ul className="grid border-t border-line sm:grid-cols-2 lg:grid-cols-3">
-            {occasions.map((o) => (
-              <li key={o.id} className="border-b border-line sm:odd:border-r lg:border-r lg:[&:nth-child(3n)]:border-r-0 sm:[&:nth-child(2n)]:border-r-0 lg:[&:nth-child(2n)]:border-r">
-                <Link href={`/occasions/${o.slug}`} className="group flex items-center gap-4 py-6 sm:px-6">
-                  <Bloom className="h-7 w-7 shrink-0 transition duration-500 group-hover:rotate-[72deg]" petal={["#f3d3cf", "#f6e4a8", "#fbefec", "#e6ede2"][occasions.indexOf(o) % 4]} />
-                  <span className="flex-1">
-                    <span className="block font-display text-[24px] leading-tight">{o.name}</span>
-                    {o.tagline && <span className="mt-1 block text-[13px] text-stone-500">{o.tagline}</span>}
-                  </span>
-                  <span className="text-[18px] text-stone-500 transition group-hover:translate-x-1 group-hover:text-forest-900" aria-hidden>→</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-
       {/* Custom orders */}
-      <section className="bg-forest-900 text-cream-100">
-        <div className="container-x section-y grid gap-12 lg:grid-cols-2 lg:gap-20">
-          <div>
-            <div className="eyebrow text-cream-100/50">Custom orders</div>
-            <h2 className="mt-3 text-[34px] text-cream-50 md:text-[46px]">Made around your idea</h2>
-            <p className="mt-1 font-script text-[30px] leading-none text-blush-300">your idea, our hands</p>
-            <p className="mt-5 max-w-md text-[16px] leading-relaxed text-cream-100/70">
-              Tell us the occasion, colours and budget, or send items to include, and we will design a piece around them.
-            </p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Link href="/make-your-own" className="btn-light px-8 py-4">Start a custom order</Link>
-              <a href={waLink(s.whatsapp, "Hi! I'd like to place a custom order.")} target="_blank" rel="noreferrer"
-                className="btn border border-cream-100/30 px-8 py-4 text-cream-100 hover:bg-cream-100/10">Message on WhatsApp</a>
-            </div>
+      <section className="bg-wine-800 text-cream-50">
+        <div className="container-x flex flex-col items-center py-20 text-center md:py-28">
+          <Bloom className="h-10 w-10" petal="#f3dcd8" stroke="#fbefec" center="#c9a96e" />
+          <p className="mt-6 font-script text-[34px] leading-none text-blush-300 md:text-[40px]">your idea, our hands</p>
+          <h2 className="mt-3 text-[36px] text-cream-50 md:text-[52px]">Something made just for you</h2>
+          <p className="mt-5 max-w-lg text-[16px] leading-relaxed text-cream-100/75">
+            Tell us the occasion, colours and budget, or send items to include. We will design it, send you a quote and deliver it anywhere in Lahore.
+          </p>
+          <div className="mt-10 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
+            <Link href="/make-your-own" className="btn bg-cream-50 px-9 py-4 text-wine-800 hover:bg-white">Start a custom order</Link>
+            <a href={waLink(s.whatsapp, "Hi! I'd like to place a custom order.")} target="_blank" rel="noreferrer"
+              className="btn border border-cream-50/35 px-9 py-4 text-cream-50 hover:bg-cream-50/10">Message on WhatsApp</a>
           </div>
-          <ol className="border-t border-cream-100/15">
-            {[
-              ["Share your brief", "Use the custom order form or message us. Reference photos help."],
-              ["Receive a quote", "We suggest flowers and wrapping, confirm the price and agree a delivery time."],
-              ["We deliver", "Made fresh and delivered anywhere in Lahore."],
-            ].map(([t, d], i) => (
-              <li key={t} className="flex gap-6 border-b border-cream-100/15 py-6">
-                <span className="font-display text-[22px] text-cream-100/40">0{i + 1}</span>
-                <div>
-                  <div className="font-display text-[22px] text-cream-50">{t}</div>
-                  <p className="mt-1 text-[14px] leading-relaxed text-cream-100/60">{d}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
         </div>
       </section>
 
       {/* Reviews */}
       {showReviews && (
         <section id="reviews" className="scroll-mt-24 container-x section-y">
-          <SectionHead center eyebrow="Reviews" title="What our customers say" />
+          <Heading eyebrow="Reviews" title="Kind" italic="words" />
           <Reviews reviews={reviews} url={s.googleReviewsUrl} rating={s.googleRating} count={s.googleReviewCount} />
         </section>
       )}
 
-      {/* Delivery & FAQ */}
-      <section id="delivery" className="scroll-mt-24 border-t border-line bg-cream-50">
-        <div className="container-x section-y grid gap-14 lg:grid-cols-[1.2fr_1fr] lg:gap-20">
-          <div>
-            <div className="eyebrow mb-3 text-stone-500">Delivery</div>
-            <h2 className="text-[34px] md:text-[46px]">Delivery charges</h2>
-            <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-forest-900/65">
-              We deliver across Lahore. Charges depend on the area. Your area not listed? <a href={waLink(s.whatsapp, "Hi! Do you deliver to ")} target="_blank" rel="noreferrer" className="underline underline-offset-2">Message us</a>.
-            </p>
-            {areas.length > 0 && (
-              <ul className="mt-8 grid border-t border-line text-[14px] sm:grid-cols-2 sm:gap-x-8">
-                {areas.map((a) => (
-                  <li key={a.name} className="flex justify-between border-b border-line py-3">
-                    <span>{a.name}</span>
-                    <span className="tabular-nums text-forest-900/70">{a.fee ? rs(a.fee) : "Free"}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <div>
-            <div className="eyebrow mb-3 text-stone-500">FAQ</div>
-            <h2 className="text-[34px] md:text-[46px]">Questions</h2>
-            <div className="mt-8 border-t border-line">
-              {faqs.map(([q, a]) => (
-                <details key={q} className="group border-b border-line">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] [&::-webkit-details-marker]:hidden">
-                    {q}
-                    <span className="text-[20px] leading-none text-stone-500 transition group-open:rotate-45" aria-hidden>+</span>
-                  </summary>
-                  <p className="pb-6 pr-8 text-[15px] leading-relaxed text-forest-900/65">{a}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Stores */}
-      {stores.length > 0 && (
-        <section id="stores" className="scroll-mt-24 container-x section-y">
-          <SectionHead eyebrow="In store" title="Buy in person" sub="A selection of our ready-made bouquets and gifts is available at these bakeries in Lahore." />
-          <div className="grid border-t border-line sm:grid-cols-2 lg:grid-cols-3">
-            {stores.map((b) => (
-              <div key={b.id} className="border-b border-line py-6 sm:pr-6">
-                <div className="font-display text-[24px] leading-tight">{b.name}</div>
-                <div className="mt-1 text-[13px] uppercase tracking-[0.12em] text-stone-500">{b.branch}</div>
-                {b.address && <div className="mt-3 text-[14px] text-forest-900/65">{b.address}</div>}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* About */}
-      <section id="about" className="scroll-mt-24 border-t border-line bg-cream-200/50">
-        <Sticker className="mx-auto -mb-6 mt-12 h-20 w-20 md:mt-16" />
-        <div className="container-x section-y mx-auto max-w-3xl text-center">
-          <div className="eyebrow text-stone-500">About us</div>
-          <p className="mt-6 font-display text-[26px] leading-snug md:text-[34px]">
-            &ldquo;Every bouquet, cake and gift box we send is wrapped as if it were going to someone we love. Thank you for letting us be part of your occasions.&rdquo;
+      <section id="about" className="scroll-mt-24 bg-cream-100">
+        <div className="container-x mx-auto flex max-w-3xl flex-col items-center py-24 text-center md:py-32">
+          <Sprig className="h-5 w-28 text-gold-500" />
+          <p className="mt-8 font-display text-[26px] leading-snug md:text-[36px]">
+            &ldquo;Every bouquet, cake and gift box we send is wrapped as if it were going to someone we love.&rdquo;
           </p>
-          <div className="mt-6 font-script text-[44px] leading-none text-rose-700">Eeman Dar</div>
-          <div className="mt-1 text-[12px] uppercase tracking-[0.16em] text-stone-500">Founder, The Bouquets</div>
-          <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-            <a href={waLink(s.whatsapp, "Hi! Could you help me choose a gift?")} target="_blank" rel="noreferrer" className="btn-primary px-8 py-4">Ask us on WhatsApp</a>
-            <a href={`https://instagram.com/${s.instagram}`} target="_blank" rel="noreferrer" className="btn-ghost px-8 py-4">Instagram @{s.instagram}</a>
-          </div>
+          <div className="mt-7 font-script text-[46px] leading-none text-wine-700">Eeman Dar</div>
+          <div className="mt-1 text-[12px] uppercase tracking-[0.18em] text-stone-500">Founder, The Bouquets</div>
+          <a href={`https://instagram.com/${s.instagram}`} target="_blank" rel="noreferrer" className="mt-10 text-[12px] uppercase tracking-[0.16em] underline underline-offset-[6px] hover:text-wine-700">Follow along @{s.instagram}</a>
         </div>
       </section>
     </>

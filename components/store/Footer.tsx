@@ -25,7 +25,7 @@ export default function Footer({ occasions, whatsapp, instagram }: { occasions: 
             <li><Link href="/shop" className="hover:text-cream-50">All products</Link></li>
             <li><Link href="/trending" className="hover:text-cream-50">Bestsellers</Link></li>
             <li><Link href="/make-your-own" className="hover:text-cream-50">Custom orders</Link></li>
-            <li><Link href="/#stores" className="hover:text-cream-50">Buy in store</Link></li>
+            <li><Link href="/delivery#stores" className="hover:text-cream-50">Buy in store</Link></li>
           </ul>
         </div>
         <div>
@@ -41,7 +41,7 @@ export default function Footer({ occasions, whatsapp, instagram }: { occasions: 
           <ul className={col}>
             <li><a href={waLink(whatsapp, "Hi The Bouquets! ")} target="_blank" rel="noreferrer" className="hover:text-cream-50">WhatsApp {whatsapp}</a></li>
             <li><a href={`https://instagram.com/${instagram}`} target="_blank" rel="noreferrer" className="hover:text-cream-50">Instagram @{instagram}</a></li>
-            <li><Link href="/#delivery" className="hover:text-cream-50">Delivery &amp; FAQ</Link></li>
+            <li><Link href="/delivery" className="hover:text-cream-50">Delivery &amp; FAQ</Link></li>
           </ul>
         </div>
       </div>
