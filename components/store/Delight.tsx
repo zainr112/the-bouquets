@@ -4,7 +4,8 @@ import { Bloom } from "./Doodles";
 
 const PETALS = ["#eba7ab", "#d9767d", "#f1cd6b", "#f4c6c2", "#c4545b"];
 const CLICKABLE = "a, button, summary, select, label, [role=button]";
-const WELCOME_KEY = "tb-welcomed";
+/** Remembered for this visit only, so every visit (new tab or later day) starts with a welcome. */
+const WELCOME_KEY = "tb-welcomed-visit";
 
 function calm() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -64,7 +65,7 @@ export default function Delight() {
 
   useEffect(() => {
     let seen = true;
-    try { seen = !!localStorage.getItem(WELCOME_KEY); } catch {}
+    try { seen = !!sessionStorage.getItem(WELCOME_KEY); } catch {}
     if (seen) return;
     const show = setTimeout(() => setWelcome(true), 900);
     return () => clearTimeout(show);
@@ -72,7 +73,7 @@ export default function Delight() {
 
   useEffect(() => {
     if (!welcome) return;
-    try { localStorage.setItem(WELCOME_KEY, "1"); } catch {}
+    try { sessionStorage.setItem(WELCOME_KEY, "1"); } catch {}
     const hide = setTimeout(() => setWelcome(false), 9000);
     return () => clearTimeout(hide);
   }, [welcome]);
