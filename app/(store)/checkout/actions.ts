@@ -1,9 +1,10 @@
 "use server";
 import { db } from "@/lib/db";
-import { getSettings, feeFor } from "@/lib/settings";
+import { getSettings, deliveryFee as feeOf } from "@/lib/settings";
+import { isCake, CAKE_MESSAGE_MAX } from "@/lib/format";
 
 type Input = {
-  items: { id: string; qty: number }[];
+  items: { id: string; qty: number; message?: string }[];
   customerName: string; phone: string; address: string; area: string;
   deliveryDate: string; cardMessage: string; notes: string;
 };
@@ -15,12 +16,11 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
   if (!input.items?.length) return { ok: false, error: "Your bag is empty." };
 
   const s = await getSettings();
-  const deliveryFee = feeFor(s, input.area ?? "");
-  if (deliveryFee === null) return { ok: false, error: "Please choose your delivery area." };
+  const deliveryFee = feeOf(s);
 
   const products = await db.product.findMany({ where: { id: { in: input.items.map((i) => i.id) }, active: true, inStock: true } });
   const lines = input.items
-    .map((i) => ({ p: products.find((p) => p.id === i.id), qty: Math.max(1, Math.min(50, Math.floor(i.qty))) }))
+    .map((i) => ({ p: products.find((p) => p.id === i.id), qty: Math.max(1, Math.min(50, Math.floor(i.qty))), message: String(i.message ?? "").trim().slice(0, CAKE_MESSAGE_MAX) }))
     .filter((l) => l.p);
   if (!lines.length) return { ok: false, error: "These items are no longer available." };
 
@@ -38,7 +38,7 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
       deliveryDate: input.deliveryDate?.slice(0, 20) ?? "", cardMessage: input.cardMessage?.slice(0, 300) ?? "", notes: input.notes?.slice(0, 1000) ?? "",
       paymentMethod: "BANK",
       subtotal, deliveryFee, total: subtotal + deliveryFee,
-      items: { create: lines.map((l) => ({ productId: l.p!.id, name: l.p!.name, price: l.p!.price, quantity: l.qty })) },
+      items: { create: lines.map((l) => ({ productId: l.p!.id, name: l.p!.name, price: l.p!.price, quantity: l.qty, message: isCake(l.p!) ? l.message : "" })) },
     },
   });
   return { ok: true, code };

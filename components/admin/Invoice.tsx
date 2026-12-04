@@ -1,7 +1,7 @@
 import { rs } from "@/lib/format";
 import Logo from "@/components/Logo";
 
-type Item = { id: string; name: string; quantity: number; unit: number };
+type Item = { id: string; name: string; quantity: number; unit: number; detail?: string };
 
 /** Plain, printable A4 invoice used for customer orders and bakery stock deliveries. */
 export default function Invoice({
@@ -75,7 +75,7 @@ export default function Invoice({
             {items.map((it, i) => (
               <tr key={it.id} className="print-avoid-break border-b border-neutral-200 align-top">
                 <td className="py-3 text-neutral-500 tabular-nums">{i + 1}</td>
-                <td className="py-3 pr-3">{it.name}<span className="block text-neutral-500 sm:hidden print:hidden">{rs(it.unit)} each</span></td>
+                <td className="py-3 pr-3">{it.name}{it.detail && <span className="block italic text-neutral-600">{it.detail}</span>}<span className="block text-neutral-500 sm:hidden print:hidden">{rs(it.unit)} each</span></td>
                 <td className="py-3 text-right tabular-nums">{it.quantity}</td>
                 <td className="hidden py-3 text-right tabular-nums sm:table-cell print:table-cell">{rs(it.unit)}</td>
                 <td className="py-3 text-right tabular-nums">{rs(it.unit * it.quantity)}</td>

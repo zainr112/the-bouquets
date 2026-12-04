@@ -1,16 +1,25 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { getSettings } from "@/lib/settings";
+import { deliveryFee, getSettings } from "@/lib/settings";
 import { cardSelect } from "@/lib/queries";
 import { rs, PRODUCT_TYPES, waLink } from "@/lib/format";
 import ProductImage from "@/components/store/ProductImage";
 import AddToCart from "@/components/store/AddToCart";
 import { ProductGrid } from "@/components/store/ProductCard";
+import { SITE_URL, SITE_NAME, jsonLd } from "@/lib/site";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const p = await db.product.findUnique({ where: { slug: (await params).slug } });
-  return { title: p?.name ?? "Product", description: p?.description };
+  if (!p) return { title: "Product" };
+  const kind = (PRODUCT_TYPES[p.type] ?? "Gift").toLowerCase();
+  const description = `${p.name}, ${rs(p.price)}. ${p.description ? p.description.slice(0, 120).trim() + " " : ""}Order this ${kind} online with delivery anywhere in Lahore.`;
+  return {
+    title: `${p.name}: ${PRODUCT_TYPES[p.type] ?? "Gift"} delivery in Lahore`,
+    description,
+    alternates: { canonical: `/product/${p.slug}` },
+    openGraph: { type: "website", title: `${p.name} | ${SITE_NAME} Lahore`, description, url: `/product/${p.slug}`, ...(p.image ? { images: [{ url: p.image, alt: p.name }] } : {}) },
+  };
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -25,9 +34,31 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     getSettings(),
   ]);
   const onSale = p.comparePrice && p.comparePrice > p.price;
+  const fee = deliveryFee(s);
+
+  const productLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: p.name,
+    description: p.description || `${p.name} from ${SITE_NAME}, delivered in Lahore.`,
+    category: PRODUCT_TYPES[p.type],
+    url: `${SITE_URL}/product/${p.slug}`,
+    ...(p.image ? { image: p.image.startsWith("http") ? p.image : `${SITE_URL}${p.image}` } : {}),
+    brand: { "@type": "Brand", name: SITE_NAME },
+    offers: {
+      "@type": "Offer",
+      price: p.price,
+      priceCurrency: "PKR",
+      availability: p.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      url: `${SITE_URL}/product/${p.slug}`,
+      seller: { "@id": `${SITE_URL}/#business` },
+      areaServed: { "@type": "City", name: "Lahore" },
+    },
+  };
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(productLd)} />
       <section className="container-x grid gap-8 pt-6 pb-20 md:pt-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
         <div>
           <div className="aspect-[4/5] overflow-hidden bg-cream-200 lg:sticky lg:top-28">
@@ -60,7 +91,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </div>
           <div className="mt-10 border-t border-line">
             {[
-              ["Delivery", "Delivered within Lahore. The charge depends on your area and is shown at checkout. We confirm the delivery time with you on WhatsApp."],
+              ["Delivery", `Delivered anywhere in Lahore for ${rs(fee)}, held upright and handled like glass so it arrives just as we wrapped it. We confirm the delivery time with you on WhatsApp.`],
               ["Payment", "Bank transfer. Account details are shown once you place your order."],
               ["Freshness", "Made to order. Flowers may vary slightly by season while keeping the same style and value."],
             ].map(([t, d], i) => (

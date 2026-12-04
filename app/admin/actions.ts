@@ -6,7 +6,7 @@ import { saveImage } from "@/lib/uploads";
 import { createSession, destroySession, requireAdmin, requireOwner, requireUser } from "@/lib/auth";
 import { secret } from "@/lib/secrets";
 import { hashPassword, verifyPassword, PASSWORD_MIN } from "@/lib/password";
-import { slugify, PRODUCT_TYPES, ORDER_STATUS, EXPENSE_CATEGORIES } from "@/lib/format";
+import { slugify, PRODUCT_TYPES, ORDER_STATUS, EXPENSE_CATEGORIES, CAKE_MESSAGE_MAX } from "@/lib/format";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
 import { allocate } from "@/lib/allocate";
 import { openBalances, stockAtBranch } from "@/lib/finance";
@@ -134,9 +134,7 @@ export async function updateOrder(fd: FormData) {
 
 export async function createManualOrder(fd: FormData) {
   await requireAdmin();
-  const lines = (JSON.parse(str(fd, "lines") || "[]") as { productId: string; name: string; quantity: number; price: number }[])
-    .filter((l) => l.name?.trim() && l.quantity > 0)
-    .map((l) => ({ productId: l.productId || null, name: l.name.trim().slice(0, 120), quantity: Math.round(l.quantity), price: Math.max(0, Math.round(l.price || 0)) }));
+  const lines = orderLines(fd);
   if (!lines.length) throw new Error("Add at least one item.");
   const ids = lines.flatMap((l) => (l.productId ? [l.productId] : []));
   const known = new Set((await db.product.findMany({ where: { id: { in: ids } }, select: { id: true } })).map((p) => p.id));
@@ -154,6 +152,46 @@ export async function createManualOrder(fd: FormData) {
   });
   revalidatePath("/admin", "layout");
   redirect(`/admin/orders/${order.id}/invoice?saved=1`);
+}
+
+function orderLines(fd: FormData) {
+  return (JSON.parse(str(fd, "lines") || "[]") as { productId: string; name: string; quantity: number; price: number; message?: string }[])
+    .filter((l) => l.name?.trim() && l.quantity > 0)
+    .map((l) => ({
+      productId: l.productId || null, name: l.name.trim().slice(0, 120), quantity: Math.round(l.quantity), price: Math.max(0, Math.round(l.price || 0)),
+      message: String(l.message ?? "").trim().slice(0, CAKE_MESSAGE_MAX),
+    }));
+}
+
+export async function editOrder(fd: FormData) {
+  await requireAdmin();
+  const id = str(fd, "id");
+  const lines = orderLines(fd);
+  if (!lines.length) throw new Error("Add at least one item.");
+  const ids = lines.flatMap((l) => (l.productId ? [l.productId] : []));
+  const known = new Set((await db.product.findMany({ where: { id: { in: ids } }, select: { id: true } })).map((p) => p.id));
+  const subtotal = lines.reduce((n, l) => n + l.quantity * l.price, 0);
+  const deliveryFee = Math.max(0, int(fd, "deliveryFee"));
+  await db.orderItem.deleteMany({ where: { orderId: id } });
+  await db.order.update({
+    where: { id },
+    data: {
+      customerName: str(fd, "customerName"), phone: str(fd, "phone"), address: str(fd, "address"), area: str(fd, "area"),
+      deliveryDate: str(fd, "deliveryDate"), cardMessage: str(fd, "cardMessage"), notes: str(fd, "notes"),
+      paymentStatus: fd.get("paid") === "on" ? "PAID" : "UNPAID",
+      subtotal, deliveryFee, total: subtotal + deliveryFee,
+      items: { create: lines.map((l) => ({ ...l, productId: l.productId && known.has(l.productId) ? l.productId : null })) },
+    },
+  });
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/orders/${id}`);
+}
+
+export async function deleteOrder(id: string) {
+  await requireOwner();
+  await db.order.delete({ where: { id } });
+  revalidatePath("/admin", "layout");
+  redirect("/admin/orders");
 }
 
 // ───────── Bakery accounts ─────────
@@ -196,6 +234,26 @@ export async function createInvoice(fd: FormData) {
   });
   revalidatePath("/admin", "layout");
   redirect(`/admin/finance/invoices/${inv.id}`);
+}
+
+export async function updateInvoice(fd: FormData) {
+  await requireOwner();
+  const id = str(fd, "id");
+  const lines = (JSON.parse(str(fd, "lines") || "[]") as { productId: string; name: string; quantity: number; unitPrice: number }[])
+    .filter((l) => l.name && l.quantity > 0)
+    .map((l) => ({ productId: l.productId || null, name: l.name, quantity: Math.round(l.quantity), unitPrice: Math.round(l.unitPrice) }));
+  if (!lines.length) throw new Error("Add at least one item.");
+  const inv = await db.invoice.findUniqueOrThrow({ where: { id }, include: { account: true } });
+  const issue = dateOr(str(fd, "issueDate"));
+  const due = new Date(issue);
+  due.setDate(due.getDate() + inv.account.paymentTerms);
+  await db.invoiceItem.deleteMany({ where: { invoiceId: id } });
+  await db.invoice.update({
+    where: { id },
+    data: { issueDate: issue, dueDate: due, notes: str(fd, "notes"), total: lines.reduce((n, l) => n + l.quantity * l.unitPrice, 0), items: { create: lines } },
+  });
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/finance/invoices/${id}`);
 }
 
 export async function deleteInvoice(id: string) {
@@ -269,6 +327,15 @@ export async function addSales(fd: FormData) {
     .map((l) => ({ accountId, name: l.name, productId: l.productId || null, quantity: Math.round(l.quantity), unitPrice: Math.max(0, Math.round(l.unitPrice)), date: day }));
   if (!rows.length) return;
   await db.stockSale.createMany({ data: rows });
+  revalidatePath("/admin", "layout");
+}
+
+export async function updateSale(fd: FormData) {
+  await requireOwner();
+  const id = str(fd, "id");
+  const quantity = Math.max(0, int(fd, "quantity"));
+  if (quantity === 0) await db.stockSale.delete({ where: { id } });
+  else await db.stockSale.update({ where: { id }, data: { quantity, unitPrice: Math.max(0, int(fd, "unitPrice")) } });
   revalidatePath("/admin", "layout");
 }
 

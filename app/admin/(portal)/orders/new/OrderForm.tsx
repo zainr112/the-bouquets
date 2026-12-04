@@ -1,20 +1,25 @@
 "use client";
 import { useState } from "react";
 import { PenLine, Plus, Search, Trash2 } from "lucide-react";
-import { rs, PRODUCT_TYPES } from "@/lib/format";
-import type { DeliveryArea } from "@/lib/settings";
-import { createManualOrder } from "@/app/admin/actions";
+import { rs, PRODUCT_TYPES, LAHORE_AREAS, isCake, CAKE_MESSAGE_MAX } from "@/lib/format";
+import { createManualOrder, editOrder } from "@/app/admin/actions";
 
 type Product = { id: string; name: string; price: number; type: string };
-type Line = { key: number; productId: string; name: string; quantity: number; price: number };
+type Line = { key: number; productId: string; name: string; quantity: number; price: number; message: string };
 
 let nextKey = 1;
-const blank = (): Line => ({ key: nextKey++, productId: "", name: "", quantity: 1, price: 0 });
+const blank = (): Line => ({ key: nextKey++, productId: "", name: "", quantity: 1, price: 0, message: "" });
 
-export default function OrderForm({ products, areas }: { products: Product[]; areas: DeliveryArea[] }) {
-  const [lines, setLines] = useState<Line[]>([]);
-  const [fee, setFee] = useState(0);
-  const [area, setArea] = useState("");
+export type OrderInitial = {
+  id: string; customerName: string; phone: string; address: string; area: string; deliveryDate: string; cardMessage: string; notes: string;
+  deliveryFee: number; paid: boolean; items: { productId: string | null; name: string; quantity: number; price: number; message: string }[];
+};
+
+/** Logs a new order, or edits an existing one when `initial` is given. */
+export default function OrderForm({ products, defaultFee, initial }: { products: Product[]; defaultFee: number; initial?: OrderInitial }) {
+  const [lines, setLines] = useState<Line[]>(() => (initial?.items ?? []).map((i) => ({ key: nextKey++, productId: i.productId ?? "", name: i.name, quantity: i.quantity, price: i.price, message: i.message })));
+  const [fee, setFee] = useState(initial?.deliveryFee ?? defaultFee);
+  const [area, setArea] = useState(initial?.area ?? "");
   const [q, setQ] = useState("");
 
   const set = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
@@ -22,7 +27,7 @@ export default function OrderForm({ products, areas }: { products: Product[]; ar
     setLines((ls) => {
       const hit = ls.find((l) => l.productId === p.id);
       if (hit) return ls.map((l) => (l === hit ? { ...l, quantity: l.quantity + 1 } : l));
-      return [...ls, { key: nextKey++, productId: p.id, name: p.name, quantity: 1, price: p.price }];
+      return [...ls, { key: nextKey++, productId: p.id, name: p.name, quantity: 1, price: p.price, message: "" }];
     });
 
   const subtotal = lines.reduce((n, l) => n + (l.quantity || 0) * (l.price || 0), 0);
@@ -31,9 +36,10 @@ export default function OrderForm({ products, areas }: { products: Product[]; ar
   const types = Object.keys(PRODUCT_TYPES).filter((t) => shown.some((p) => p.type === t));
 
   return (
-    <form action={createManualOrder} className="grid max-w-5xl gap-6 lg:grid-cols-[1fr_320px]">
-      <input type="hidden" name="lines" value={JSON.stringify(lines.map(({ productId, name, quantity, price }) => ({ productId, name, quantity, price })))} />
+    <form action={initial ? editOrder : createManualOrder} className="grid max-w-5xl gap-6 lg:grid-cols-[1fr_320px]">
+      <input type="hidden" name="lines" value={JSON.stringify(lines.map(({ productId, name, quantity, price, message }) => ({ productId, name, quantity, price, message })))} />
       <input type="hidden" name="deliveryFee" value={fee} />
+      {initial && <input type="hidden" name="id" value={initial.id} />}
 
       <div className="space-y-6">
         {/* Items */}
@@ -59,6 +65,9 @@ export default function OrderForm({ products, areas }: { products: Product[]; ar
                   <div className="col-span-2 md:col-span-1">
                     <input value={l.name} onChange={(e) => set(l.key, { name: e.target.value })} placeholder="e.g. Custom money bouquet" className="field" aria-label="Item name" />
                     {l.productId && <div className="mt-1 px-1 text-[11px] text-forest-900/45">Saved product</div>}
+                    {isCake({ name: l.name, type: products.find((p) => p.id === l.productId)?.type }) && (
+                      <input value={l.message} maxLength={CAKE_MESSAGE_MAX} onChange={(e) => set(l.key, { message: e.target.value })} placeholder="Message on the cake (optional)" className="field mt-2 py-2" aria-label="Message on the cake" />
+                    )}
                   </div>
                   <input type="number" min={1} value={l.quantity} onChange={(e) => set(l.key, { quantity: Number(e.target.value) })} className="field" aria-label="Quantity" />
                   <input type="number" min={0} value={l.price} onChange={(e) => set(l.key, { price: Number(e.target.value) })} className="field" aria-label="Price" />
@@ -107,21 +116,21 @@ export default function OrderForm({ products, areas }: { products: Product[]; ar
         {/* Customer */}
         <div className="card grid gap-4 p-6 sm:grid-cols-2">
           <h2 className="font-display text-2xl sm:col-span-2">Customer &amp; delivery</h2>
-          <div><label className="label">Customer name *</label><input name="customerName" required className="field" /></div>
-          <div><label className="label">Phone *</label><input name="phone" required className="field" /></div>
-          <div className="sm:col-span-2"><label className="label">Address</label><textarea name="address" className="field" rows={2} /></div>
+          <div><label className="label">Customer name *</label><input name="customerName" required defaultValue={initial?.customerName} className="field" /></div>
+          <div><label className="label">Phone *</label><input name="phone" required defaultValue={initial?.phone} className="field" /></div>
+          <div className="sm:col-span-2"><label className="label">Address</label><textarea name="address" defaultValue={initial?.address} className="field" rows={2} /></div>
           <div>
             <label className="label">Area</label>
-            <select name="area" className="field" value={area} onChange={(e) => { setArea(e.target.value); const a = areas.find((x) => x.name === e.target.value); if (a) setFee(a.fee); }}>
+            <select name="area" className="field" value={area} onChange={(e) => setArea(e.target.value)}>
               <option value="">Not set</option>
-              {areas.map((a) => <option key={a.name} value={a.name}>{a.name} ({rs(a.fee)})</option>)}
-              <option value="Other">Other</option>
+              {LAHORE_AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
+              {area && !LAHORE_AREAS.includes(area) && <option value={area}>{area}</option>}
             </select>
           </div>
-          <div><label className="label">Delivery date</label><input type="date" name="deliveryDate" className="field" /></div>
-          <div><label className="label">Came from</label><select name="source" className="field"><option>Instagram</option><option>WhatsApp</option><option>Phone call</option><option>Walk-in</option></select></div>
-          <div><label className="label">Card message</label><input name="cardMessage" className="field" /></div>
-          <div className="sm:col-span-2"><label className="label">Notes</label><textarea name="notes" className="field" rows={2} /></div>
+          <div><label className="label">Delivery date</label><input type="date" name="deliveryDate" defaultValue={initial?.deliveryDate} className="field" /></div>
+          {!initial && <div><label className="label">Came from</label><select name="source" className="field"><option>Instagram</option><option>WhatsApp</option><option>Phone call</option><option>Walk-in</option></select></div>}
+          <div><label className="label">Card message</label><input name="cardMessage" defaultValue={initial?.cardMessage} className="field" /></div>
+          <div className="sm:col-span-2"><label className="label">Notes</label><textarea name="notes" defaultValue={initial?.notes} className="field" rows={2} /></div>
         </div>
       </div>
 
@@ -137,8 +146,8 @@ export default function OrderForm({ products, areas }: { products: Product[]; ar
           <div className="flex items-baseline justify-between border-t border-forest-900/10 pt-3"><span>Total</span><span className="font-display text-3xl">{rs(subtotal + (fee || 0))}</span></div>
         </div>
         <p className="text-[13px] text-forest-900/60">Payment: bank transfer</p>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="paid" className="h-4 w-4 accent-forest-800" /> Transfer already received</label>
-        <button disabled={!valid} className="btn-primary w-full py-3.5">Save order &amp; make invoice</button>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="paid" defaultChecked={initial?.paid} className="h-4 w-4 accent-forest-800" /> Transfer already received</label>
+        <button disabled={!valid} className="btn-primary w-full py-3.5">{initial ? "Save changes" : <>Save order &amp; make invoice</>}</button>
       </div>
     </form>
   );

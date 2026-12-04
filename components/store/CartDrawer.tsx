@@ -7,7 +7,7 @@ import { rs } from "@/lib/format";
 import ProductImage from "./ProductImage";
 import { BouquetMark } from "./BouquetLoader";
 
-export default function CartDrawer() {
+export default function CartDrawer({ fee }: { fee: number }) {
   const { items, open, setOpen, setQty, remove, subtotal } = useCart();
   useEffect(() => {
     if (!open) return;
@@ -51,6 +51,7 @@ export default function CartDrawer() {
                       <button onClick={() => remove(i.id)} className="shrink-0 text-[12px] text-stone-500 underline underline-offset-2 hover:text-forest-900">Remove</button>
                     </div>
                     <span className="mt-1 text-[14px] text-stone-500">{rs(i.price)}</span>
+                    {i.message && <span className="mt-1 text-[13px] italic text-rose-700">On the cake: &ldquo;{i.message}&rdquo;</span>}
                     <div className="mt-auto flex items-center justify-between">
                       <div className="flex items-center border border-forest-900/20">
                         <button className="grid h-9 w-9 place-items-center" onClick={() => setQty(i.id, i.qty - 1)} aria-label="Decrease quantity"><Minus className="h-3 w-3" /></button>
@@ -65,7 +66,7 @@ export default function CartDrawer() {
             </ul>
             <div className="border-t border-line px-6 py-6">
               <div className="flex justify-between text-[15px]"><span>Subtotal</span><span>{rs(subtotal)}</span></div>
-              <p className="mt-1 mb-5 text-[13px] text-stone-500">Delivery charge depends on your area and is added at checkout.</p>
+              <p className="mt-1 mb-5 text-[13px] text-stone-500">Delivery is {rs(fee)} anywhere in Lahore, carried with extreme care. Added at checkout.</p>
               <Link href="/checkout" onClick={() => setOpen(false)} className="btn-primary w-full py-4">Checkout</Link>
             </div>
           </>

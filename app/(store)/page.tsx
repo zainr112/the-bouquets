@@ -65,7 +65,7 @@ export default async function Home() {
             </div>
             <span className="hidden h-px w-20 bg-gold-500/60 md:block" aria-hidden />
           </div>
-          <div className="mt-14 hidden text-[11px] uppercase tracking-[0.24em] text-wine-800/55 sm:block">Estd 2025 · Delivery across Lahore · Bank transfer</div>
+          <div className="mt-14 hidden text-[11px] uppercase tracking-[0.24em] text-wine-800/55 sm:block">Estd 2025 · Delivery across Lahore · Made by hand</div>
         </div>
       </section>
 

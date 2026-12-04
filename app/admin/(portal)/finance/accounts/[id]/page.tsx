@@ -8,7 +8,7 @@ import { stockAtBranch } from "@/lib/finance";
 import { PageHead, Stat, Empty } from "@/components/admin/ui";
 import AccountForm from "@/components/admin/AccountForm";
 import ConfirmButton from "@/components/admin/ConfirmButton";
-import { addPayment, addReturn, deletePayment, deleteReturn, deleteSale } from "../../../../actions";
+import { addPayment, addReturn, deletePayment, deleteReturn, deleteSale, updateSale } from "../../../../actions";
 import SalesForm from "./SalesForm";
 
 export default async function AccountDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -59,7 +59,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
         <div className="card p-5">
           <h2 className="mb-1 text-2xl">Weekly stock update</h2>
-          <p className="mb-4 text-xs text-forest-900/50">Enter what is left at this branch and the sales are worked out for you, or record pieces sold directly. Sales are added to what they owe you.</p>
+          <p className="mb-4 text-xs text-forest-900/50">Enter how many pieces of each product are left at this branch. What sold is worked out for you and added to what they owe.</p>
           <SalesForm accountId={a.id} stock={stock.filter((x) => x.atBakery > 0)} />
         </div>
         <div className="card p-5">
@@ -89,7 +89,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
           <h2 className="px-5 py-4 text-2xl">Delivery notes</h2>
           {a.invoices.length === 0 ? <Empty>No stock delivered yet. Click &ldquo;Deliver stock&rdquo; to make the first delivery note.</Empty> : (
             <table className="w-full min-w-[420px]">
-              <thead><tr><th className="th">Note</th><th className="th">Date</th><th className="th text-right">Units</th><th className="th text-right">Value</th></tr></thead>
+              <thead><tr><th className="th">Note</th><th className="th">Date</th><th className="th text-right">Units</th><th className="th text-right">Value</th><th className="th" /></tr></thead>
               <tbody>
                 {a.invoices.map((i) => (
                   <tr key={i.id} className="hover:bg-cream-50">
@@ -97,6 +97,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
                     <td className="td">{date(i.issueDate)}</td>
                     <td className="td text-right">{i.items.reduce((n, x) => n + x.quantity, 0)}</td>
                     <td className="td text-right">{rs(i.total)}</td>
+                    <td className="td text-right"><Link href={`/admin/finance/invoices/${i.id}/edit`} className="text-xs text-forest-700 hover:underline">Edit</Link></td>
                   </tr>
                 ))}
               </tbody>
@@ -111,10 +112,21 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
                 <li key={day} className="px-5 py-3">
                   <div className="mb-1.5 flex justify-between font-medium"><span>{date(rows[0].date)}</span><span>{rs(rows.reduce((n, x) => n + x.quantity * x.unitPrice, 0))}</span></div>
                   {rows.map((x) => (
-                    <div key={x.id} className="flex items-center justify-between gap-3 py-0.5 text-forest-900/65">
-                      <span>{x.quantity} × {x.name} <span className="text-forest-900/40">@ {rs(x.unitPrice)}</span></span>
-                      <form action={deleteSale.bind(null, x.id)}><ConfirmButton message="Delete this sale?" className="text-xs text-rose-700/70 hover:text-rose-700">Remove</ConfirmButton></form>
-                    </div>
+                    <details key={x.id} className="group py-0.5 text-forest-900/65">
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+                        <span>{x.quantity} × {x.name} <span className="text-forest-900/40">@ {rs(x.unitPrice)}</span></span>
+                        <span className="text-xs text-forest-700 group-open:hidden">Edit</span>
+                      </summary>
+                      <div className="mt-2 flex flex-wrap items-end gap-2 rounded-md bg-cream-50 p-3">
+                        <form action={updateSale} className="flex flex-wrap items-end gap-2">
+                          <input type="hidden" name="id" value={x.id} />
+                          <label className="text-xs">Sold<input name="quantity" type="number" min={0} defaultValue={x.quantity} className="field mt-1 w-20 py-1.5" /></label>
+                          <label className="text-xs">Price<input name="unitPrice" type="number" min={0} defaultValue={x.unitPrice} className="field mt-1 w-24 py-1.5" /></label>
+                          <button className="btn-primary px-4 py-2 text-xs">Save</button>
+                        </form>
+                        <form action={deleteSale.bind(null, x.id)} className="ml-auto"><ConfirmButton message="Delete this sale? The pieces go back into stock at the bakery." className="py-2 text-xs text-rose-700/80 hover:text-rose-700">Remove</ConfirmButton></form>
+                      </div>
+                    </details>
                   ))}
                 </li>
               ))}

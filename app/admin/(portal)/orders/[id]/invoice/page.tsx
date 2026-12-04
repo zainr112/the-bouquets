@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, PenLine } from "lucide-react";
+import { requireUser } from "@/lib/auth";
+import ConfirmButton from "@/components/admin/ConfirmButton";
+import { deleteOrder } from "@/app/admin/actions";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { rs, date, waLink } from "@/lib/format";
@@ -13,7 +16,7 @@ export default async function OrderInvoice({ params, searchParams }: {
   searchParams: Promise<{ saved?: string; delivered?: string }>;
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const [o, s] = await Promise.all([db.order.findUnique({ where: { id }, include: { items: true } }), getSettings()]);
+  const [o, s, me] = await Promise.all([db.order.findUnique({ where: { id }, include: { items: true } }), getSettings(), requireUser()]);
   if (!o) notFound();
 
   const number = `INV-${o.code}`;
@@ -28,7 +31,7 @@ export default async function OrderInvoice({ params, searchParams }: {
     `*Invoice ${number}*`,
     `Date: ${date(o.createdAt)}${o.deliveryDate ? ` · Delivery: ${date(o.deliveryDate)}` : ""}`,
     ``,
-    ...o.items.map((i) => `• ${i.quantity} × ${i.name}: ${rs(i.price * i.quantity)}`),
+    ...o.items.map((i) => `• ${i.quantity} × ${i.name}: ${rs(i.price * i.quantity)}${i.message ? `\n   On the cake: "${i.message}"` : ""}`),
     ...(o.deliveryFee ? [`• Delivery: ${rs(o.deliveryFee)}`] : []),
     ``,
     `*Total: ${rs(o.total)}*`,
@@ -48,7 +51,9 @@ export default async function OrderInvoice({ params, searchParams }: {
               <WhatsAppIcon className="h-4 w-4" /> Send to customer
             </a>
           )}
+          <Link href={`/admin/orders/${o.id}/edit`} className="btn-ghost"><PenLine className="h-4 w-4" /> Edit</Link>
           <PrintButton />
+          {me.role === "OWNER" && <form action={deleteOrder.bind(null, o.id)}><ConfirmButton message={`Delete order ${o.code} and its invoice? This cannot be undone.`}>Delete</ConfirmButton></form>}
         </div>
       </div>
 
@@ -69,7 +74,7 @@ export default async function OrderInvoice({ params, searchParams }: {
           {(o.address || o.area) && <div className="whitespace-pre-wrap text-neutral-600">{[o.address, o.area].filter(Boolean).join(", ")}</div>}
         </>}
         meta={[["Invoice date", date(o.createdAt)], ["Delivery", o.deliveryDate ? date(o.deliveryDate) : "To be confirmed"]]}
-        items={o.items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, unit: i.price }))}
+        items={o.items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, unit: i.price, detail: i.message ? `On the cake: "${i.message}"` : undefined }))}
         totals={[["Subtotal", rs(o.subtotal)], [`Delivery${o.area ? ` (${o.area})` : ""}`, o.deliveryFee ? rs(o.deliveryFee) : "Free"], ["Payment method", method]]}
         totalLabel={paid ? "Total paid" : "Total due"}
         total={o.total}

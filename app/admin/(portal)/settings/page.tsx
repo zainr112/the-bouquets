@@ -1,5 +1,4 @@
-import { deliveryAreas, getSettings } from "@/lib/settings";
-import DeliveryAreasEditor from "@/components/admin/DeliveryAreasEditor";
+import { getSettings } from "@/lib/settings";
 import { PageHead } from "@/components/admin/ui";
 import { saveSettings } from "../../actions";
 import { requireOwner } from "@/lib/auth";
@@ -23,8 +22,8 @@ export default async function SettingsPage() {
         <div className="sm:col-span-2"><F k="announcement" label="Top-bar announcement" /></div>
         <div className="sm:col-span-2"><F k="businessAddress" label="Business address (shown on invoices)" /></div>
         <div className="sm:col-span-2"><F k="bankDetails" label="Bank details" hint="Shown to customers after they order, and on invoices." area /></div>
-        <div className="sm:col-span-2 border-t border-forest-900/10 pt-5 font-display text-2xl">Delivery charges by area</div>
-        <div className="sm:col-span-2"><DeliveryAreasEditor initial={deliveryAreas(s)} /></div>
+        <div className="sm:col-span-2 border-t border-forest-900/10 pt-5 font-display text-2xl">Delivery</div>
+        <F k="flatDeliveryFee" label="Delivery charge (Rs.)" hint="One charge for anywhere in Lahore. Leave empty for Rs. 500." />
         <div className="sm:col-span-2 border-t border-forest-900/10 pt-5 font-display text-2xl">Google reviews</div>
         <div className="sm:col-span-2"><F k="googleReviewsUrl" label="Google Maps link" hint="Open your business on Google Maps, tap Share and paste the link here." /></div>
         <F k="googleRating" label="Star rating" hint="e.g. 4.9" />

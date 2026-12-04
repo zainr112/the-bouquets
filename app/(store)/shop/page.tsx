@@ -6,7 +6,11 @@ import { PRODUCT_TYPES } from "@/lib/format";
 import PageIntro from "@/components/store/PageIntro";
 import { ProductGrid } from "@/components/store/ProductCard";
 
-export const metadata = { title: "Shop" };
+export const metadata = {
+  title: "Shop flowers, cakes & gift boxes in Lahore",
+  description: "Browse bouquets, fresh flowers, cakes, gift baskets, gift boxes and combos. Made to order and delivered anywhere in Lahore.",
+  alternates: { canonical: "/shop" },
+};
 
 const SORTS: Record<string, Prisma.ProductOrderByWithRelationInput> = {
   new: { createdAt: "desc" }, low: { price: "asc" }, high: { price: "desc" },

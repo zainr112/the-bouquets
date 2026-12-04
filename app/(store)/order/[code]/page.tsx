@@ -6,7 +6,7 @@ import { rs, waLink } from "@/lib/format";
 import { Celebrate } from "@/components/store/Delight";
 import { Sprig } from "@/components/store/Doodles";
 
-export const metadata = { title: "Order placed" };
+export const metadata = { title: "Order placed", robots: { index: false, follow: false } };
 
 export default async function OrderPlaced({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -43,7 +43,7 @@ export default async function OrderPlaced({ params }: { params: Promise<{ code: 
       <div className="mt-8 border border-line bg-white px-6 py-5">
         <div className="eyebrow mb-3 text-stone-500">Order summary</div>
         <ul className="text-[14px]">
-          {o.items.map((i) => <li key={i.id} className="flex justify-between border-b border-line py-3"><span>{i.name} × {i.quantity}</span><span className="tabular-nums">{rs(i.price * i.quantity)}</span></li>)}
+          {o.items.map((i) => <li key={i.id} className="flex justify-between border-b border-line py-3"><span>{i.name} × {i.quantity}{i.message && <span className="block text-[13px] italic text-rose-700">On the cake: &ldquo;{i.message}&rdquo;</span>}</span><span className="tabular-nums">{rs(i.price * i.quantity)}</span></li>)}
           <li className="flex justify-between border-b border-line py-3"><span>Delivery{o.area ? ` (${o.area})` : ""}</span><span className="tabular-nums">{o.deliveryFee ? rs(o.deliveryFee) : "Free"}</span></li>
           <li className="flex justify-between pt-4 text-[16px] font-medium"><span>Total</span><span className="tabular-nums">{rs(o.total)}</span></li>
         </ul>

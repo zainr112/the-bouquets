@@ -3,7 +3,11 @@ import { cardSelect } from "@/lib/queries";
 import PageIntro from "@/components/store/PageIntro";
 import { ProductGrid } from "@/components/store/ProductCard";
 
-export const metadata = { title: "Bestsellers" };
+export const metadata = {
+  title: "Bestselling bouquets & gifts in Lahore",
+  description: "Our most loved bouquets, cakes and gift boxes, delivered anywhere in Lahore.",
+  alternates: { canonical: "/trending" },
+};
 
 export default async function Trending() {
   const products = await db.product.findMany({ where: { active: true, trending: true }, select: cardSelect, orderBy: { updatedAt: "desc" } });

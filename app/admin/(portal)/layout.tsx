@@ -12,7 +12,7 @@ export default async function PortalLayout({ children }: { children: React.React
     <div className="min-h-screen bg-cream-100 print:min-h-0 print:bg-white">
       <Sidebar newOrders={newOrders} user={me} />
       <div className="lg:pl-64 print:pl-0">
-        <div className="mx-auto max-w-6xl px-5 py-8 md:px-10 md:py-10 print:max-w-none print:p-0">{children}</div>
+        <div className="mx-auto max-w-6xl px-5 py-8 md:px-10 md:py-10 print-page print:max-w-none">{children}</div>
       </div>
     </div>
   );

@@ -77,6 +77,8 @@ model OrderItem {
   name      String
   price     Int
   quantity  Int
+  /** Writing on the cake, if the customer asked for any. */
+  message   String   @default("")
 }
 
 // ─────────────────────────── Finance ───────────────────────────
