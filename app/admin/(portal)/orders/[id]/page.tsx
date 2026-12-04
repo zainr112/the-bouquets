@@ -27,7 +27,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
             <table className="w-full">
               <thead><tr><th className="th">Item</th><th className="th">Qty</th><th className="th text-right">Price</th></tr></thead>
               <tbody>
-                {o.items.map((i) => <tr key={i.id}><td className="td">{i.name}</td><td className="td">{i.quantity}</td><td className="td text-right">{rs(i.price * i.quantity)}</td></tr>)}
+                {o.items.map((i) => <tr key={i.id}><td className="td">{i.name}{i.message && <div className="mt-1 inline-block rounded bg-blush-200 px-2 py-0.5 text-[13px] italic text-rose-800">On the cake: &ldquo;{i.message}&rdquo;</div>}</td><td className="td">{i.quantity}</td><td className="td text-right">{rs(i.price * i.quantity)}</td></tr>)}
                 <tr><td className="td text-forest-900/60" colSpan={2}>Delivery</td><td className="td text-right">{rs(o.deliveryFee)}</td></tr>
                 <tr><td className="td text-lg font-medium" colSpan={2}>Total</td><td className="td text-right text-lg font-medium">{rs(o.total)}</td></tr>
               </tbody>

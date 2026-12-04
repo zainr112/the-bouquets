@@ -1,23 +1,23 @@
 "use client";
 import { useState } from "react";
 import { PenLine, Plus, Search, Trash2 } from "lucide-react";
-import { rs, PRODUCT_TYPES, LAHORE_AREAS } from "@/lib/format";
+import { rs, PRODUCT_TYPES, LAHORE_AREAS, isCake, CAKE_MESSAGE_MAX } from "@/lib/format";
 import { createManualOrder, editOrder } from "@/app/admin/actions";
 
 type Product = { id: string; name: string; price: number; type: string };
-type Line = { key: number; productId: string; name: string; quantity: number; price: number };
+type Line = { key: number; productId: string; name: string; quantity: number; price: number; message: string };
 
 let nextKey = 1;
-const blank = (): Line => ({ key: nextKey++, productId: "", name: "", quantity: 1, price: 0 });
+const blank = (): Line => ({ key: nextKey++, productId: "", name: "", quantity: 1, price: 0, message: "" });
 
 export type OrderInitial = {
   id: string; customerName: string; phone: string; address: string; area: string; deliveryDate: string; cardMessage: string; notes: string;
-  deliveryFee: number; paid: boolean; items: { productId: string | null; name: string; quantity: number; price: number }[];
+  deliveryFee: number; paid: boolean; items: { productId: string | null; name: string; quantity: number; price: number; message: string }[];
 };
 
 /** Logs a new order, or edits an existing one when `initial` is given. */
 export default function OrderForm({ products, defaultFee, initial }: { products: Product[]; defaultFee: number; initial?: OrderInitial }) {
-  const [lines, setLines] = useState<Line[]>(() => (initial?.items ?? []).map((i) => ({ key: nextKey++, productId: i.productId ?? "", name: i.name, quantity: i.quantity, price: i.price })));
+  const [lines, setLines] = useState<Line[]>(() => (initial?.items ?? []).map((i) => ({ key: nextKey++, productId: i.productId ?? "", name: i.name, quantity: i.quantity, price: i.price, message: i.message })));
   const [fee, setFee] = useState(initial?.deliveryFee ?? defaultFee);
   const [area, setArea] = useState(initial?.area ?? "");
   const [q, setQ] = useState("");
@@ -27,7 +27,7 @@ export default function OrderForm({ products, defaultFee, initial }: { products:
     setLines((ls) => {
       const hit = ls.find((l) => l.productId === p.id);
       if (hit) return ls.map((l) => (l === hit ? { ...l, quantity: l.quantity + 1 } : l));
-      return [...ls, { key: nextKey++, productId: p.id, name: p.name, quantity: 1, price: p.price }];
+      return [...ls, { key: nextKey++, productId: p.id, name: p.name, quantity: 1, price: p.price, message: "" }];
     });
 
   const subtotal = lines.reduce((n, l) => n + (l.quantity || 0) * (l.price || 0), 0);
@@ -37,7 +37,7 @@ export default function OrderForm({ products, defaultFee, initial }: { products:
 
   return (
     <form action={initial ? editOrder : createManualOrder} className="grid max-w-5xl gap-6 lg:grid-cols-[1fr_320px]">
-      <input type="hidden" name="lines" value={JSON.stringify(lines.map(({ productId, name, quantity, price }) => ({ productId, name, quantity, price })))} />
+      <input type="hidden" name="lines" value={JSON.stringify(lines.map(({ productId, name, quantity, price, message }) => ({ productId, name, quantity, price, message })))} />
       <input type="hidden" name="deliveryFee" value={fee} />
       {initial && <input type="hidden" name="id" value={initial.id} />}
 
@@ -65,6 +65,9 @@ export default function OrderForm({ products, defaultFee, initial }: { products:
                   <div className="col-span-2 md:col-span-1">
                     <input value={l.name} onChange={(e) => set(l.key, { name: e.target.value })} placeholder="e.g. Custom money bouquet" className="field" aria-label="Item name" />
                     {l.productId && <div className="mt-1 px-1 text-[11px] text-forest-900/45">Saved product</div>}
+                    {isCake({ name: l.name, type: products.find((p) => p.id === l.productId)?.type }) && (
+                      <input value={l.message} maxLength={CAKE_MESSAGE_MAX} onChange={(e) => set(l.key, { message: e.target.value })} placeholder="Message on the cake (optional)" className="field mt-2 py-2" aria-label="Message on the cake" />
+                    )}
                   </div>
                   <input type="number" min={1} value={l.quantity} onChange={(e) => set(l.key, { quantity: Number(e.target.value) })} className="field" aria-label="Quantity" />
                   <input type="number" min={0} value={l.price} onChange={(e) => set(l.key, { price: Number(e.target.value) })} className="field" aria-label="Price" />

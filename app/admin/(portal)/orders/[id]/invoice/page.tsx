@@ -31,7 +31,7 @@ export default async function OrderInvoice({ params, searchParams }: {
     `*Invoice ${number}*`,
     `Date: ${date(o.createdAt)}${o.deliveryDate ? ` · Delivery: ${date(o.deliveryDate)}` : ""}`,
     ``,
-    ...o.items.map((i) => `• ${i.quantity} × ${i.name}: ${rs(i.price * i.quantity)}`),
+    ...o.items.map((i) => `• ${i.quantity} × ${i.name}: ${rs(i.price * i.quantity)}${i.message ? `\n   On the cake: "${i.message}"` : ""}`),
     ...(o.deliveryFee ? [`• Delivery: ${rs(o.deliveryFee)}`] : []),
     ``,
     `*Total: ${rs(o.total)}*`,
@@ -74,7 +74,7 @@ export default async function OrderInvoice({ params, searchParams }: {
           {(o.address || o.area) && <div className="whitespace-pre-wrap text-neutral-600">{[o.address, o.area].filter(Boolean).join(", ")}</div>}
         </>}
         meta={[["Invoice date", date(o.createdAt)], ["Delivery", o.deliveryDate ? date(o.deliveryDate) : "To be confirmed"]]}
-        items={o.items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, unit: i.price }))}
+        items={o.items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, unit: i.price, detail: i.message ? `On the cake: "${i.message}"` : undefined }))}
         totals={[["Subtotal", rs(o.subtotal)], [`Delivery${o.area ? ` (${o.area})` : ""}`, o.deliveryFee ? rs(o.deliveryFee) : "Free"], ["Payment method", method]]}
         totalLabel={paid ? "Total paid" : "Total due"}
         total={o.total}

@@ -6,6 +6,12 @@ export const date = (d: Date | string) =>
 export const slugify = (s: string) =>
   s.toLowerCase().trim().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
+/** Cakes (and combos with a cake in them) can have a message written on top. */
+export const CAKE_MESSAGE_MAX = 40;
+export function isCake(p: { type?: string | null; name: string }) {
+  return p.type === "CAKE" || /cake/i.test(p.name);
+}
+
 export const PRODUCT_TYPES: Record<string, string> = {
   BOUQUET: "Bouquet",
   FLOWERS: "Fresh Flowers",

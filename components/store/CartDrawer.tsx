@@ -51,6 +51,7 @@ export default function CartDrawer({ fee }: { fee: number }) {
                       <button onClick={() => remove(i.id)} className="shrink-0 text-[12px] text-stone-500 underline underline-offset-2 hover:text-forest-900">Remove</button>
                     </div>
                     <span className="mt-1 text-[14px] text-stone-500">{rs(i.price)}</span>
+                    {i.message && <span className="mt-1 text-[13px] italic text-rose-700">On the cake: &ldquo;{i.message}&rdquo;</span>}
                     <div className="mt-auto flex items-center justify-between">
                       <div className="flex items-center border border-forest-900/20">
                         <button className="grid h-9 w-9 place-items-center" onClick={() => setQty(i.id, i.qty - 1)} aria-label="Decrease quantity"><Minus className="h-3 w-3" /></button>

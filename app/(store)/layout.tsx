@@ -5,6 +5,7 @@ import Header from "@/components/store/Header";
 import Footer from "@/components/store/Footer";
 import CartDrawer from "@/components/store/CartDrawer";
 import Delight from "@/components/store/Delight";
+import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, jsonLd } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -13,8 +14,28 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     db.occasion.findMany({ orderBy: { sortOrder: "asc" }, select: { name: true, slug: true, tagline: true } }),
     getSettings(),
   ]);
+  const rating = Number(s.googleRating), reviews = Number(s.googleReviewCount);
+  const business = {
+    "@context": "https://schema.org",
+    "@type": "Florist",
+    "@id": `${SITE_URL}/#business`,
+    name: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    logo: `${SITE_URL}/icon.png`,
+    image: `${SITE_URL}/icon.png`,
+    telephone: s.whatsapp,
+    currenciesAccepted: "PKR",
+    paymentAccepted: "Bank transfer",
+    address: { "@type": "PostalAddress", addressLocality: "Lahore", addressRegion: "Punjab", addressCountry: "PK", streetAddress: s.businessAddress },
+    areaServed: { "@type": "City", name: "Lahore" },
+    sameAs: [s.instagram && `https://instagram.com/${s.instagram.replace(/^@/, "")}`, s.googleReviewsUrl].filter(Boolean),
+    ...(rating > 0 && reviews > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: rating, reviewCount: reviews, bestRating: 5 } } : {}),
+  };
+  const site = { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: SITE_URL };
   return (
     <CartProvider>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd([business, site])} />
       <div className="tb-cursor flex min-h-screen flex-col">
         <Header occasions={occasions} announcement={s.announcement} whatsapp={s.whatsapp} />
         <main className="flex-1">{children}</main>

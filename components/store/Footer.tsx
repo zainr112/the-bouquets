@@ -48,7 +48,7 @@ export default function Footer({ occasions, whatsapp, instagram }: { occasions: 
       <div className="border-t border-cream-100/10">
         <div className="container-x flex flex-col gap-2 py-6 text-[12px] text-cream-100/45 sm:flex-row sm:justify-between">
           <span>&copy; {new Date().getFullYear()} The Bouquets, Lahore</span>
-          <span>Delivery within Lahore · Payment by bank transfer</span>
+          <span>Delivery within Lahore · Made by hand</span>
         </div>
       </div>
     </footer>

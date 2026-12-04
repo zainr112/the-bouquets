@@ -6,7 +6,9 @@ import { ProductGrid } from "@/components/store/ProductCard";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const o = await db.occasion.findUnique({ where: { slug: (await params).slug } });
-  return { title: o ? `${o.name} gifts` : "Occasion" };
+  if (!o) return { title: "Occasion" };
+  const description = `${o.name} gifts in Lahore: flower bouquets, cakes, gift baskets and boxes${o.tagline ? `. ${o.tagline}` : ""}. Delivered anywhere in Lahore.`;
+  return { title: `${o.name} gifts & flowers in Lahore`, description, alternates: { canonical: `/occasions/${o.slug}` }, openGraph: { title: `${o.name} gifts in Lahore | The Bouquets`, description, url: `/occasions/${o.slug}` } };
 }
 
 export default async function OccasionPage({ params }: { params: Promise<{ slug: string }> }) {

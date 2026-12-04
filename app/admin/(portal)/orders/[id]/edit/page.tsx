@@ -23,7 +23,7 @@ export default async function EditOrder({ params }: { params: Promise<{ id: stri
         initial={{
           id: o.id, customerName: o.customerName, phone: o.phone, address: o.address, area: o.area ?? "", deliveryDate: o.deliveryDate ?? "",
           cardMessage: o.cardMessage ?? "", notes: o.notes ?? "", deliveryFee: o.deliveryFee, paid: o.paymentStatus === "PAID",
-          items: o.items.map((i) => ({ productId: i.productId, name: i.name, quantity: i.quantity, price: i.price })),
+          items: o.items.map((i) => ({ productId: i.productId, name: i.name, quantity: i.quantity, price: i.price, message: i.message })),
         }}
       />
     </>

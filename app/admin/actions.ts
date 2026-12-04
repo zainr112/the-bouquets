@@ -6,7 +6,7 @@ import { saveImage } from "@/lib/uploads";
 import { createSession, destroySession, requireAdmin, requireOwner, requireUser } from "@/lib/auth";
 import { secret } from "@/lib/secrets";
 import { hashPassword, verifyPassword, PASSWORD_MIN } from "@/lib/password";
-import { slugify, PRODUCT_TYPES, ORDER_STATUS, EXPENSE_CATEGORIES } from "@/lib/format";
+import { slugify, PRODUCT_TYPES, ORDER_STATUS, EXPENSE_CATEGORIES, CAKE_MESSAGE_MAX } from "@/lib/format";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
 import { allocate } from "@/lib/allocate";
 import { openBalances, stockAtBranch } from "@/lib/finance";
@@ -155,9 +155,12 @@ export async function createManualOrder(fd: FormData) {
 }
 
 function orderLines(fd: FormData) {
-  return (JSON.parse(str(fd, "lines") || "[]") as { productId: string; name: string; quantity: number; price: number }[])
+  return (JSON.parse(str(fd, "lines") || "[]") as { productId: string; name: string; quantity: number; price: number; message?: string }[])
     .filter((l) => l.name?.trim() && l.quantity > 0)
-    .map((l) => ({ productId: l.productId || null, name: l.name.trim().slice(0, 120), quantity: Math.round(l.quantity), price: Math.max(0, Math.round(l.price || 0)) }));
+    .map((l) => ({
+      productId: l.productId || null, name: l.name.trim().slice(0, 120), quantity: Math.round(l.quantity), price: Math.max(0, Math.round(l.price || 0)),
+      message: String(l.message ?? "").trim().slice(0, CAKE_MESSAGE_MAX),
+    }));
 }
 
 export async function editOrder(fd: FormData) {

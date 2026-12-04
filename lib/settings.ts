@@ -6,7 +6,7 @@ export const DEFAULT_SETTINGS = {
   /** One delivery charge for anywhere in Lahore. */
   flatDeliveryFee: "500",
   bankDetails: "Bank: \nAccount title: The Bouquets\nIBAN: ",
-  announcement: "Delivering across Lahore · Payment by bank transfer",
+  announcement: "Delivering with care across Lahore",
   businessAddress: "Lahore, Pakistan",
   googleReviewsUrl: "",
   googleRating: "",

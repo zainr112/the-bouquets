@@ -4,7 +4,11 @@ import { rs } from "@/lib/format";
 import { Bloom } from "@/components/store/Doodles";
 import PageIntro from "@/components/store/PageIntro";
 
-export const metadata = { title: "Delivery & FAQ" };
+export const metadata = {
+  title: "Flower & gift delivery in Lahore: charges and FAQ",
+  description: "Flowers, cakes and gifts delivered anywhere in Lahore for one flat charge. How delivery, payment and custom orders work.",
+  alternates: { canonical: "/delivery" },
+};
 
 export default async function Delivery() {
   const [s, stores] = await Promise.all([

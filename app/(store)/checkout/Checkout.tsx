@@ -4,13 +4,13 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { useCart } from "@/lib/cart";
-import { rs, todayISO, LAHORE_AREAS } from "@/lib/format";
+import { rs, todayISO, LAHORE_AREAS, isCake, CAKE_MESSAGE_MAX } from "@/lib/format";
 import { Bloom } from "@/components/store/Doodles";
 import ProductImage from "@/components/store/ProductImage";
 import { placeOrder } from "./actions";
 
 export default function Checkout({ fee, note }: { fee: number; note: string }) {
-  const { items, subtotal, clear } = useCart();
+  const { items, subtotal, clear, setMessage } = useCart();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
@@ -21,7 +21,7 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
     setError("");
     start(async () => {
       const res = await placeOrder({
-        items: items.map((i) => ({ id: i.id, qty: i.qty })),
+        items: items.map((i) => ({ id: i.id, qty: i.qty, message: i.message ?? "" })),
         customerName: String(fd.get("name")), phone: String(fd.get("phone")), address: String(fd.get("address")),
         area, deliveryDate: String(fd.get("date")), cardMessage: String(fd.get("card")),
         notes: String(fd.get("notes")),
@@ -88,12 +88,21 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
             <h2 className="mb-4 font-display text-[26px]">Order summary</h2>
             <ul className="divide-y divide-line">
               {items.map((i) => (
-                <li key={i.id} className="flex items-center gap-4 py-3">
-                  <div className="relative h-16 w-14 shrink-0 overflow-hidden bg-cream-200">
-                    <ProductImage image={i.image} type={i.type} name={i.name} />
+                <li key={i.id} className="py-3">
+                  <div className="flex items-center gap-4">
+                    <div className="relative h-16 w-14 shrink-0 overflow-hidden bg-cream-200">
+                      <ProductImage image={i.image} type={i.type} name={i.name} />
+                    </div>
+                    <div className="flex-1 text-[14px]"><div>{i.name}</div><div className="text-stone-500">Qty {i.qty}</div></div>
+                    <div className="text-[14px] tabular-nums">{rs(i.price * i.qty)}</div>
                   </div>
-                  <div className="flex-1 text-[14px]"><div>{i.name}</div><div className="text-stone-500">Qty {i.qty}</div></div>
-                  <div className="text-[14px] tabular-nums">{rs(i.price * i.qty)}</div>
+                  {isCake(i) && (
+                    <div className="mt-3">
+                      <label htmlFor={`msg-${i.id}`} className="text-[12px] text-stone-500">Message on the cake (optional)</label>
+                      <input id={`msg-${i.id}`} value={i.message ?? ""} maxLength={CAKE_MESSAGE_MAX} onChange={(e) => setMessage(i.id, e.target.value)}
+                        placeholder="e.g. Happy Anniversary" className="field mt-1 py-2" />
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
