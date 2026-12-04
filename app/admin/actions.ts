@@ -9,7 +9,7 @@ import { hashPassword, verifyPassword, PASSWORD_MIN } from "@/lib/password";
 import { slugify, PRODUCT_TYPES, ORDER_STATUS, EXPENSE_CATEGORIES } from "@/lib/format";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
 import { allocate } from "@/lib/allocate";
-import { openBalances } from "@/lib/finance";
+import { openBalances, stockAtBranch } from "@/lib/finance";
 import { DEFAULT_STALL } from "@/lib/stall";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -253,7 +253,18 @@ export async function addSales(fd: FormData) {
   await requireOwner();
   const accountId = str(fd, "accountId");
   const day = dateOr(str(fd, "date"));
-  const rows = (JSON.parse(str(fd, "lines") || "[]") as { name: string; productId: string | null; quantity: number; unitPrice: number }[])
+  type Line = { name: string; productId: string | null; quantity: number; unitPrice: number; left?: number | null };
+  let lines = JSON.parse(str(fd, "lines") || "[]") as Line[];
+  if (str(fd, "mode") === "count") {
+    // Weekly stock count: the bakery says how many are left, so sold = what we think is there minus that.
+    const a = await db.bakeryAccount.findUnique({ where: { id: accountId }, include: { invoices: { include: { items: true }, orderBy: { issueDate: "asc" } }, sales: true, returns: true } });
+    if (!a) return;
+    const stock = stockAtBranch(a.invoices.flatMap((i) => i.items), a.sales, a.returns);
+    lines = lines
+      .filter((l) => l.left != null && Number.isFinite(l.left) && l.left >= 0)
+      .map((l) => ({ ...l, quantity: (stock.find((s) => s.name === l.name)?.atBakery ?? 0) - Math.round(l.left as number) }));
+  }
+  const rows = lines
     .filter((l) => l.name && Math.round(l.quantity) > 0)
     .map((l) => ({ accountId, name: l.name, productId: l.productId || null, quantity: Math.round(l.quantity), unitPrice: Math.max(0, Math.round(l.unitPrice)), date: day }));
   if (!rows.length) return;
