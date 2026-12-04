@@ -44,6 +44,7 @@ export default async function OrderPlaced({ params }: { params: Promise<{ code: 
         <div className="eyebrow mb-3 text-stone-500">Order summary</div>
         <ul className="text-[14px]">
           {o.items.map((i) => <li key={i.id} className="flex justify-between border-b border-line py-3"><span>{i.name} × {i.quantity}{i.message && <span className="block text-[13px] italic text-rose-700">On the cake: &ldquo;{i.message}&rdquo;</span>}</span><span className="tabular-nums">{rs(i.price * i.quantity)}</span></li>)}
+          {o.discount > 0 && <li className="flex justify-between border-b border-line py-3 text-forest-600"><span>Voucher {o.voucherCode}</span><span className="tabular-nums">−{rs(o.discount)}</span></li>}
           <li className="flex justify-between border-b border-line py-3"><span>Delivery{o.area ? ` (${o.area})` : ""}</span><span className="tabular-nums">{o.deliveryFee ? rs(o.deliveryFee) : "Free"}</span></li>
           <li className="flex justify-between pt-4 text-[16px] font-medium"><span>Total</span><span className="tabular-nums">{rs(o.total)}</span></li>
         </ul>

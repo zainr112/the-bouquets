@@ -2,21 +2,32 @@ import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { cardSelect } from "@/lib/queries";
-import { PRODUCT_TYPES } from "@/lib/format";
+import { PRODUCT_TYPES, CATEGORIES } from "@/lib/format";
 import PageIntro from "@/components/store/PageIntro";
 import { ProductGrid } from "@/components/store/ProductCard";
 
-export const metadata = {
-  title: "Shop flowers, cakes & gift boxes in Lahore",
-  description: "Browse bouquets, fresh flowers, cakes, gift baskets, gift boxes and combos. Made to order and delivered anywhere in Lahore.",
-  alternates: { canonical: "/shop" },
-};
+type SP = { type?: string; occasion?: string; sort?: string };
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }) {
+  const { type } = await searchParams;
+  const cat = CATEGORIES.find((c) => c.type === type);
+  if (cat) return {
+    title: `${cat.label} in Lahore`,
+    description: `Order ${cat.label.toLowerCase()} from The Bouquets. Made to order and delivered with care anywhere in Lahore.`,
+    alternates: { canonical: `/shop?type=${cat.type}` },
+  };
+  return {
+    title: "Shop flowers, cakes & gift boxes in Lahore",
+    description: "Browse bouquets, fresh flowers, cakes, gift baskets, gift boxes and combos. Made to order and delivered anywhere in Lahore.",
+    alternates: { canonical: "/shop" },
+  };
+}
 
 const SORTS: Record<string, Prisma.ProductOrderByWithRelationInput> = {
   new: { createdAt: "desc" }, low: { price: "asc" }, high: { price: "desc" },
 };
 
-export default async function Shop({ searchParams }: { searchParams: Promise<{ type?: string; occasion?: string; sort?: string }> }) {
+export default async function Shop({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const where: Prisma.ProductWhereInput = { active: true };
   if (sp.type && PRODUCT_TYPES[sp.type]) where.type = sp.type;
@@ -37,12 +48,17 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ t
 
   return (
     <>
-      <PageIntro eyebrow="Shop" title="The collection" text="Bouquets, cakes, gift baskets and boxes, made to order and delivered across Lahore." />
+      {(() => {
+        const cat = CATEGORIES.find((c) => c.type === sp.type);
+        return cat
+          ? <PageIntro eyebrow="Category" title={cat.label} text={`Every one made to order and delivered with care across Lahore.`} />
+          : <PageIntro eyebrow="Shop" title="The collection" text="Bouquets, cakes, gift baskets and boxes, made to order and delivered across Lahore." />;
+      })()}
       <section className="container-x pb-24">
         <div className="sticky top-[68px] z-20 -mx-5 mb-10 space-y-3 border-b border-line bg-cream-100 px-5 py-4 md:top-[84px] md:-mx-10 md:px-10">
           <div className="flex items-center gap-6 overflow-x-auto [scrollbar-width:none]">
             <Link href={href({ type: undefined })} className={chip(!sp.type)}>All</Link>
-            {Object.entries(PRODUCT_TYPES).map(([k, v]) => <Link key={k} href={href({ type: k })} className={chip(sp.type === k)}>{v}</Link>)}
+            {CATEGORIES.map((c) => <Link key={c.type} href={href({ type: c.type })} className={chip(sp.type === c.type)}>{c.label}</Link>)}
           </div>
           <div className="flex items-center gap-3 text-[13px]">
             <label htmlFor="occ" className="sr-only">Occasion</label>

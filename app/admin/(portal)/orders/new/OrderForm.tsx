@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { PenLine, Plus, Search, Trash2 } from "lucide-react";
 import { rs, PRODUCT_TYPES, LAHORE_AREAS, isCake, CAKE_MESSAGE_MAX } from "@/lib/format";
-import { createManualOrder, editOrder } from "@/app/admin/actions";
+import { createManualOrder, editOrder, previewVoucher } from "@/app/admin/actions";
 
 type Product = { id: string; name: string; price: number; type: string };
 type Line = { key: number; productId: string; name: string; quantity: number; price: number; message: string };
@@ -12,7 +12,7 @@ const blank = (): Line => ({ key: nextKey++, productId: "", name: "", quantity: 
 
 export type OrderInitial = {
   id: string; customerName: string; phone: string; address: string; area: string; deliveryDate: string; cardMessage: string; notes: string;
-  deliveryFee: number; paid: boolean; items: { productId: string | null; name: string; quantity: number; price: number; message: string }[];
+  deliveryFee: number; discount: number; voucherCode: string; paid: boolean; items: { productId: string | null; name: string; quantity: number; price: number; message: string }[];
 };
 
 /** Logs a new order, or edits an existing one when `initial` is given. */
@@ -21,6 +21,10 @@ export default function OrderForm({ products, defaultFee, initial }: { products:
   const [fee, setFee] = useState(initial?.deliveryFee ?? defaultFee);
   const [area, setArea] = useState(initial?.area ?? "");
   const [q, setQ] = useState("");
+  const [discount, setDiscount] = useState(initial?.discount ?? 0);
+  const [vcode, setVcode] = useState(initial?.voucherCode ?? "");
+  const [vMsg, setVMsg] = useState("");
+  const [checking, startCheck] = useTransition();
 
   const set = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const addProduct = (p: Product) =>
@@ -31,6 +35,11 @@ export default function OrderForm({ products, defaultFee, initial }: { products:
     });
 
   const subtotal = lines.reduce((n, l) => n + (l.quantity || 0) * (l.price || 0), 0);
+  const total = Math.max(0, subtotal - (discount || 0)) + (fee || 0);
+  const apply = () => startCheck(async () => {
+    const r = await previewVoucher(vcode, subtotal);
+    if (r.ok) { setVcode(r.code); setDiscount(r.discount); setVMsg(r.label); } else setVMsg(r.error);
+  });
   const valid = lines.some((l) => l.name.trim() && l.quantity > 0);
   const shown = products.filter((p) => p.name.toLowerCase().includes(q.toLowerCase()));
   const types = Object.keys(PRODUCT_TYPES).filter((t) => shown.some((p) => p.type === t));
@@ -39,6 +48,8 @@ export default function OrderForm({ products, defaultFee, initial }: { products:
     <form action={initial ? editOrder : createManualOrder} className="grid max-w-5xl gap-6 lg:grid-cols-[1fr_320px]">
       <input type="hidden" name="lines" value={JSON.stringify(lines.map(({ productId, name, quantity, price, message }) => ({ productId, name, quantity, price, message })))} />
       <input type="hidden" name="deliveryFee" value={fee} />
+      <input type="hidden" name="discount" value={discount || 0} />
+      <input type="hidden" name="voucherCode" value={vcode} />
       {initial && <input type="hidden" name="id" value={initial.id} />}
 
       <div className="space-y-6">
@@ -143,7 +154,16 @@ export default function OrderForm({ products, defaultFee, initial }: { products:
             <span className="text-forest-900/60">Delivery</span>
             <input type="number" min={0} value={fee} onChange={(e) => setFee(Number(e.target.value))} className="field w-28 py-1.5 text-right" aria-label="Delivery fee" />
           </div>
-          <div className="flex items-baseline justify-between border-t border-forest-900/10 pt-3"><span>Total</span><span className="font-display text-3xl">{rs(subtotal + (fee || 0))}</span></div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-forest-900/60">Discount</span>
+            <input type="number" min={0} value={discount} onChange={(e) => setDiscount(Number(e.target.value))} className="field w-28 py-1.5 text-right" aria-label="Discount" />
+          </div>
+          <div className="flex gap-2">
+            <input value={vcode} onChange={(e) => { setVcode(e.target.value.toUpperCase()); setVMsg(""); }} placeholder="Voucher code" className="field min-w-0 flex-1 py-1.5 uppercase" aria-label="Voucher code" />
+            <button type="button" onClick={apply} disabled={!vcode.trim() || checking} className="btn bg-white px-3 py-1.5 text-sm">Apply</button>
+          </div>
+          {vMsg && <p className="text-xs text-forest-900/60">{vMsg}</p>}
+          <div className="flex items-baseline justify-between border-t border-forest-900/10 pt-3"><span>Total</span><span className="font-display text-3xl">{rs(total)}</span></div>
         </div>
         <p className="text-[13px] text-forest-900/60">Payment: bank transfer</p>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="paid" defaultChecked={initial?.paid} className="h-4 w-4 accent-forest-800" /> Transfer already received</label>

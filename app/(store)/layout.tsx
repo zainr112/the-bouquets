@@ -5,14 +5,17 @@ import Header from "@/components/store/Header";
 import Footer from "@/components/store/Footer";
 import CartDrawer from "@/components/store/CartDrawer";
 import Delight from "@/components/store/Delight";
+import SaleBanner from "@/components/store/SaleBanner";
+import { liveBanners } from "@/lib/marketing";
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, jsonLd } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  const [occasions, s] = await Promise.all([
+  const [occasions, s, banners] = await Promise.all([
     db.occasion.findMany({ orderBy: { sortOrder: "asc" }, select: { name: true, slug: true, tagline: true } }),
     getSettings(),
+    liveBanners(),
   ]);
   const rating = Number(s.googleRating), reviews = Number(s.googleReviewCount);
   const business = {
@@ -38,6 +41,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd([business, site])} />
       <div className="tb-cursor flex min-h-screen flex-col">
         <Header occasions={occasions} announcement={s.announcement} whatsapp={s.whatsapp} />
+        <SaleBanner banners={banners.map(({ id, title, subtitle, code, link, theme }) => ({ id, title, subtitle, code, link, theme }))} />
         <main className="flex-1">{children}</main>
         <Footer occasions={occasions} whatsapp={s.whatsapp} instagram={s.instagram} />
         <CartDrawer fee={deliveryFee(s)} />

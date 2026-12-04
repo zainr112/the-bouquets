@@ -23,7 +23,7 @@ export default function Footer({ occasions, whatsapp, instagram }: { occasions: 
           <div className={head}>Shop</div>
           <ul className={col}>
             <li><Link href="/shop" className="hover:text-cream-50">All products</Link></li>
-            <li><Link href="/trending" className="hover:text-cream-50">Bestsellers</Link></li>
+            <li><Link href="/trending" className="hover:text-cream-50">Trending</Link></li>
             <li><Link href="/make-your-own" className="hover:text-cream-50">Custom orders</Link></li>
             <li><Link href="/delivery#stores" className="hover:text-cream-50">Buy in store</Link></li>
           </ul>

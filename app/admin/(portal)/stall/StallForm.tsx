@@ -113,7 +113,7 @@ export default function StallForm({ config, products, autoShelf }: { config: Sta
         </div>
         <Field label="WhatsApp button" name="bellText" value={config.bellText} />
         <Field label="WhatsApp message" name="bellMessage" value={config.bellMessage} hint="The message that opens in WhatsApp when someone taps the button." />
-        <Field label="Link under the button" name="linkText" value={config.linkText} hint="Goes to the Bestsellers page. Leave empty to hide it." />
+        <Field label="Link under the button" name="linkText" value={config.linkText} hint="Goes to the Trending page. Leave empty to hide it." />
       </div>
 
       <div className="flex items-center gap-3 lg:col-span-2">

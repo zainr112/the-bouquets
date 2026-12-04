@@ -4,21 +4,35 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, X, ChevronDown } from "lucide-react";
 import { useCart } from "@/lib/cart";
-import { waLink } from "@/lib/format";
+import { waLink, CATEGORIES } from "@/lib/format";
 import Logo from "@/components/Logo";
 
 type Occ = { name: string; slug: string; tagline: string };
 
 const LINKS = [
-  { href: "/shop", label: "Shop" },
-  { href: "/trending", label: "Bestsellers" },
+  { href: "/trending", label: "Trending" },
+  { href: "/shop", label: "Shop all" },
   { href: "/make-your-own", label: "Custom orders" },
 ];
+
+/** A hover / tap menu in the desktop header. */
+function Drop({ label, open, set, children }: { label: string; open: boolean; set: (v: boolean) => void; children: React.ReactNode }) {
+  return (
+    <div className="relative" onMouseEnter={() => set(true)} onMouseLeave={() => set(false)}>
+      <button className="flex items-center gap-1 py-7 uppercase tracking-[0.12em] hover:text-forest-600" onClick={() => set(!open)} aria-expanded={open}>
+        {label} <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.5} />
+      </button>
+      {open && <div className="absolute left-0 top-full w-64 border border-line bg-cream-50 py-3 shadow-[0_12px_30px_-18px_rgba(0,0,0,0.25)]">{children}</div>}
+    </div>
+  );
+}
+const dropItem = "block px-5 py-2 text-[14px] normal-case tracking-normal hover:bg-cream-100";
 
 export default function Header({ occasions, announcement, whatsapp }: { occasions: Occ[]; announcement: string; whatsapp: string }) {
   const { count, setOpen } = useCart();
   const [menu, setMenu] = useState(false);
   const [occOpen, setOccOpen] = useState(false);
+  const [catOpen, setCatOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const path = usePathname();
 
@@ -28,7 +42,7 @@ export default function Header({ occasions, announcement, whatsapp }: { occasion
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
   }, []);
-  useEffect(() => { setMenu(false); setOccOpen(false); }, [path]);
+  useEffect(() => { setMenu(false); setOccOpen(false); setCatOpen(false); }, [path]);
   useEffect(() => {
     document.body.style.overflow = menu ? "hidden" : "";
     return () => { document.body.style.overflow = ""; };
@@ -53,21 +67,15 @@ export default function Header({ occasions, announcement, whatsapp }: { occasion
             <button className="-ml-2 p-2 lg:hidden" aria-label="Open menu" onClick={() => setMenu(true)}>
               <Menu className="h-[22px] w-[22px]" strokeWidth={1.4} />
             </button>
-            <nav className="hidden items-center gap-8 text-[13px] uppercase tracking-[0.12em] lg:flex">
-              <Link href="/shop" className="hover:text-forest-600">Shop</Link>
-              <div className="relative" onMouseEnter={() => setOccOpen(true)} onMouseLeave={() => setOccOpen(false)}>
-                <button className="flex items-center gap-1 py-7 uppercase tracking-[0.12em] hover:text-forest-600" onClick={() => setOccOpen((o) => !o)} aria-expanded={occOpen}>
-                  Occasions <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.5} />
-                </button>
-                {occOpen && (
-                  <div className="absolute left-0 top-full w-64 border border-line bg-cream-50 py-3 shadow-[0_12px_30px_-18px_rgba(0,0,0,0.25)]">
-                    {occasions.map((o) => (
-                      <Link key={o.slug} href={`/occasions/${o.slug}`} className="block px-5 py-2 text-[14px] normal-case tracking-normal hover:bg-cream-100">{o.name}</Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <Link href="/make-your-own" className="hover:text-forest-600">Custom orders</Link>
+            <nav className="hidden items-center gap-7 text-[13px] uppercase tracking-[0.12em] lg:flex">
+              <Link href="/trending" className="hover:text-forest-600">Trending</Link>
+              <Drop label="Categories" open={catOpen} set={setCatOpen}>
+                {CATEGORIES.map((c) => <Link key={c.type} href={`/shop?type=${c.type}`} className={dropItem}>{c.label}</Link>)}
+                <Link href="/shop" className={`${dropItem} mt-1 border-t border-line pt-3`}>Shop everything</Link>
+              </Drop>
+              <Drop label="Occasions" open={occOpen} set={setOccOpen}>
+                {occasions.map((o) => <Link key={o.slug} href={`/occasions/${o.slug}`} className={dropItem}>{o.name}</Link>)}
+              </Drop>
             </nav>
           </div>
 
@@ -76,6 +84,7 @@ export default function Header({ occasions, announcement, whatsapp }: { occasion
 
           {/* right */}
           <div className="flex items-center justify-end gap-6">
+            <Link href="/make-your-own" className="hidden text-[13px] uppercase tracking-[0.12em] hover:text-forest-600 lg:block">Custom orders</Link>
             <a href={waLink(whatsapp, "Hi The Bouquets! ")} target="_blank" rel="noreferrer" className="hidden text-[13px] uppercase tracking-[0.12em] hover:text-forest-600 lg:block">WhatsApp</a>
             {bag}
           </div>
@@ -94,6 +103,12 @@ export default function Header({ occasions, announcement, whatsapp }: { occasion
             {[{ href: "/", label: "Home" }, ...LINKS].map((l) => (
               <Link key={l.href} href={l.href} onClick={() => setMenu(false)} className="block border-b border-line py-4 font-display text-[26px] leading-none">{l.label}</Link>
             ))}
+            <div className="eyebrow mt-8 mb-3 text-stone-500">Categories</div>
+            <div className="grid grid-cols-2 gap-x-4">
+              {CATEGORIES.map((c) => (
+                <Link key={c.type} href={`/shop?type=${c.type}`} onClick={() => setMenu(false)} className="py-2 text-[15px]">{c.label}</Link>
+              ))}
+            </div>
             <div className="eyebrow mt-8 mb-3 text-stone-500">Occasions</div>
             <div className="grid grid-cols-2 gap-x-4">
               {occasions.map((o) => (

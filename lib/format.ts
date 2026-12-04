@@ -21,6 +21,16 @@ export const PRODUCT_TYPES: Record<string, string> = {
   COMBO: "Combo",
 };
 
+/** Plural names for the store menu, in menu order. */
+export const CATEGORIES: { type: string; label: string }[] = [
+  { type: "BOUQUET", label: "Bouquets" },
+  { type: "FLOWERS", label: "Fresh flowers" },
+  { type: "CAKE", label: "Cakes" },
+  { type: "BOX", label: "Gift boxes" },
+  { type: "BASKET", label: "Gift baskets" },
+  { type: "COMBO", label: "Combos & balloons" },
+];
+
 export const ORDER_STATUS: Record<string, string> = {
   PENDING: "New",
   CONFIRMED: "Confirmed",
