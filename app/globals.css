@@ -32,6 +32,7 @@
 
   --font-display: var(--font-serif), "Cormorant Garamond", Georgia, serif;
   --font-sans: var(--font-sans-family), "Jost", system-ui, sans-serif;
+  --font-script: var(--font-script-family), "Sacramento", cursive;
 
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
