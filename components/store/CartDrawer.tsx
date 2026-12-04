@@ -5,6 +5,7 @@ import { Minus, Plus, X } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { rs } from "@/lib/format";
 import ProductImage from "./ProductImage";
+import { BouquetMark } from "./BouquetLoader";
 
 export default function CartDrawer() {
   const { items, open, setOpen, setQty, remove, subtotal } = useCart();
@@ -29,7 +30,11 @@ export default function CartDrawer() {
         </div>
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-5 px-8 text-center">
-            <p className="text-forest-900/60">Your bag is empty.</p>
+            <BouquetMark className="h-24 w-20" />
+            <div>
+              <p className="font-script text-[30px] leading-none text-rose-700">nothing here yet</p>
+              <p className="mt-2 text-forest-900/60">Your bag is empty. Let&rsquo;s find something lovely.</p>
+            </div>
             <Link href="/shop" onClick={() => setOpen(false)} className="btn-primary">Shop now</Link>
           </div>
         ) : (

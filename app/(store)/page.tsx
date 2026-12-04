@@ -6,14 +6,16 @@ import { cardSelect } from "@/lib/queries";
 import { rs, waLink } from "@/lib/format";
 import FlowerCart from "@/components/store/FlowerCart";
 import Reviews from "@/components/store/Reviews";
-import { BouquetDoodle, CakeDoodle, BasketDoodle, GiftBoxDoodle, Sticker, BrandTag } from "@/components/store/Doodles";
+import { BouquetDoodle, CakeDoodle, BasketDoodle, GiftBoxDoodle, Sticker, BrandTag, Bloom, Sprig, Scallop } from "@/components/store/Doodles";
 
-function SectionHead({ eyebrow, title, sub, link, center }: { eyebrow?: string; title: string; sub?: string; link?: { href: string; label: string }; center?: boolean }) {
+function SectionHead({ eyebrow, title, script, sub, link, center }: { eyebrow?: string; title: string; script?: string; sub?: string; link?: { href: string; label: string }; center?: boolean }) {
   return (
     <div className={`mb-10 flex gap-4 md:mb-14 ${center ? "flex-col items-center text-center" : "flex-wrap items-end justify-between"}`}>
       <div className={center ? "flex flex-col items-center" : ""}>
+        {center && <Sprig className="mb-3 h-5 w-28 text-rose-700" />}
         {eyebrow && <div className="eyebrow mb-3 text-stone-500">{eyebrow}</div>}
         <h2 className="text-[34px] md:text-[46px]">{title}</h2>
+        {script && <p className="mt-1 font-script text-[28px] leading-none text-rose-700 md:text-[32px]">{script}</p>}
         {sub && <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-forest-900/65">{sub}</p>}
       </div>
       {link && <Link href={link.href} className="text-[12px] uppercase tracking-[0.14em] underline underline-offset-[6px] hover:text-forest-600">{link.label}</Link>}
@@ -59,12 +61,12 @@ export default async function Home() {
   return (
     <>
       {/* Hero */}
-      <section className="overflow-hidden border-b border-line">
+      <section className="overflow-hidden">
         <div className="container-x grid items-center gap-12 py-12 md:py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:py-20">
           <div>
-            <div className="eyebrow text-stone-500">Florist &amp; gifting · Lahore</div>
+            <div className="eyebrow flex items-center gap-2.5 text-stone-500"><Bloom className="h-5 w-5" />Florist &amp; gifting · Lahore</div>
             <h1 className="mt-5 text-[46px] leading-[1.02] sm:text-[58px] lg:text-[74px]">
-              Flowers and gifts,<br /><em className="font-normal">made to order.</em>
+              Flowers and gifts,<br /><em className="font-normal text-rose-700">made to order.</em>
             </h1>
             <p className="mt-2 font-script text-[30px] leading-none text-rose-700 md:text-[36px]">wrapped with love, by hand</p>
             <p className="mt-6 max-w-md text-[16px] leading-relaxed text-forest-900/70">
@@ -86,6 +88,9 @@ export default async function Home() {
               <BouquetDoodle className="absolute inset-x-[12%] top-[8%] h-[80%] w-[76%] text-forest-900" />
               <p className="absolute inset-x-0 bottom-[6%] text-center font-script text-[34px] leading-none text-forest-900/80">for someone special</p>
             </div>
+            <Bloom className="absolute -right-3 -top-4 h-10 w-10 rotate-12 md:-right-6 md:h-12 md:w-12" />
+            <Bloom className="absolute -bottom-4 left-[18%] h-8 w-8 -rotate-12" petal="#f6e4a8" stroke="#c9a24f" center="#e9b9b6" />
+            <Bloom className="absolute -left-3 top-[46%] hidden h-7 w-7 md:block" petal="#fbefec" />
             <Sticker className="absolute -left-2 -top-5 h-24 w-24 -rotate-12 drop-shadow-sm md:-left-10 md:-top-6 md:h-32 md:w-32" />
             <div className="absolute -right-1 bottom-16 rotate-[8deg] md:-right-6"><BrandTag /></div>
           </div>
@@ -93,7 +98,8 @@ export default async function Home() {
       </section>
 
       {/* Service strip */}
-      <section className="border-b border-line bg-cream-50">
+      <section className="relative border-b border-line bg-cream-50">
+        <Scallop color="var(--color-cream-100)" className="absolute inset-x-0 top-0" />
         <div className="container-x grid grid-cols-2 divide-line py-7 text-center md:grid-cols-4 md:divide-x">
           {[
             ["Delivery across Lahore", feeRange ? `Charges by area, ${feeRange}` : "Charges by area"],
@@ -101,7 +107,7 @@ export default async function Home() {
             ["Custom orders", "Made around your idea"],
             ["Bank transfer", "Simple, secure payment"],
           ].map(([t, d]) => (
-            <div key={t} className="px-3 py-3">
+            <div key={t} className="px-3 pt-5 pb-3">
               <div className="font-display text-[18px] leading-tight md:text-[20px]">{t}</div>
               <div className="mt-1 text-[12px] text-stone-500">{d}</div>
             </div>
@@ -111,7 +117,7 @@ export default async function Home() {
 
       {/* Categories */}
       <section className="container-x pt-14 pb-20 md:pt-20 md:pb-28">
-        <SectionHead eyebrow="Shop" title="Shop by category" link={{ href: "/shop", label: "View all" }} />
+        <SectionHead eyebrow="Shop" title="Shop by category" script="pick a little happiness" link={{ href: "/shop", label: "View all" }} />
         <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:gap-x-6 lg:grid-cols-4">
           {categories.map((c) => (
             <Link key={c.type} href={`/shop?type=${c.type}`} className="group block">
@@ -141,12 +147,13 @@ export default async function Home() {
       {/* Occasions */}
       {occasions.length > 0 && (
         <section className="container-x section-y">
-          <SectionHead eyebrow="Occasions" title="Something for every occasion" />
+          <SectionHead eyebrow="Occasions" title="Something for every occasion" script="big days and small ones" />
           <ul className="grid border-t border-line sm:grid-cols-2 lg:grid-cols-3">
             {occasions.map((o) => (
               <li key={o.id} className="border-b border-line sm:odd:border-r lg:border-r lg:[&:nth-child(3n)]:border-r-0 sm:[&:nth-child(2n)]:border-r-0 lg:[&:nth-child(2n)]:border-r">
-                <Link href={`/occasions/${o.slug}`} className="group flex items-center justify-between gap-4 py-6 sm:px-6">
-                  <span>
+                <Link href={`/occasions/${o.slug}`} className="group flex items-center gap-4 py-6 sm:px-6">
+                  <Bloom className="h-7 w-7 shrink-0 transition duration-500 group-hover:rotate-[72deg]" petal={["#f3d3cf", "#f6e4a8", "#fbefec", "#e6ede2"][occasions.indexOf(o) % 4]} />
+                  <span className="flex-1">
                     <span className="block font-display text-[24px] leading-tight">{o.name}</span>
                     {o.tagline && <span className="mt-1 block text-[13px] text-stone-500">{o.tagline}</span>}
                   </span>
@@ -165,6 +172,7 @@ export default async function Home() {
           <div>
             <div className="eyebrow text-cream-100/50">Custom orders</div>
             <h2 className="mt-3 text-[34px] text-cream-50 md:text-[46px]">Made around your idea</h2>
+            <p className="mt-1 font-script text-[30px] leading-none text-blush-300">your idea, our hands</p>
             <p className="mt-5 max-w-md text-[16px] leading-relaxed text-cream-100/70">
               Tell us the occasion, colours and budget, or send items to include, and we will design a piece around them.
             </p>

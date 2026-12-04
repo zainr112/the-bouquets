@@ -198,4 +198,28 @@ export function BrandTag({ className = "" }: P) {
   );
 }
 
+
+/** A small five-petal bloom, filled. Used as a decorative accent. */
+export function Bloom({ className, petal = "#f1c9c6", center = "#e7b75f", stroke = "#c98482" }: P & { petal?: string; center?: string; stroke?: string }) {
+  return (
+    <svg viewBox="0 0 40 40" className={className} aria-hidden>
+      {[0, 72, 144, 216, 288].map((a) => (
+        <ellipse key={a} cx="20" cy="11" rx="7" ry="9.5" fill={petal} stroke={stroke} strokeWidth="1.1" transform={`rotate(${a} 20 20)`} />
+      ))}
+      <circle cx="20" cy="20" r="5" fill={center} stroke="#b8913a" strokeWidth="1" />
+    </svg>
+  );
+}
+
+/** A row of scallops, like the edge of cake paper. `color` fills the scallops; they hang down from the top. */
+export function Scallop({ color, className = "", size = 22 }: { color: string; className?: string; size?: number }) {
+  return (
+    <div
+      aria-hidden
+      className={`h-[11px] w-full ${className}`}
+      style={{ background: `radial-gradient(circle at ${size / 2}px 0, ${color} ${size / 2 - 0.5}px, transparent ${size / 2}px) 0 0 / ${size}px ${size / 2}px repeat-x` }}
+    />
+  );
+}
+
 export { rose as roseSpiral };

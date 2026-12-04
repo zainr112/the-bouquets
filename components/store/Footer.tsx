@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import { waLink } from "@/lib/format";
+import { Scallop } from "./Doodles";
 
 type Occ = { name: string; slug: string };
 
@@ -8,7 +9,8 @@ export default function Footer({ occasions, whatsapp, instagram }: { occasions: 
   const col = "space-y-2.5 text-[14px] text-cream-100/70";
   const head = "eyebrow mb-5 text-cream-100/45";
   return (
-    <footer className="bg-forest-900 text-cream-100">
+    <footer className="relative bg-forest-900 text-cream-100">
+      <Scallop color="var(--color-forest-900)" className="absolute inset-x-0 -top-[10px] rotate-180" />
       <div className="container-x grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:py-20">
         <div>
           <Logo tone="light" className="h-16" />
