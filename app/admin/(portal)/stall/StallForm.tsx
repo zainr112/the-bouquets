@@ -54,7 +54,7 @@ export default function StallForm({ config, products, autoShelf }: { config: Sta
             return (
               <div key={id + i} className="rounded-2xl border border-forest-900/10 bg-cream-50 p-4">
                 <div className="eyebrow text-forest-900/40">Spot {i + 1}</div>
-                <select value={id} onChange={(e) => setShelf((s) => s.map((x, j) => (j === i ? e.target.value : x)))} className="field mt-2 py-2 text-sm">
+                <select value={id} onChange={(e) => setShelf((s) => s.map((x, j) => (j === i ? e.target.value : x)))} className="field mt-2 py-2 sm:text-sm">
                   {products.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
                 </select>
                 <div className="mt-2 text-sm text-forest-900/60">{p ? rs(p.price) : "Product removed"}</div>

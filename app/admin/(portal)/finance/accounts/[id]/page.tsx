@@ -56,7 +56,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
         <Stat tone="blush" label="Stock at bakery" value={`${units} units`} hint={`Worth ${rs(stockValue)} · ${rs(delivered)} delivered`} />
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
         <div className="card p-5">
           <h2 className="mb-1 text-2xl">Record sales</h2>
           <p className="mb-4 text-xs text-forest-900/50">What the bakery sold since your last visit. Sales are added to what they owe you.</p>
@@ -84,7 +84,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
         </div>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <div className="card overflow-x-auto">
           <h2 className="px-5 py-4 text-2xl">Delivery notes</h2>
           {a.invoices.length === 0 ? <Empty>No stock delivered yet. Click &ldquo;Deliver stock&rdquo; to make the first delivery note.</Empty> : (
@@ -123,7 +123,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
         </div>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <div className="card p-5">
           <h2 className="mb-1 text-2xl">Record a payment</h2>
           <p className="mb-4 text-xs text-forest-900/50">For this bakery only. If one payment covers several bakeries, use <Link href="/admin/finance/payments" className="underline">Payments received</Link>.</p>
