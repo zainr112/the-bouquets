@@ -15,7 +15,7 @@ export default async function Deliver({ params }: { params: Promise<{ id: string
   if (!a) notFound();
   return (
     <>
-      <PageHead title="Deliver stock" sub={`${a.name} · ${a.branch} — an invoice is created automatically, due in ${a.paymentTerms} days.`} />
+      <PageHead title="Deliver stock" sub={`${a.name} · ${a.branch}. An invoice is created automatically, due in ${a.paymentTerms} days.`} />
       <DeliveryForm accountId={a.id} products={products}
         previous={lastInvoice?.items.map((i) => ({ productId: i.productId ?? "", name: i.name, quantity: i.quantity, unitPrice: i.unitPrice })) ?? []} />
     </>

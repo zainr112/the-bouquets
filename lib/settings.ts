@@ -4,9 +4,9 @@ import { LAHORE_AREAS } from "./format";
 export const DEFAULT_SETTINGS = {
   whatsapp: "03000000000",
   instagram: "thebouquets",
-  /** JSON list of { name, fee } — delivery charge per Lahore area. Empty = built from the areas list. */
+  /** JSON list of { name, fee }: delivery charge per Lahore area. Empty = built from the areas list. */
   deliveryAreas: "",
-  bankDetails: "Bank: —\nAccount title: The Bouquets\nIBAN: —",
+  bankDetails: "Bank: \nAccount title: The Bouquets\nIBAN: ",
   announcement: "Delivering across Lahore · Payment by bank transfer",
   businessAddress: "Lahore, Pakistan",
   googleReviewsUrl: "",

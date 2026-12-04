@@ -62,7 +62,6 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             {[
               ["Delivery", "Delivered within Lahore. The charge depends on your area and is shown at checkout. We confirm the delivery time with you on WhatsApp."],
               ["Payment", "Bank transfer. Account details are shown once you place your order."],
-              ["Card message", "A handwritten card is included free. Add your message at checkout."],
               ["Freshness", "Made to order. Flowers may vary slightly by season while keeping the same style and value."],
             ].map(([t, d], i) => (
               <details key={t} className="group border-b border-line" open={i === 0}>

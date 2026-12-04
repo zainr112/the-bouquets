@@ -6,7 +6,7 @@ import { cardSelect } from "@/lib/queries";
 import { rs, waLink } from "@/lib/format";
 import FlowerCart from "@/components/store/FlowerCart";
 import Reviews from "@/components/store/Reviews";
-import { BouquetDoodle, CakeDoodle, BasketDoodle, GiftBoxDoodle, CardDoodle, BowDoodle, TagDoodle, Sticker, Sprig, BrandTag } from "@/components/store/Doodles";
+import { BouquetDoodle, CakeDoodle, BasketDoodle, GiftBoxDoodle, Sticker, BrandTag } from "@/components/store/Doodles";
 
 function SectionHead({ eyebrow, title, sub, link, center }: { eyebrow?: string; title: string; sub?: string; link?: { href: string; label: string }; center?: boolean }) {
   return (
@@ -53,7 +53,6 @@ export default async function Home() {
     ["When will my order arrive?", "Delivery timing depends on the order. Once you place it, we confirm the delivery date and time with you on WhatsApp."],
     ["How do I pay?", "By bank transfer. Account details are shown after you place your order; send us a screenshot of the transfer on WhatsApp and we will confirm."],
     ["Can I add my own gifts?", "Yes. Chocolates, perfume, a soft toy or cash for a money bouquet. Send them to us and we will build the arrangement around them."],
-    ["Can I include a message?", "Yes. Every order includes a handwritten card with your message. Add it at checkout."],
     ...(stores.length ? [["Can I buy in person?", `A selection of ready-made pieces is available at ${stores.map((b) => `${b.name} ${b.branch}`).join(", ")}.`] as [string, string]] : []),
   ];
 
@@ -69,7 +68,7 @@ export default async function Home() {
             </h1>
             <p className="mt-2 font-script text-[30px] leading-none text-rose-700 md:text-[36px]">wrapped with love, by hand</p>
             <p className="mt-6 max-w-md text-[16px] leading-relaxed text-forest-900/70">
-              Fresh bouquets, cakes and gift boxes, finished with satin ribbon, pearls and a handwritten card, and delivered across Lahore.
+              Fresh bouquets, cakes and gift boxes from our studio in Lahore. Pick something from the shop, or tell us your idea and we will make it.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Link href="/shop" className="btn-primary whitespace-nowrap px-8 py-4">Shop the collection</Link>
@@ -99,7 +98,7 @@ export default async function Home() {
           {[
             ["Delivery across Lahore", feeRange ? `Charges by area, ${feeRange}` : "Charges by area"],
             ["Made to order", "Arranged fresh for you"],
-            ["Handwritten card", "Free with every order"],
+            ["Custom orders", "Made around your idea"],
             ["Bank transfer", "Simple, secure payment"],
           ].map(([t, d]) => (
             <div key={t} className="px-3 py-3">
@@ -111,7 +110,7 @@ export default async function Home() {
       </section>
 
       {/* Categories */}
-      <section className="container-x section-y">
+      <section className="container-x pt-14 pb-20 md:pt-20 md:pb-28">
         <SectionHead eyebrow="Shop" title="Shop by category" link={{ href: "/shop", label: "View all" }} />
         <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:gap-x-6 lg:grid-cols-4">
           {categories.map((c) => (
@@ -159,30 +158,6 @@ export default async function Home() {
         </section>
       )}
 
-      {/* The little things */}
-      <section className="border-y border-line bg-blush-100/60">
-        <div className="container-x section-y">
-          <div className="mb-12 text-center">
-            <Sprig className="mx-auto mb-4 h-5 w-28 text-rose-700" />
-            <h2 className="text-[34px] md:text-[46px]">The little things</h2>
-            <p className="mt-1 font-script text-[28px] text-rose-700">that make it ours</p>
-          </div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">
-            {[
-              { Art: BowDoodle, t: "Satin & pearls", d: "Every piece is tied off with satin ribbon and a pearl, by hand." },
-              { Art: CardDoodle, t: "A handwritten card", d: "Your message, written out on one of our line-drawn cards. Always free." },
-              { Art: TagDoodle, t: "Our black tag", d: "The little black tag means it was made in our studio in Lahore." },
-              { Art: () => <Sticker className="mx-auto h-24 w-24" />, t: "Signed & sealed", d: "Sealed with our sticker: made with love, by Eeman Dar." },
-            ].map(({ Art, t, d }) => (
-              <div key={t} className="text-center">
-                <div className="mx-auto grid h-28 place-items-center"><Art className="h-24 w-28 text-forest-900" /></div>
-                <div className="mt-4 font-display text-[22px]">{t}</div>
-                <p className="mx-auto mt-1 max-w-[240px] text-[14px] leading-relaxed text-forest-900/65">{d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* Custom orders */}
       <section className="bg-forest-900 text-cream-100">
@@ -203,7 +178,7 @@ export default async function Home() {
             {[
               ["Share your brief", "Use the custom order form or message us. Reference photos help."],
               ["Receive a quote", "We suggest flowers and wrapping, confirm the price and agree a delivery time."],
-              ["We deliver", "Made fresh and delivered within Lahore, with your card."],
+              ["We deliver", "Made fresh and delivered anywhere in Lahore."],
             ].map(([t, d], i) => (
               <li key={t} className="flex gap-6 border-b border-cream-100/15 py-6">
                 <span className="font-display text-[22px] text-cream-100/40">0{i + 1}</span>

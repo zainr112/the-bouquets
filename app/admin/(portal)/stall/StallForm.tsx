@@ -44,7 +44,7 @@ export default function StallForm({ config, products, autoShelf }: { config: Sta
 
         {!shelf.length && (
           <div className="mt-4 rounded-xl bg-butter-100 px-4 py-3 text-sm text-forest-900/70">
-            Automatic: showing {autoShelf.length ? autoShelf.map((id) => byId(id)?.name).filter(Boolean).join(", ") : "no products — mark some as trending"}.
+            Automatic: showing {autoShelf.length ? autoShelf.map((id) => byId(id)?.name).filter(Boolean).join(", ") : "no products yet. Mark some as trending"}.
           </div>
         )}
 

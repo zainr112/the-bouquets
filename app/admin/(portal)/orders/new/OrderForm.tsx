@@ -113,7 +113,7 @@ export default function OrderForm({ products, areas }: { products: Product[]; ar
           <div>
             <label className="label">Area</label>
             <select name="area" className="field" value={area} onChange={(e) => { setArea(e.target.value); const a = areas.find((x) => x.name === e.target.value); if (a) setFee(a.fee); }}>
-              <option value="">—</option>
+              <option value="">Not set</option>
               {areas.map((a) => <option key={a.name} value={a.name}>{a.name} ({rs(a.fee)})</option>)}
               <option value="Other">Other</option>
             </select>

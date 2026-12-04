@@ -16,7 +16,7 @@ export default async function Accounts() {
       </PageHead>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {accounts.map((a) => (
-          <Link key={a.id} href={`/admin/finance/accounts/${a.id}`} className={`card group p-6 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-forest-900/5 ${a.active ? "" : "opacity-60"}`}>
+          <Link key={a.id} href={`/admin/finance/accounts/${a.id}`} className={`card group p-6 transition hover:border-forest-900/30 ${a.active ? "" : "opacity-60"}`}>
             <div className="flex items-start justify-between">
               <div>
                 <div className="font-display text-2xl leading-tight">{a.name}</div>

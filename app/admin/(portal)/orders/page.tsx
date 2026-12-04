@@ -36,7 +36,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
                   <td className="td"><Link href={`/admin/orders/${o.id}`} className="font-medium underline-offset-4 hover:underline">{o.code}</Link><div className="text-xs text-forest-900/50">{date(o.createdAt)}</div></td>
                   <td className="td">{o.customerName}<div className="text-xs text-forest-900/50">{o.phone}</div></td>
                   <td className="td max-w-[220px] truncate text-forest-900/70">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</td>
-                  <td className="td">{o.deliveryDate ? date(o.deliveryDate) : "—"}<div className="text-xs text-forest-900/50">{o.area}</div></td>
+                  <td className="td">{o.deliveryDate ? date(o.deliveryDate) : "Not set"}<div className="text-xs text-forest-900/50">{o.area}</div></td>
                   <td className="td"><Badge value={o.status} label={ORDER_STATUS[o.status]} /></td>
                   <td className="td"><Badge value={o.paymentStatus} /> <span className="text-xs text-forest-900/45">{o.paymentMethod}</span></td>
                   <td className="td text-right font-medium">{rs(o.total)}</td>

@@ -35,7 +35,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ t
     <>
       <PageIntro eyebrow="Shop" title="The collection" text="Bouquets, cakes, gift baskets and boxes, made to order and delivered across Lahore." />
       <section className="container-x pb-24">
-        <div className="sticky top-[68px] z-20 -mx-5 mb-10 space-y-3 border-b border-line bg-cream-100/95 px-5 py-4 backdrop-blur md:top-[84px] md:-mx-10 md:px-10">
+        <div className="sticky top-[68px] z-20 -mx-5 mb-10 space-y-3 border-b border-line bg-cream-100 px-5 py-4 md:top-[84px] md:-mx-10 md:px-10">
           <div className="flex items-center gap-6 overflow-x-auto [scrollbar-width:none]">
             <Link href={href({ type: undefined })} className={chip(!sp.type)}>All</Link>
             {Object.entries(PRODUCT_TYPES).map(([k, v]) => <Link key={k} href={href({ type: k })} className={chip(sp.type === k)}>{v}</Link>)}

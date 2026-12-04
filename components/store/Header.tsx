@@ -47,7 +47,7 @@ export default function Header({ occasions, announcement, whatsapp }: { occasion
       {announcement && (
         <div className="bg-forest-900 px-4 py-2.5 text-center text-[11px] uppercase tracking-[0.18em] text-cream-100/85">{announcement}</div>
       )}
-      <header className={`sticky top-0 z-40 border-b bg-cream-100/95 backdrop-blur transition-colors ${scrolled ? "border-line" : "border-transparent"}`}>
+      <header className={`sticky top-0 z-40 border-b bg-cream-100 transition-colors ${scrolled ? "border-line" : "border-transparent"}`}>
         <div className="container-x grid h-[68px] grid-cols-[1fr_auto_1fr] items-center md:h-[84px]">
           {/* left */}
           <div className="flex items-center">

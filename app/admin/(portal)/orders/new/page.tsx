@@ -10,7 +10,7 @@ export default async function NewOrder() {
   ]);
   return (
     <>
-      <PageHead title="Log an order" sub="For orders that came in on Instagram, WhatsApp or by phone — so all your sales are in one place." />
+      <PageHead title="Log an order" sub="For orders that came in on Instagram, WhatsApp or by phone, so all your sales are in one place." />
       <OrderForm products={products} areas={deliveryAreas(s)} />
     </>
   );

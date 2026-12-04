@@ -65,7 +65,7 @@ export default function CustomBuilder({ occasions, whatsapp, areas }: { occasion
       card && `• Card message: "${card}"`,
       notes && `• Notes: ${notes}`,
     ].filter(Boolean);
-    return [`Hi The Bouquets, I'd like to place a custom order.`, bullets.join("\n"), name ? `— ${name}` : ""].filter(Boolean).join("\n\n");
+    return [`Hi The Bouquets, I'd like to place a custom order.`, bullets.join("\n"), name ? `From ${name}` : ""].filter(Boolean).join("\n\n");
   }, [kinds, occasion, budget, colours, items, itemsBy, date, area, recipient, card, notes, name]);
 
   const filled = [kinds.length, occasion, budget, colours.length, date, area].filter(Boolean).length;
@@ -80,7 +80,7 @@ export default function CustomBuilder({ occasions, whatsapp, areas }: { occasion
         <Block n={2} title="What's the occasion?">
           <div className="flex flex-wrap gap-2">{[...occasions, "Other"].map((o) => <Chip key={o} on={occasion === o} onClick={() => setOccasion(occasion === o ? "" : o)}>{o}</Chip>)}</div>
         </Block>
-        <Block n={3} title="Budget" hint="Roughly — we'll suggest what works best within it.">
+        <Block n={3} title="Budget" hint="Roughly. We'll suggest what works best within it.">
           <div className="flex flex-wrap gap-2">{BUDGETS.map((b) => <Chip key={b} on={budget === b} onClick={() => setBudget(budget === b ? "" : b)}>{b}</Chip>)}</div>
         </Block>
         <Block n={4} title="Colours & mood">
