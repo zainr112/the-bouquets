@@ -8,6 +8,7 @@ import Invoice from "@/components/admin/Invoice";
 import ConfirmButton from "@/components/admin/ConfirmButton";
 import PrintButton from "@/components/admin/PrintButton";
 import { WhatsAppIcon } from "@/components/store/icons";
+import { PenLine } from "lucide-react";
 import { deleteInvoice } from "../../../../actions";
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
@@ -24,6 +25,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         <Link href={`/admin/finance/accounts/${inv.accountId}`} className="text-sm text-forest-700">← {inv.account.name} · {inv.account.branch}</Link>
         <div className="ml-auto flex flex-wrap gap-2">
           {inv.account.contactPhone && <a href={waLink(inv.account.contactPhone, msg)} target="_blank" rel="noreferrer" className="btn-ghost"><WhatsAppIcon className="h-4 w-4" /> Send on WhatsApp</a>}
+          <Link href={`/admin/finance/invoices/${inv.id}/edit`} className="btn-ghost"><PenLine className="h-4 w-4" /> Edit</Link>
           <PrintButton />
           <form action={deleteInvoice.bind(null, inv.id)}><ConfirmButton message="Delete this delivery note? Its items come off the stock count.">Delete</ConfirmButton></form>
         </div>

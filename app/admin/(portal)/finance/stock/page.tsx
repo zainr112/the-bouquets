@@ -125,7 +125,7 @@ export default async function StockTable({ searchParams }: { searchParams: Promi
         )}
       </div>
       <p className="mt-3 text-xs text-forest-900/50">
-        &ldquo;At bakery now&rdquo; is delivered minus sold minus taken back. Stock value is what is left, at the delivery price. Hover a number to see every count.
+        &ldquo;At bakery now&rdquo; is delivered minus sold minus taken back. Stock value is what is left, at the delivery price. <span className="no-print">Hover a number to see every count.</span>
       </p>
     </>
   );

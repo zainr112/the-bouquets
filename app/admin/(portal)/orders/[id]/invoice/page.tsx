@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, PenLine } from "lucide-react";
+import { requireUser } from "@/lib/auth";
+import ConfirmButton from "@/components/admin/ConfirmButton";
+import { deleteOrder } from "@/app/admin/actions";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { rs, date, waLink } from "@/lib/format";
@@ -13,7 +16,7 @@ export default async function OrderInvoice({ params, searchParams }: {
   searchParams: Promise<{ saved?: string; delivered?: string }>;
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const [o, s] = await Promise.all([db.order.findUnique({ where: { id }, include: { items: true } }), getSettings()]);
+  const [o, s, me] = await Promise.all([db.order.findUnique({ where: { id }, include: { items: true } }), getSettings(), requireUser()]);
   if (!o) notFound();
 
   const number = `INV-${o.code}`;
@@ -48,7 +51,9 @@ export default async function OrderInvoice({ params, searchParams }: {
               <WhatsAppIcon className="h-4 w-4" /> Send to customer
             </a>
           )}
+          <Link href={`/admin/orders/${o.id}/edit`} className="btn-ghost"><PenLine className="h-4 w-4" /> Edit</Link>
           <PrintButton />
+          {me.role === "OWNER" && <form action={deleteOrder.bind(null, o.id)}><ConfirmButton message={`Delete order ${o.code} and its invoice? This cannot be undone.`}>Delete</ConfirmButton></form>}
         </div>
       </div>
 

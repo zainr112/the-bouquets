@@ -1,21 +1,24 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FileText } from "lucide-react";
+import { FileText, PenLine } from "lucide-react";
+import { requireUser } from "@/lib/auth";
+import ConfirmButton from "@/components/admin/ConfirmButton";
 import { db } from "@/lib/db";
 import { rs, date, ORDER_STATUS, waLink } from "@/lib/format";
 import { PageHead, Badge } from "@/components/admin/ui";
 import { WhatsAppIcon } from "@/components/store/icons";
-import { updateOrder } from "../../../actions";
+import { updateOrder, deleteOrder } from "../../../actions";
 
 export default async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const o = await db.order.findUnique({ where: { id }, include: { items: true } });
+  const [o, me] = await Promise.all([db.order.findUnique({ where: { id }, include: { items: true } }), requireUser()]);
   if (!o) notFound();
   const confirmMsg = `Hi ${o.customerName.split(" ")[0]}! This is The Bouquets 🌸 Your order ${o.code} (${rs(o.total)}) is confirmed${o.deliveryDate ? ` for ${date(o.deliveryDate)}` : ""}. Thank you!`;
   return (
     <>
       <PageHead title={`Order ${o.code}`} sub={`Placed ${date(o.createdAt)}`}>
         <Link href={`/admin/orders/${o.id}/invoice`} className="btn-ghost"><FileText className="h-4 w-4" /> Invoice</Link>
+        <Link href={`/admin/orders/${o.id}/edit`} className="btn-ghost"><PenLine className="h-4 w-4" /> Edit</Link>
         <a href={waLink(o.phone, confirmMsg)} target="_blank" rel="noreferrer" className="btn bg-[#25D366] text-forest-950 hover:bg-[#2ee073]"><WhatsAppIcon className="h-4 w-4" /> Message customer</a>
       </PageHead>
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
@@ -51,6 +54,11 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
           <button className="btn-primary w-full">Update order</button>
         </form>
       </div>
+      {me.role === "OWNER" && (
+        <form action={deleteOrder.bind(null, o.id)} className="mt-8 flex justify-end">
+          <ConfirmButton message={`Delete order ${o.code} and its invoice? This cannot be undone.`}>Delete order</ConfirmButton>
+        </form>
+      )}
     </>
   );
 }

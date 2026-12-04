@@ -74,9 +74,16 @@
 @utility th { @apply px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-forest-900/50; }
 @utility td { @apply border-t border-forest-900/5 px-4 py-3 text-sm; }
 
-@page { size: A4; margin: 10mm; }
+/* Margin 0 stops the browser printing its own title, date and URL lines; .print-page puts the margin back on every page. */
+@page { size: A4; margin: 0; }
 @media print {
   .no-print { display: none !important; }
+  .print-page { padding: 12mm 12mm !important; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .overflow-x-auto, .overflow-hidden { overflow: visible !important; }
+  .sticky { position: static !important; }
+  .card { box-shadow: none !important; }
+  table { font-size: 11px; }
+  .th, .td { padding: 6px 8px !important; }
   html, body { background: white !important; }
   body::after { display: none !important; }
   .print-avoid-break { break-inside: avoid; }

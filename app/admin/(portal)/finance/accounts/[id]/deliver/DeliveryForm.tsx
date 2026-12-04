@@ -2,13 +2,16 @@
 import { useState } from "react";
 import { Plus, Trash2, History } from "lucide-react";
 import { rs, todayISO } from "@/lib/format";
-import { createInvoice } from "@/app/admin/actions";
+import { createInvoice, updateInvoice } from "@/app/admin/actions";
 
 type Line = { productId: string; name: string; quantity: number; unitPrice: number };
 
-export default function DeliveryForm({ accountId, products, items, previous }: { accountId: string; products: { id: string; name: string; price: number }[]; items: { name: string; price: number }[]; previous: Line[] }) {
+type Initial = { id: string; issueDate: string; notes: string; lines: Line[] };
+
+/** Makes a delivery note, or edits one when `initial` is given. */
+export default function DeliveryForm({ accountId, products, items, previous, initial }: { accountId: string; products: { id: string; name: string; price: number }[]; items: { name: string; price: number }[]; previous: Line[]; initial?: Initial }) {
   const [custom, setCustom] = useState<Record<number, boolean>>({});
-  const [lines, setLines] = useState<Line[]>([{ productId: "", name: "", quantity: 1, unitPrice: 0 }]);
+  const [lines, setLines] = useState<Line[]>(initial?.lines.length ? initial.lines : [{ productId: "", name: "", quantity: 1, unitPrice: 0 }]);
   const [discount, setDiscount] = useState(0);
   const set = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   const pick = (i: number, v: string) => {
@@ -32,12 +35,13 @@ export default function DeliveryForm({ accountId, products, items, previous }: {
   const today = todayISO();
 
   return (
-    <form action={createInvoice} className="space-y-6">
+    <form action={initial ? updateInvoice : createInvoice} className="space-y-6">
+      {initial && <input type="hidden" name="id" value={initial.id} />}
       <input type="hidden" name="accountId" value={accountId} />
       <input type="hidden" name="lines" value={JSON.stringify(lines)} />
       <div className="card p-6">
         <div className="mb-5 flex flex-wrap items-end gap-4">
-          <div><label className="label">Delivery date</label><input type="date" name="issueDate" defaultValue={today} className="field" /></div>
+          <div><label className="label">Delivery date</label><input type="date" name="issueDate" defaultValue={initial?.issueDate ?? today} className="field" /></div>
           <div><label className="label">Bakery price (% off shop price)</label><input type="number" min={0} max={90} value={discount} onChange={(e) => applyDiscount(Number(e.target.value))} className="field w-40" /></div>
           {previous.length > 0 && (
             <button type="button" onClick={() => setLines(previous)} className="btn-ghost ml-auto"><History className="h-4 w-4" /> Same as last delivery</button>
@@ -76,8 +80,8 @@ export default function DeliveryForm({ accountId, products, items, previous }: {
           <span className="font-display text-4xl">{rs(total)}</span>
         </div>
       </div>
-      <div className="card p-6"><label className="label">Notes on delivery note</label><textarea name="notes" rows={2} className="field" placeholder="Optional" /></div>
-      <button disabled={!lines.some((l) => l.name && l.quantity > 0)} className="btn-primary px-8 py-4">Create delivery note</button>
+      <div className="card p-6"><label className="label">Notes on delivery note</label><textarea name="notes" rows={2} defaultValue={initial?.notes} className="field" placeholder="Optional" /></div>
+      <button disabled={!lines.some((l) => l.name && l.quantity > 0)} className="btn-primary px-8 py-4">{initial ? "Save changes" : "Create delivery note"}</button>
     </form>
   );
 }
