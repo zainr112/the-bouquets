@@ -20,7 +20,6 @@ export default async function Dashboard() {
   ]);
   const onlineRevenue = monthOrders.reduce((n, o) => n + o.total, 0);
   const outstanding = accounts.reduce((n, a) => n + Math.max(0, a.balance), 0);
-  const overdue = accounts.reduce((n, a) => n + a.overdueCount, 0);
   const upcoming = await db.order.findMany({
     where: { status: { in: ["PENDING", "CONFIRMED", "PREPARING", "OUT_FOR_DELIVERY"] }, deliveryDate: { gte: todayISO() } },
     orderBy: { deliveryDate: "asc" }, take: 6,
@@ -38,7 +37,7 @@ export default async function Dashboard() {
         {owner ? (
           <>
             <Stat label="Order revenue · this month" value={rs(onlineRevenue)} hint={`${monthOrders.length} orders`} />
-            <Stat tone="blush" label="Owed by bakeries" value={rs(outstanding)} hint={overdue ? `${overdue} overdue invoice${overdue > 1 ? "s" : ""}` : "Nothing overdue"} />
+            <Stat tone="blush" label="Owed by bakeries" value={rs(outstanding)} hint="For what they have sold" />
             <Stat tone="sage" label="Expenses · this month" value={rs(monthExpenses._sum.amount ?? 0)} hint={`${productCount} live products`} />
           </>
         ) : (

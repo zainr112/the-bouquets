@@ -1,17 +1,17 @@
 "use client";
 import { useActionState, useMemo, useState } from "react";
 import { rs } from "@/lib/format";
-import { allocate, type OpenInvoice } from "@/lib/allocate";
+import { allocate, type OpenBalance } from "@/lib/allocate";
 import { addCombinedPayment } from "@/app/admin/actions";
 
 type Account = { id: string; name: string; branch: string };
 
-export default function CombinedPaymentForm({ accounts, invoices, today }: { accounts: Account[]; invoices: OpenInvoice[]; today: string }) {
+export default function CombinedPaymentForm({ accounts, balances, today }: { accounts: Account[]; balances: OpenBalance[]; today: string }) {
   const [state, action, pending] = useActionState(addCombinedPayment, null);
-  const owed = (id: string) => invoices.filter((i) => i.accountId === id).reduce((n, i) => n + i.outstanding, 0);
+  const owed = (id: string) => Math.max(0, balances.find((b) => b.accountId === id)?.outstanding ?? 0);
   const [selected, setSelected] = useState<string[]>(() => { const owing = accounts.filter((a) => owed(a.id) > 0).map((a) => a.id); return owing.length ? owing : accounts.map((a) => a.id); });
   const [amount, setAmount] = useState(0);
-  const parts = useMemo(() => allocate(amount, invoices, selected), [amount, invoices, selected]);
+  const parts = useMemo(() => allocate(amount, balances, selected), [amount, balances, selected]);
   const totalOwed = selected.reduce((n, id) => n + owed(id), 0);
   const name = (id: string) => { const a = accounts.find((x) => x.id === id); return a ? `${a.name} · ${a.branch}` : ""; };
   const byAccount = selected.map((id) => ({ id, amount: parts.filter((p) => p.accountId === id).reduce((n, p) => n + p.amount, 0) })).filter((x) => x.amount > 0);
@@ -60,12 +60,6 @@ export default function CombinedPaymentForm({ accounts, invoices, today }: { acc
                 ))}
               </tbody>
             </table>
-            <details className="text-sm">
-              <summary className="cursor-pointer text-forest-700">Invoice by invoice</summary>
-              <ul className="mt-2 space-y-1 text-forest-900/70">
-                {parts.map((p, i) => <li key={i} className="flex justify-between"><span>{p.invoiceNumber ?? "On account"} · {name(p.accountId)}</span><span className="tabular-nums">{rs(p.amount)}</span></li>)}
-              </ul>
-            </details>
             {amount > totalOwed && selected.length > 0 && (
               <p className="rounded-md bg-cream-50 px-3 py-2 text-xs text-forest-900/65">{rs(amount - totalOwed)} more than what is owed. It will be kept as credit on {name(selected[0])}.</p>
             )}

@@ -44,11 +44,11 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ t
             <label htmlFor="occ" className="sr-only">Occasion</label>
             <form action="/shop" className="flex flex-1 flex-wrap items-center gap-3">
               {sp.type && <input type="hidden" name="type" value={sp.type} />}
-              <select id="occ" name="occasion" defaultValue={sp.occasion ?? ""} className="rounded-[3px] border border-forest-900/20 bg-white px-3 py-2">
+              <select id="occ" name="occasion" defaultValue={sp.occasion ?? ""} className="rounded-[3px] border border-forest-900/20 bg-white px-3 py-2 text-base sm:text-[13px]">
                 <option value="">Any occasion</option>
                 {occasions.map((o) => <option key={o.slug} value={o.slug}>{o.name}</option>)}
               </select>
-              <select name="sort" defaultValue={sp.sort ?? ""} className="rounded-[3px] border border-forest-900/20 bg-white px-3 py-2">
+              <select name="sort" defaultValue={sp.sort ?? ""} className="rounded-[3px] border border-forest-900/20 bg-white px-3 py-2 text-base sm:text-[13px]">
                 <option value="">Newest</option>
                 <option value="low">Price: low to high</option>
                 <option value="high">Price: high to low</option>

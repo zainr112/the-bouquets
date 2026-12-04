@@ -27,23 +27,24 @@ model Occasion {
 }
 
 model Product {
-  id           String          @id @default(cuid())
+  id           String        @id @default(cuid())
   name         String
-  slug         String          @unique
-  description  String          @default("")
-  type         String          @default("BOUQUET") // BOUQUET | CAKE | BASKET | BOX | FLOWERS | COMBO
+  slug         String        @unique
+  description  String        @default("")
+  type         String        @default("BOUQUET") // BOUQUET | CAKE | BASKET | BOX | FLOWERS | COMBO
   price        Int // PKR
   comparePrice Int?
   image        String?
-  trending     Boolean         @default(false)
-  active       Boolean         @default(true)
-  inStock      Boolean         @default(true)
+  trending     Boolean       @default(false)
+  active       Boolean       @default(true)
+  inStock      Boolean       @default(true)
   occasions    Occasion[]
   orderItems   OrderItem[]
   stockItems   InvoiceItem[]
   returnItems  StockReturn[]
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  saleItems    StockSale[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 }
 
 model Order {
@@ -94,22 +95,23 @@ model BakeryAccount {
   invoices     Invoice[]
   payments     Payment[]
   returns      StockReturn[]
+  sales        StockSale[]
   createdAt    DateTime      @default(now())
 }
 
 /// Every stock drop at a bakery creates one invoice.
 model Invoice {
-  id          String        @id @default(cuid())
-  number      String        @unique // INV-0001
-  account     BakeryAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  accountId   String
-  issueDate   DateTime      @default(now())
-  dueDate     DateTime
-  notes       String        @default("")
-  total       Int
-  items       InvoiceItem[]
-  payments    Payment[]
-  createdAt   DateTime      @default(now())
+  id        String        @id @default(cuid())
+  number    String        @unique // INV-0001
+  account   BakeryAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  accountId String
+  issueDate DateTime      @default(now())
+  dueDate   DateTime
+  notes     String        @default("")
+  total     Int
+  items     InvoiceItem[]
+  payments  Payment[]
+  createdAt DateTime      @default(now())
 }
 
 model InvoiceItem {
@@ -149,6 +151,20 @@ model PaymentBatch {
   date      DateTime  @default(now())
   payments  Payment[]
   createdAt DateTime  @default(now())
+}
+
+/// Units a bakery reports as sold. Bakeries pay for what they sell, so these make up what they owe.
+model StockSale {
+  id        String        @id @default(cuid())
+  account   BakeryAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  accountId String
+  product   Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productId String?
+  name      String
+  quantity  Int
+  unitPrice Int
+  date      DateTime      @default(now())
+  createdAt DateTime      @default(now())
 }
 
 /// Unsold / damaged stock taken back from a bakery — credited to the account.
