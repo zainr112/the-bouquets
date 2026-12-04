@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bloom } from "./Doodles";
 
 const PETALS = ["#eba7ab", "#d9767d", "#f1cd6b", "#f4c6c2", "#c4545b"];
 const CLICKABLE = "a, button, summary, select, label, [role=button]";
-const WELCOME_KEY = "tb-welcomed";
+/** Remembered for this visit only, so every visit (new tab or later day) starts with a welcome. */
+const WELCOME_KEY = "tb-welcomed-visit";
 
 function calm() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -45,9 +46,41 @@ export function petalBurst(x: number, y: number, count = 8) {
   ], 800);
 }
 
-/** Store-wide touches: petals on every click and a one-time welcome note. */
+/** A single stemmed flower, drawn like the rest of the site's doodles. */
+function GiftFlower() {
+  const petals = [0, 60, 120, 180, 240, 300];
+  return (
+    <svg viewBox="0 0 120 220" className="h-full w-full overflow-visible" aria-hidden>
+      {/* stem and leaves */}
+      <path d="M60 70 C58 110 64 150 58 214" fill="none" stroke="#4b7a5c" strokeWidth="3" strokeLinecap="round" />
+      <path className="tb-gift-leaf" d="M60 132 C40 120 26 126 20 140 C36 146 50 142 60 132 Z" fill="#7fa58a" stroke="#4b7a5c" strokeWidth="1.4" />
+      <path className="tb-gift-leaf tb-gift-leaf-r" d="M61 160 C80 146 96 150 102 164 C86 172 72 168 61 160 Z" fill="#7fa58a" stroke="#4b7a5c" strokeWidth="1.4" />
+      {/* ribbon */}
+      <g transform="translate(60 184)" fill="#c4545b" stroke="#8e2f36" strokeWidth="1">
+        <path d="M0 0 C-9 -8 -18 -3 -14 3 C-11 7 -4 4 0 0 Z" />
+        <path d="M0 0 C9 -8 18 -3 14 3 C11 7 4 4 0 0 Z" />
+        <path d="M-1 1 L-7 17 L-3 16 L0 2 M1 1 L7 17 L3 16 L0 2" />
+        <circle r="2.4" />
+      </g>
+      {/* bloom */}
+      <g className="tb-gift-bloom">
+        {petals.map((r) => (
+          <ellipse key={r} cx="60" cy="38" rx="15" ry="22" fill="#f4c6c2" stroke="#c98482" strokeWidth="1.6" transform={`rotate(${r} 60 60)`} />
+        ))}
+        {petals.map((r) => (
+          <ellipse key={`i${r}`} cx="60" cy="48" rx="8" ry="12" fill="#eba7ab" stroke="#c98482" strokeWidth="1.1" transform={`rotate(${r + 30} 60 60)`} />
+        ))}
+        <circle cx="60" cy="60" r="8" fill="#f1cd6b" stroke="#9c7a2e" strokeWidth="1.2" />
+        <circle cx="57" cy="57" r="1.4" fill="#9c7a2e" /><circle cx="63" cy="59" r="1.2" fill="#9c7a2e" /><circle cx="59" cy="63" r="1.2" fill="#9c7a2e" />
+      </g>
+    </svg>
+  );
+}
+
+/** Store-wide touches: petals on every click, and a flower handed to every visitor as they arrive. */
 export default function Delight() {
   const [welcome, setWelcome] = useState(false);
+  const flower = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -64,30 +97,32 @@ export default function Delight() {
 
   useEffect(() => {
     let seen = true;
-    try { seen = !!localStorage.getItem(WELCOME_KEY); } catch {}
-    if (seen) return;
-    const show = setTimeout(() => setWelcome(true), 900);
+    try { seen = !!sessionStorage.getItem(WELCOME_KEY); } catch {}
+    if (seen || calm()) return;
+    const show = setTimeout(() => {
+      try { sessionStorage.setItem(WELCOME_KEY, "1"); } catch {}
+      setWelcome(true);
+    }, 350);
     return () => clearTimeout(show);
   }, []);
 
   useEffect(() => {
     if (!welcome) return;
-    try { localStorage.setItem(WELCOME_KEY, "1"); } catch {}
-    const hide = setTimeout(() => setWelcome(false), 9000);
-    return () => clearTimeout(hide);
+    // Once the flower has been handed over, a few petals drift off it.
+    const burst = setTimeout(() => {
+      const r = flower.current?.getBoundingClientRect();
+      if (r) petalBurst(r.left + r.width / 2, r.top + r.height * 0.18, 12);
+    }, 1050);
+    const hide = setTimeout(() => setWelcome(false), 2600);
+    return () => { clearTimeout(burst); clearTimeout(hide); };
   }, [welcome]);
 
   if (!welcome) return null;
   return (
-    <div className="tb-rise fixed inset-x-4 bottom-4 z-40 sm:inset-x-auto sm:left-6 sm:bottom-6 sm:w-[340px]" role="status">
-      <div className="relative flex gap-4 border border-line bg-cream-50 p-5 pr-10 shadow-[0_10px_30px_-12px_rgba(27,42,34,0.25)]">
-        <Bloom className="tb-spin-in h-10 w-10 shrink-0" />
-        <div>
-          <p className="font-script text-[30px] leading-none text-rose-700">Welcome, lovely</p>
-          <p className="mt-2 text-[13px] leading-relaxed text-forest-900/70">Fresh flowers and little gifts, made with love in Lahore. Have a look around.</p>
-        </div>
-        <button onClick={() => setWelcome(false)} aria-label="Close welcome note" className="absolute right-2 top-2 grid h-8 w-8 place-items-center text-[20px] leading-none text-forest-900/40 hover:text-forest-900">&times;</button>
-      </div>
+    <div className="tb-gift fixed inset-0 z-[60] flex flex-col items-center justify-center" onClick={() => setWelcome(false)} role="presentation">
+      <div ref={flower} className="tb-gift-hand h-[38vh] max-h-[300px] min-h-[200px] aspect-[120/220]"><GiftFlower /></div>
+      <p className="tb-gift-words mt-3 font-script text-[44px] leading-none text-rose-700 md:text-[54px]">for you</p>
+      <span className="sr-only">Welcome to The Bouquets</span>
     </div>
   );
 }
