@@ -80,7 +80,7 @@ export default function Sidebar({ newOrders, user }: { newOrders: number; user: 
   );
   return (
     <>
-      <aside className="no-print fixed inset-y-0 left-0 hidden w-64 flex-col bg-forest-900 lg:flex">{brand}{nav}</aside>
+      <aside className="no-print fixed inset-y-0 left-0 hidden w-64 flex-col overflow-y-auto overscroll-contain bg-forest-900 [scrollbar-color:rgba(246,243,238,.2)_transparent] [scrollbar-width:thin] lg:flex">{brand}{nav}</aside>
       <div className="no-print sticky top-0 z-30 flex items-center justify-between bg-forest-900 px-5 py-3 lg:hidden">
         <span className="flex items-center gap-2"><Logo tone="light" className="h-10" /><span className="text-sm italic text-blush-300">studio</span></span>
         <button onClick={() => setOpen(true)} className="text-cream-100" aria-label="Menu"><Menu className="h-6 w-6" /></button>
