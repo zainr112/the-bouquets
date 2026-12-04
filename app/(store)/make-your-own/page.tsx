@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
-import { deliveryAreas, getSettings } from "@/lib/settings";
+import { getSettings } from "@/lib/settings";
+import { LAHORE_AREAS } from "@/lib/format";
 import PageIntro from "@/components/store/PageIntro";
 import CustomBuilder from "./CustomBuilder";
 
@@ -11,7 +12,7 @@ export default async function MakeYourOwn() {
     <>
       <PageIntro eyebrow="Custom orders" title="Tell us what you have in mind"
         text="Fill in what you can. Your brief opens in WhatsApp, where we will confirm the details and send a quote." />
-      <CustomBuilder occasions={occasions.map((o) => o.name)} whatsapp={s.whatsapp} areas={deliveryAreas(s).map((a) => a.name)} />
+      <CustomBuilder occasions={occasions.map((o) => o.name)} whatsapp={s.whatsapp} areas={LAHORE_AREAS} />
     </>
   );
 }

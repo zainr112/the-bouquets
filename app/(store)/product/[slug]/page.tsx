@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { getSettings } from "@/lib/settings";
+import { deliveryFee, getSettings } from "@/lib/settings";
 import { cardSelect } from "@/lib/queries";
 import { rs, PRODUCT_TYPES, waLink } from "@/lib/format";
 import ProductImage from "@/components/store/ProductImage";
@@ -25,6 +25,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     getSettings(),
   ]);
   const onSale = p.comparePrice && p.comparePrice > p.price;
+  const fee = deliveryFee(s);
 
   return (
     <>
@@ -60,7 +61,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </div>
           <div className="mt-10 border-t border-line">
             {[
-              ["Delivery", "Delivered within Lahore. The charge depends on your area and is shown at checkout. We confirm the delivery time with you on WhatsApp."],
+              ["Delivery", `Delivered anywhere in Lahore for ${rs(fee)}, held upright and handled like glass so it arrives just as we wrapped it. We confirm the delivery time with you on WhatsApp.`],
               ["Payment", "Bank transfer. Account details are shown once you place your order."],
               ["Freshness", "Made to order. Flowers may vary slightly by season while keeping the same style and value."],
             ].map(([t, d], i) => (

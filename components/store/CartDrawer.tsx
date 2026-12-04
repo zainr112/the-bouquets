@@ -7,7 +7,7 @@ import { rs } from "@/lib/format";
 import ProductImage from "./ProductImage";
 import { BouquetMark } from "./BouquetLoader";
 
-export default function CartDrawer() {
+export default function CartDrawer({ fee }: { fee: number }) {
   const { items, open, setOpen, setQty, remove, subtotal } = useCart();
   useEffect(() => {
     if (!open) return;
@@ -65,7 +65,7 @@ export default function CartDrawer() {
             </ul>
             <div className="border-t border-line px-6 py-6">
               <div className="flex justify-between text-[15px]"><span>Subtotal</span><span>{rs(subtotal)}</span></div>
-              <p className="mt-1 mb-5 text-[13px] text-stone-500">Delivery charge depends on your area and is added at checkout.</p>
+              <p className="mt-1 mb-5 text-[13px] text-stone-500">Delivery is {rs(fee)} anywhere in Lahore, carried with extreme care. Added at checkout.</p>
               <Link href="/checkout" onClick={() => setOpen(false)} className="btn-primary w-full py-4">Checkout</Link>
             </div>
           </>

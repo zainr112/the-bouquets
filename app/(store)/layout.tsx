@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getSettings } from "@/lib/settings";
+import { deliveryFee, getSettings } from "@/lib/settings";
 import { CartProvider } from "@/lib/cart";
 import Header from "@/components/store/Header";
 import Footer from "@/components/store/Footer";
@@ -19,7 +19,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <Header occasions={occasions} announcement={s.announcement} whatsapp={s.whatsapp} />
         <main className="flex-1">{children}</main>
         <Footer occasions={occasions} whatsapp={s.whatsapp} instagram={s.instagram} />
-        <CartDrawer />
+        <CartDrawer fee={deliveryFee(s)} />
         <Delight />
       </div>
     </CartProvider>

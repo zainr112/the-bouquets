@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/admin/ui";
 import { db } from "@/lib/db";
-import { deliveryAreas, getSettings } from "@/lib/settings";
+import { deliveryFee, getSettings } from "@/lib/settings";
 import OrderForm from "../../new/OrderForm";
 
 export default async function EditOrder({ params }: { params: Promise<{ id: string }> }) {
@@ -19,7 +19,7 @@ export default async function EditOrder({ params }: { params: Promise<{ id: stri
       <PageHead title={`Edit order ${o.code}`} sub="Change items, prices, delivery or customer details. The invoice updates with it." />
       <OrderForm
         products={products}
-        areas={deliveryAreas(s)}
+        defaultFee={deliveryFee(s)}
         initial={{
           id: o.id, customerName: o.customerName, phone: o.phone, address: o.address, area: o.area ?? "", deliveryDate: o.deliveryDate ?? "",
           cardMessage: o.cardMessage ?? "", notes: o.notes ?? "", deliveryFee: o.deliveryFee, paid: o.paymentStatus === "PAID",

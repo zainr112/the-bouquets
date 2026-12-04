@@ -1,8 +1,7 @@
 "use client";
 import { useState } from "react";
 import { PenLine, Plus, Search, Trash2 } from "lucide-react";
-import { rs, PRODUCT_TYPES } from "@/lib/format";
-import type { DeliveryArea } from "@/lib/settings";
+import { rs, PRODUCT_TYPES, LAHORE_AREAS } from "@/lib/format";
 import { createManualOrder, editOrder } from "@/app/admin/actions";
 
 type Product = { id: string; name: string; price: number; type: string };
@@ -17,9 +16,9 @@ export type OrderInitial = {
 };
 
 /** Logs a new order, or edits an existing one when `initial` is given. */
-export default function OrderForm({ products, areas, initial }: { products: Product[]; areas: DeliveryArea[]; initial?: OrderInitial }) {
+export default function OrderForm({ products, defaultFee, initial }: { products: Product[]; defaultFee: number; initial?: OrderInitial }) {
   const [lines, setLines] = useState<Line[]>(() => (initial?.items ?? []).map((i) => ({ key: nextKey++, productId: i.productId ?? "", name: i.name, quantity: i.quantity, price: i.price })));
-  const [fee, setFee] = useState(initial?.deliveryFee ?? 0);
+  const [fee, setFee] = useState(initial?.deliveryFee ?? defaultFee);
   const [area, setArea] = useState(initial?.area ?? "");
   const [q, setQ] = useState("");
 
@@ -119,11 +118,10 @@ export default function OrderForm({ products, areas, initial }: { products: Prod
           <div className="sm:col-span-2"><label className="label">Address</label><textarea name="address" defaultValue={initial?.address} className="field" rows={2} /></div>
           <div>
             <label className="label">Area</label>
-            <select name="area" className="field" value={area} onChange={(e) => { setArea(e.target.value); const a = areas.find((x) => x.name === e.target.value); if (a) setFee(a.fee); }}>
+            <select name="area" className="field" value={area} onChange={(e) => setArea(e.target.value)}>
               <option value="">Not set</option>
-              {areas.map((a) => <option key={a.name} value={a.name}>{a.name} ({rs(a.fee)})</option>)}
-              {area && area !== "Other" && !areas.some((a) => a.name === area) && <option value={area}>{area}</option>}
-              <option value="Other">Other</option>
+              {LAHORE_AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
+              {area && !LAHORE_AREAS.includes(area) && <option value={area}>{area}</option>}
             </select>
           </div>
           <div><label className="label">Delivery date</label><input type="date" name="deliveryDate" defaultValue={initial?.deliveryDate} className="field" /></div>

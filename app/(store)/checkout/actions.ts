@@ -1,6 +1,6 @@
 "use server";
 import { db } from "@/lib/db";
-import { getSettings, feeFor } from "@/lib/settings";
+import { getSettings, deliveryFee as feeOf } from "@/lib/settings";
 
 type Input = {
   items: { id: string; qty: number }[];
@@ -15,8 +15,7 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
   if (!input.items?.length) return { ok: false, error: "Your bag is empty." };
 
   const s = await getSettings();
-  const deliveryFee = feeFor(s, input.area ?? "");
-  if (deliveryFee === null) return { ok: false, error: "Please choose your delivery area." };
+  const deliveryFee = feeOf(s);
 
   const products = await db.product.findMany({ where: { id: { in: input.items.map((i) => i.id) }, active: true, inStock: true } });
   const lines = input.items

@@ -4,23 +4,21 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { useCart } from "@/lib/cart";
-import { rs, todayISO, waLink } from "@/lib/format";
-import type { DeliveryArea } from "@/lib/settings";
+import { rs, todayISO, LAHORE_AREAS } from "@/lib/format";
+import { Bloom } from "@/components/store/Doodles";
 import ProductImage from "@/components/store/ProductImage";
 import { placeOrder } from "./actions";
 
-export default function Checkout({ areas, whatsapp }: { areas: DeliveryArea[]; whatsapp: string }) {
+export default function Checkout({ fee, note }: { fee: number; note: string }) {
   const { items, subtotal, clear } = useCart();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [area, setArea] = useState("");
-  const fee = areas.find((a) => a.name === area)?.fee;
   const today = todayISO();
 
   function submit(fd: FormData) {
     setError("");
-    if (fee == null) return setError("Please choose your delivery area.");
     start(async () => {
       const res = await placeOrder({
         items: items.map((i) => ({ id: i.id, qty: i.qty })),
@@ -62,9 +60,9 @@ export default function Checkout({ areas, whatsapp }: { areas: DeliveryArea[]; w
                 <label className="label" htmlFor="area">Area</label>
                 <select id="area" name="area" className="field" value={area} onChange={(e) => setArea(e.target.value)} required>
                   <option value="">Select your area</option>
-                  {areas.map((a) => <option key={a.name} value={a.name}>{a.name}, {a.fee ? rs(a.fee) : "Free delivery"}</option>)}
+                  {LAHORE_AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
                 </select>
-                <p className="mt-1.5 text-[12px] text-stone-500">Area not listed? <a href={waLink(whatsapp, "Hi! Do you deliver to ")} target="_blank" rel="noreferrer" className="underline">Message us on WhatsApp</a>.</p>
+                <p className="mt-1.5 text-[12px] text-stone-500">Delivery is {rs(fee)} anywhere in Lahore.</p>
               </div>
               <div className="sm:col-span-2"><label className="label" htmlFor="address">Delivery address</label><textarea id="address" name="address" required className="field min-h-20" placeholder="House, street, block and landmark. Add the recipient's name and phone if different." /></div>
               <div><label className="label" htmlFor="date">Preferred date (optional)</label><input id="date" type="date" name="date" min={today} className="field" /></div>
@@ -101,9 +99,13 @@ export default function Checkout({ areas, whatsapp }: { areas: DeliveryArea[]; w
             </ul>
             <dl className="mt-3 space-y-2 border-t border-line pt-4 text-[14px]">
               <div className="flex justify-between"><dt>Subtotal</dt><dd className="tabular-nums">{rs(subtotal)}</dd></div>
-              <div className="flex justify-between"><dt>Delivery{area ? ` · ${area}` : ""}</dt><dd className="tabular-nums">{fee == null ? <span className="text-stone-500">Select area</span> : fee ? rs(fee) : "Free"}</dd></div>
-              <div className="flex justify-between border-t border-line pt-3 text-[17px] font-medium"><dt>Total</dt><dd className="tabular-nums">{rs(subtotal + (fee ?? 0))}</dd></div>
+              <div className="flex justify-between"><dt>Delivery, handled with care</dt><dd className="tabular-nums">{fee ? rs(fee) : "Free"}</dd></div>
+              <div className="flex justify-between border-t border-line pt-3 text-[17px] font-medium"><dt>Total</dt><dd className="tabular-nums">{rs(subtotal + fee)}</dd></div>
             </dl>
+            <p className="mt-4 flex gap-2.5 bg-blush-100 px-4 py-3 text-[13px] leading-relaxed text-forest-900/75">
+              <Bloom className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{note}</span>
+            </p>
             {error && <p className="mt-4 border border-red-200 bg-red-50 px-4 py-3 text-[14px] text-red-800" role="alert">{error}</p>}
             <button disabled={pending} className="btn-primary mt-6 w-full py-4">
               {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Place order"}
