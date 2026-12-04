@@ -10,7 +10,6 @@ import Logo from "@/components/Logo";
 type Occ = { name: string; slug: string; tagline: string };
 
 const LINKS = [
-  { href: "/trending", label: "Trending" },
   { href: "/shop", label: "Shop all" },
   { href: "/make-your-own", label: "Custom orders" },
 ];
@@ -68,7 +67,6 @@ export default function Header({ occasions, announcement, whatsapp }: { occasion
               <Menu className="h-[22px] w-[22px]" strokeWidth={1.4} />
             </button>
             <nav className="hidden items-center gap-7 text-[13px] uppercase tracking-[0.12em] lg:flex">
-              <Link href="/trending" className="hover:text-forest-600">Trending</Link>
               <Drop label="Categories" open={catOpen} set={setCatOpen}>
                 {CATEGORIES.map((c) => <Link key={c.type} href={`/shop?type=${c.type}`} className={dropItem}>{c.label}</Link>)}
                 <Link href="/shop" className={`${dropItem} mt-1 border-t border-line pt-3`}>Shop everything</Link>
