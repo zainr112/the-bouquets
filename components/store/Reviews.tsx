@@ -30,7 +30,7 @@ function ReviewCard({ r }: { r: Review }) {
 }
 
 export default function Reviews({ reviews, url, rating, count }: { reviews: Review[]; url: string; rating: string; count: string }) {
-  const [shown, setShown] = useState(6);
+  const [shown, setShown] = useState(2);
   const avg = rating && !isNaN(Number(rating))
     ? Number(rating).toFixed(1)
     : reviews.length ? (reviews.reduce((n, r) => n + r.rating, 0) / reviews.length).toFixed(1) : "";
@@ -50,11 +50,11 @@ export default function Reviews({ reviews, url, rating, count }: { reviews: Revi
       </div>
       {reviews.length > 0 && (
         <>
-          <div className="grid gap-x-10 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mx-auto grid max-w-4xl gap-x-10 gap-y-12 md:grid-cols-2">
             {reviews.slice(0, shown).map((r) => <ReviewCard key={r.id} r={r} />)}
           </div>
           {reviews.length > shown && (
-            <div className="mt-12 text-center"><button onClick={() => setShown((n) => n + 6)} className="btn-ghost">More reviews</button></div>
+            <div className="mt-12 text-center"><button onClick={() => setShown((n) => n + 4)} className="btn-ghost">More reviews</button></div>
           )}
         </>
       )}
