@@ -438,6 +438,7 @@ export async function saveStall(fd: FormData) {
   const shelf = (JSON.parse(str(fd, "shelf") || "[]") as string[]).filter(Boolean).slice(0, 4);
   const config = {
     show: fd.get("show") === "on",
+    title: text("title"),
     sign: text("sign") || DEFAULT_STALL.sign,
     tagline: text("tagline"),
     headline: text("headline"),
@@ -445,9 +446,7 @@ export async function saveStall(fd: FormData) {
     specialsTitle: text("specialsTitle") || DEFAULT_STALL.specialsTitle,
     specials,
     shelf,
-    bellText: text("bellText") || DEFAULT_STALL.bellText,
-    bellMessage: text("bellMessage", 300),
-    linkText: text("linkText"),
+    bellText: text("bellText", 30) || DEFAULT_STALL.bellText,
   };
   const value = JSON.stringify(config);
   await db.setting.upsert({ where: { key: "stall" }, update: { value }, create: { key: "stall", value } });

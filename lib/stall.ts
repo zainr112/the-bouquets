@@ -3,6 +3,7 @@ import { db } from "./db";
 export type Special = { name: string; price: number };
 export type StallConfig = {
   show: boolean;
+  title: string;
   sign: string;
   tagline: string;
   headline: string;
@@ -10,23 +11,20 @@ export type StallConfig = {
   specialsTitle: string;
   specials: Special[]; // empty = use the shelf products
   shelf: string[]; // product ids in order; empty = latest trending products
-  bellText: string;
-  bellMessage: string;
-  linkText: string;
+  bellText: string; // the button on each flower
 };
 
 export const DEFAULT_STALL: StallConfig = {
   show: true,
-  sign: "The Bouquets",
-  tagline: "Fresh flowers · Lahore",
-  headline: "On the cart",
-  headlineAccent: "this week",
-  specialsTitle: "Today’s picks",
+  title: "پھول والی ریڑھی سے",
+  sign: "پھولوں کی ریڑھی",
+  tagline: "The Bouquets · لاہور",
+  headline: "لے جائیں گے، لے جائیں گے",
+  headlineAccent: "دل والے ہمارا بُوکے لے جائیں گے",
+  specialsTitle: "آج کے پھول",
   specials: [],
   shelf: [],
-  bellText: "Order on WhatsApp",
-  bellMessage: "Hi! I'd like to order from your flower cart: ",
-  linkText: "See all bestsellers",
+  bellText: "خریدیں گے؟",
 };
 
 export async function getStall(): Promise<StallConfig> {

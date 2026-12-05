@@ -105,15 +105,13 @@ export default function StallForm({ config, products, autoShelf }: { config: Sta
       {/* Words */}
       <div className="card space-y-4 p-6">
         <h2 className="font-display text-2xl">Sign &amp; words</h2>
-        <Field label="Hanging sign" name="sign" value={config.sign} />
-        <Field label="Small line above headline" name="tagline" value={config.tagline} />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Headline" name="headline" value={config.headline} />
-          <Field label="Headline (second part)" name="headlineAccent" value={config.headlineAccent} />
-        </div>
-        <Field label="WhatsApp button" name="bellText" value={config.bellText} />
-        <Field label="WhatsApp message" name="bellMessage" value={config.bellMessage} hint="The message that opens in WhatsApp when someone taps the button." />
-        <Field label="Link under the button" name="linkText" value={config.linkText} hint="Goes to the Trending page. Leave empty to hide it." />
+        <p className="text-sm text-forest-900/55">Urdu or English both work. The word ریڑھی in the heading turns green.</p>
+        <Field label="Heading above the cart" name="title" value={config.title} hint="Leave empty to hide it." />
+        <Field label="Sign board" name="sign" value={config.sign} />
+        <Field label="Small line on the sign" name="tagline" value={config.tagline} />
+        <Field label="Big line on the cart" name="headline" value={config.headline} />
+        <Field label="Second line on the cart" name="headlineAccent" value={config.headlineAccent} />
+        <Field label="Button on each flower" name="bellText" value={config.bellText} hint="Adds that flower to the bag." />
       </div>
 
       <div className="flex items-center gap-3 lg:col-span-2">

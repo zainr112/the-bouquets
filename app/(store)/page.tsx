@@ -100,8 +100,7 @@ export default async function Home() {
       {stall.show && trending.length > 0 && (
         <section id="stall" className="scroll-mt-24 bg-cream-50 pt-20 pb-24 md:pt-24 md:pb-28">
           <div className="container-x">
-            <Heading eyebrow="Hand-picked" title="From the" italic="flower cart" />
-            <FlowerCart products={trending} whatsapp={s.whatsapp} config={stall} />
+            <FlowerCart products={trending} config={stall} />
           </div>
         </section>
       )}

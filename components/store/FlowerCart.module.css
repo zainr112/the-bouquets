@@ -1,0 +1,160 @@
+/* A Lahori phoolon wali rehri: truck-art colours, Urdu lettering, flowers standing on the cart. */
+.wrap {
+  --body: #0b7c86;
+  --panel: #4b1f7a;
+  --mari: #ffb000;
+  --pink: #ff3d8b;
+  --green: #0b6b3a;
+  --teal: #00a6a6;
+  --cream: #fff8e7;
+  --dark: #1b2a22;
+  color: var(--dark);
+}
+
+.ur { font-family: var(--font-urdu), serif; direction: rtl; font-weight: 400; }
+.paint { font-family: var(--font-paint), serif; font-weight: 700; direction: rtl; }
+
+.head { text-align: center; margin-bottom: 16px; font-size: clamp(38px, 9vw, 58px); line-height: 1.35; color: #8a2338; }
+.head span { color: var(--green); }
+
+.cart { max-width: 1000px; margin: 0 auto; position: relative; }
+
+/* sign board */
+.sign {
+  position: relative; z-index: 6; margin: 0 auto -8px; width: max-content; max-width: 94%;
+  background: var(--panel); border: 5px solid var(--mari); border-radius: 16px; padding: 2px 34px 8px; text-align: center;
+  box-shadow: 0 0 0 4px var(--pink), 0 0 0 7px var(--teal), 0 8px 16px -8px rgba(0, 0, 0, 0.5);
+}
+.signText { font-size: clamp(30px, 7vw, 42px); line-height: 1.5; color: var(--mari); text-shadow: 2px 2px 0 var(--pink); }
+.signSub { font-family: var(--font-hand), cursive; font-weight: 700; color: #fff; font-size: clamp(20px, 4.6vw, 26px); margin-top: -6px; }
+.signSub .ur { font-family: var(--font-paint), serif; font-weight: 600; }
+.star { position: absolute; top: 50%; transform: translateY(-50%); font-size: 22px; color: var(--pink); }
+.star.l { left: 8px; }
+.star.r { right: 8px; }
+
+/* canopy */
+.top { position: relative; }
+.canopy {
+  height: clamp(40px, 8vw, 64px); border-radius: 12px 12px 0 0;
+  background: repeating-linear-gradient(90deg, var(--body) 0 30px, var(--mari) 30px 60px, var(--green) 60px 90px, var(--pink) 90px 120px, var(--panel) 120px 150px);
+}
+.jhalar {
+  height: 30px; position: relative; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.18));
+  background:
+    radial-gradient(circle at 10px 23px, #fff 2.4px, #c9d3da 3px, #7f8b93 3.6px, transparent 4.2px) 0 0 / 20px 30px repeat-x,
+    linear-gradient(135deg, transparent 50%, var(--mari) 50%) 0 0 / 20px 14px repeat-x,
+    linear-gradient(225deg, transparent 50%, var(--pink) 50%) 10px 0 / 20px 14px repeat-x;
+}
+.garland { position: absolute; left: 3%; width: 94%; top: calc(100% - 6px); height: 40px; z-index: 5; pointer-events: none; }
+
+/* shelf with the flowers */
+.shelf { position: relative; background: linear-gradient(#fffaf0, #ffeccc); padding: 44px 18px 0; }
+.pole {
+  position: absolute; top: 0; bottom: 0; width: 10px; border-radius: 3px; z-index: 2;
+  background: repeating-linear-gradient(-45deg, var(--body) 0 8px, var(--mari) 8px 16px, var(--green) 16px 24px);
+}
+.pole.l { left: 4px; }
+.pole.r { right: 4px; }
+.row {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; padding: 0 12px;
+  align-items: end; perspective: 900px; margin-bottom: -30px;
+}
+.item { text-align: center; min-width: 0; }
+.stand { position: relative; display: block; transform-origin: 50% 100%; transform: rotateX(6deg) rotate(-2deg); }
+.item:nth-child(2) .stand { transform: rotateX(6deg) rotate(1.5deg); }
+.item:nth-child(3) .stand { transform: rotateX(6deg) rotate(-1deg); }
+.item:nth-child(4) .stand { transform: rotateX(6deg) rotate(2.5deg); }
+.stand::after {
+  content: ""; position: absolute; left: 8%; right: 8%; bottom: -7px; height: 12px; border-radius: 50%;
+  background: rgba(40, 20, 0, 0.45); filter: blur(5px); z-index: -1;
+}
+.ph {
+  position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 4px 4px 2px 2px; overflow: hidden; background: #f3e6cf;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 14px 14px -10px rgba(60, 30, 0, 0.55), 0 2px 4px rgba(0, 0, 0, 0.25);
+}
+.ph img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; }
+.stand:hover .ph img { transform: scale(1.03); }
+.ph::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255, 255, 255, 0.18), transparent 40%); pointer-events: none; }
+.tag {
+  position: absolute; right: -6px; top: -12px; transform: rotate(6deg); z-index: 2; white-space: nowrap;
+  font-size: 17px; line-height: 1.7; background: #fff6dc; color: #7a1020; border: 2px solid var(--body); border-radius: 6px; padding: 0 10px;
+  box-shadow: 0 3px 4px rgba(0, 0, 0, 0.25);
+}
+.tag::before { content: ""; position: absolute; left: 50%; top: -14px; width: 1px; height: 14px; background: #5a3a1a; }
+.tag b { font-family: var(--font-hand), cursive; font-size: 22px; font-weight: 700; direction: ltr; display: inline-block; }
+.add {
+  display: inline-block; position: relative; z-index: 3; cursor: pointer; border: 0;
+  font-size: 19px; line-height: 1.8; background: var(--green); color: #fff; padding: 0 14px 2px; border-radius: 999px;
+  box-shadow: 0 3px 0 #05592f; transform: translateY(-34px) rotate(-2deg); transition: filter 0.2s;
+}
+.add:hover { filter: brightness(1.12); }
+.item:nth-child(even) .add { transform: translateY(-34px) rotate(2deg); }
+.add.out { background: #8a8f8c; box-shadow: 0 3px 0 #5d625f; cursor: default; }
+.ledge {
+  position: relative; z-index: 2; height: 22px; margin: 0 -10px; border-radius: 2px;
+  background: linear-gradient(#a66a33, #7c4a1f); border-top: 3px solid #c98b4b; box-shadow: 0 6px 8px -4px rgba(0, 0, 0, 0.4);
+}
+
+/* counter and body */
+.counter { position: relative; z-index: 3; height: 14px; margin: 0 -6px; background: var(--mari); border-radius: 3px; box-shadow: inset 0 -4px 0 #c47f00; }
+.body {
+  position: relative; margin: 0 6px; padding: 12px 12px 64px; background-color: var(--body);
+  background-image: radial-gradient(circle, #ffd34d 2.5px, transparent 3px); background-size: 22px 22px; background-position: 11px 100%;
+}
+.chev {
+  height: 14px; margin: -12px -12px 12px;
+  background:
+    linear-gradient(135deg, var(--mari) 25%, transparent 25%) -7px 0 / 14px 14px,
+    linear-gradient(225deg, var(--mari) 25%, transparent 25%) -7px 0 / 14px 14px,
+    linear-gradient(315deg, var(--teal) 25%, transparent 25%) 0 0 / 14px 14px,
+    linear-gradient(45deg, var(--teal) 25%, var(--panel) 25%) 0 0 / 14px 14px;
+}
+.panel { position: relative; overflow: hidden; background: var(--panel); border-radius: 12px; border: 4px solid var(--mari); box-shadow: 0 0 0 3px #fff; padding: 12px 20px 18px; color: #fff; }
+.inner { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: center; text-align: center; }
+.words { order: 1; min-width: 0; }
+.bunch { position: absolute; bottom: -6px; font-size: 40px; opacity: 0.95; }
+.bunch.l { left: 4px; }
+.bunch.r { right: 4px; transform: scaleX(-1); }
+.flw { font-size: 18px; letter-spacing: 5px; }
+.flw b { color: var(--pink); font-weight: 400; }
+.flw u { color: var(--mari); text-decoration: none; }
+.tl { font-size: clamp(32px, 4vw, 44px); line-height: 1.5; color: var(--mari); text-shadow: 2px 2px 0 var(--pink); white-space: nowrap; }
+.tl2 { font-size: clamp(22px, 2.6vw, 30px); line-height: 1.5; color: #fff; text-shadow: 2px 2px 0 var(--pink); white-space: nowrap; margin-bottom: 6px; }
+.board {
+  order: 2; justify-self: center; width: 100%; max-width: 400px; min-width: 0; background: var(--cream); color: var(--dark);
+  border-radius: 10px; padding: 4px 14px 10px; box-shadow: 0 0 0 3px var(--green), 0 0 0 6px var(--mari); direction: rtl; text-align: right;
+}
+.board h4 { font-size: 28px; line-height: 1.5; color: var(--body); }
+.board ul { margin: 0; padding: 0; }
+.board li { list-style: none; display: flex; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 2.1; border-bottom: 1px dashed #e7c98a; }
+.board li span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board li span:last-child { white-space: nowrap; color: var(--green); font-weight: 600; }
+.ghungroo {
+  position: absolute; left: 6%; right: 6%; bottom: 44px; height: 22px;
+  background: radial-gradient(circle at 9px 15px, #ffd34d 4px, #b37b00 5px, transparent 5.5px) 0 0 / 18px 22px repeat-x, linear-gradient(#b37b00, #b37b00) 0 3px / 100% 2px no-repeat;
+}
+.handle { position: absolute; right: -50px; top: 30px; width: 60px; height: 10px; background: #7a4b1f; border-radius: 6px; }
+.handle::after { content: ""; position: absolute; right: -4px; top: -6px; width: 14px; height: 22px; border-radius: 6px; background: var(--pink); }
+.wheels { position: relative; display: flex; justify-content: space-between; padding: 0 clamp(16px, 6vw, 70px); margin-top: -54px; }
+.wheels svg { width: clamp(80px, 18vw, 130px); height: auto; }
+.shadow { margin: -6px auto 0; width: 84%; height: 12px; border-radius: 50%; background: rgba(0, 0, 0, 0.12); filter: blur(3px); }
+
+/* phone: keep the rehri wide and short, flowers slide sideways inside it */
+@media (max-width: 767px) {
+  .shelf { padding: 40px 10px 0; }
+  .row { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px 16px 0; scrollbar-width: none; }
+  .row::-webkit-scrollbar { display: none; }
+  .item { flex: 0 0 44%; scroll-snap-align: start; }
+  .add { font-size: 17px; }
+  .tag { font-size: 15px; }
+  .tag b { font-size: 19px; }
+  .inner { grid-template-columns: 1fr; gap: 6px; }
+  .board { display: none; }
+  .panel { padding: 6px 14px 14px; }
+  .bunch { font-size: 30px; }
+  .tl { font-size: clamp(24px, 7.2vw, 34px); }
+  .tl2 { font-size: clamp(17px, 5vw, 24px); margin-bottom: 26px; }
+  .handle { display: none; }
+  .body { padding-bottom: 58px; }
+  .wheels { margin-top: -46px; }
+}
