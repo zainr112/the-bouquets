@@ -4,10 +4,15 @@ import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { PageHead, Empty } from "@/components/admin/ui";
 import ConfirmButton from "@/components/admin/ConfirmButton";
-import { saveReview, toggleReview, deleteReview } from "../../actions";
+import { saveReview, toggleReview, deleteReview, addCustomerPhotos, toggleCustomerPhoto, deleteCustomerPhoto } from "../../actions";
+import PhotoUpload from "@/components/admin/PhotoUpload";
 
 export default async function Reviews() {
-  const [reviews, s] = await Promise.all([db.review.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] }), getSettings()]);
+  const [reviews, s, photos] = await Promise.all([
+    db.review.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] }),
+    getSettings(),
+    db.customerPhoto.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] }),
+  ]);
   return (
     <>
       <PageHead title="Reviews" sub="Copy your favourite Google Maps reviews here. Visible ones show on the home page.">
@@ -43,6 +48,26 @@ export default async function Reviews() {
             </div>
           </div>
         ))}
+      </div>
+      <div className="card mt-8 p-5">
+        <h2 className="font-display text-2xl">Happy customers wall</h2>
+        <p className="mt-1 mb-4 text-sm text-forest-900/55">Photos of deliveries and happy faces. They show as little polaroids with the reviews. Photos are shrunk before upload to save space. Only add photos the customer is happy to share.</p>
+        <PhotoUpload action={addCustomerPhotos} />
+        {photos.length > 0 && (
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+            {photos.map((p) => (
+              <div key={p.id} className={`rounded-xl border border-forest-900/10 bg-cream-50 p-2 ${p.visible ? "" : "opacity-50"}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.image} alt={p.caption || "Customer photo"} className="aspect-square w-full rounded-lg object-cover" />
+                {p.caption && <div className="mt-1.5 truncate text-xs">{p.caption}</div>}
+                <div className="mt-2 flex gap-1">
+                  <form action={toggleCustomerPhoto.bind(null, p.id)}><button className="btn-ghost px-2 py-1 text-xs">{p.visible ? "Hide" : "Show"}</button></form>
+                  <form action={deleteCustomerPhoto.bind(null, p.id)}><ConfirmButton message="Delete this photo?" className="btn px-2 py-1 text-xs text-rose-700 hover:bg-blush-200">Delete</ConfirmButton></form>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </>
   );

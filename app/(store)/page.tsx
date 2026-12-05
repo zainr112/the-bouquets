@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { getSettings } from "@/lib/settings";
+import { getSettings, rewards } from "@/lib/settings";
 import { getStall } from "@/lib/stall";
 import { cardSelect } from "@/lib/queries";
 import { rs, waLink } from "@/lib/format";
 import FlowerCart from "@/components/store/FlowerCart";
+import ShopStock from "@/components/store/ShopStock";
+import { shopShelves } from "@/lib/finance";
+import { resolveSeason } from "@/lib/seasons";
 import Reviews from "@/components/store/Reviews";
 import { Bloom, Sprig } from "@/components/store/Doodles";
 import { ProductGrid } from "@/components/store/ProductCard";
@@ -22,7 +25,7 @@ function Heading({ eyebrow, title, italic, link }: { eyebrow: string; title: str
 
 export default async function Home() {
   const stall = await getStall();
-  const [trending, s, reviews, byType, hot] = await Promise.all([
+  const [trending, s, reviews, byType, hot, photos, shops] = await Promise.all([
     stall.shelf.length
       ? db.product.findMany({ where: { active: true, id: { in: stall.shelf } }, select: cardSelect }).then((ps) => stall.shelf.map((id) => ps.find((p) => p.id === id)).filter((p) => !!p))
       : db.product.findMany({ where: { active: true, trending: true }, select: cardSelect, take: 4, orderBy: { updatedAt: "desc" } }),
@@ -30,8 +33,12 @@ export default async function Home() {
     db.review.findMany({ where: { visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true, name: true, rating: true, text: true, when: true } }),
     db.product.groupBy({ by: ["type"], where: { active: true }, _min: { price: true }, _count: true }),
     db.product.findMany({ where: { active: true, trending: true }, select: cardSelect, take: 8, orderBy: { updatedAt: "desc" } }),
+    db.customerPhoto.findMany({ where: { visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 16, select: { id: true, image: true, caption: true } }),
+    shopShelves(),
   ]);
-  const showReviews = reviews.length > 0 || !!s.googleReviewsUrl;
+  const shopsWithStock = shops.filter((x) => x.items.length);
+  const showReviews = reviews.length > 0 || photos.length > 0 || !!s.googleReviewsUrl;
+  const perks = rewards(s);
 
   const categories = [
     { types: ["BOUQUET", "FLOWERS"], href: "/shop?type=BOUQUET", label: "Bouquets", bg: "bg-blush-200", petal: "#e3aaa8", edge: "#9b4a4f", center: "#f1cd6b" },
@@ -100,7 +107,21 @@ export default async function Home() {
       {stall.show && trending.length > 0 && (
         <section id="stall" className="scroll-mt-24 bg-cream-50 pt-20 pb-24 md:pt-24 md:pb-28">
           <div className="container-x">
-            <FlowerCart products={trending} config={stall} />
+            <FlowerCart products={trending} config={stall} season={resolveSeason(stall.theme)} />
+          </div>
+        </section>
+      )}
+
+      {/* Ready-made at the bakeries */}
+      {shopsWithStock.length > 0 && (
+        <section id="in-store" className="scroll-mt-24 border-t border-line bg-cream-50">
+          <div className="container-x py-14 md:py-16">
+            <div className="mb-7 flex flex-col items-center text-center">
+              <div className="eyebrow mb-2 text-stone-500">Buy in person</div>
+              <h2 className="text-[30px] md:text-[38px]">Ready-made at <em className="font-normal text-wine-700">{[...new Set(shopsWithStock.map((x) => x.name))].join(" & ")}</em></h2>
+              <p className="mt-2 max-w-md text-[14px] text-forest-900/60">Walk in and pick one up today. What&rsquo;s on the shelf right now:</p>
+            </div>
+            <ShopStock shops={shopsWithStock} compact />
           </div>
         </section>
       )}
@@ -126,7 +147,8 @@ export default async function Home() {
       {showReviews && (
         <section id="reviews" className="scroll-mt-24 container-x section-y">
           <Heading eyebrow="Reviews" title="Kind" italic="words" />
-          <Reviews reviews={reviews} url={s.googleReviewsUrl} rating={s.googleRating} count={s.googleReviewCount} />
+          <Reviews reviews={reviews} url={s.googleReviewsUrl} rating={s.googleRating} count={s.googleReviewCount}
+            photos={photos} stamps={perks.stamps} reward={perks.reward} referral={perks.referral} />
         </section>
       )}
 

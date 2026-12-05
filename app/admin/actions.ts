@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { saveImage } from "@/lib/uploads";
+import { saveImage, deleteImage } from "@/lib/uploads";
 import { createSession, destroySession, requireAdmin, requireOwner, requireUser } from "@/lib/auth";
 import { secret } from "@/lib/secrets";
 import { hashPassword, verifyPassword, PASSWORD_MIN } from "@/lib/password";
@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS } from "@/lib/settings";
 import { allocate } from "@/lib/allocate";
 import { openBalances, stockAtBranch } from "@/lib/finance";
 import { DEFAULT_STALL } from "@/lib/stall";
+import { THEME_CHOICES } from "@/lib/seasons";
 import { cleanCode, evaluateVoucher, findVoucher, normalizePhone, saveContact, useVoucher } from "@/lib/marketing";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -427,6 +428,31 @@ export async function deleteReview(id: string) {
   revalidatePath("/", "layout");
 }
 
+// ───────── Happy customer photos ─────────
+export async function addCustomerPhotos(fd: FormData) {
+  await requireAdmin();
+  const caption = str(fd, "caption").slice(0, 80);
+  const last = await db.customerPhoto.findFirst({ orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
+  let order = (last?.sortOrder ?? 0) + 1;
+  for (const f of fd.getAll("photos").slice(0, 12)) {
+    const image = await saveImage(f);
+    if (image) await db.customerPhoto.create({ data: { image, caption, sortOrder: order++ } });
+  }
+  revalidatePath("/", "layout");
+}
+export async function toggleCustomerPhoto(id: string) {
+  await requireAdmin();
+  const p = await db.customerPhoto.findUniqueOrThrow({ where: { id } });
+  await db.customerPhoto.update({ where: { id }, data: { visible: !p.visible } });
+  revalidatePath("/", "layout");
+}
+export async function deleteCustomerPhoto(id: string) {
+  await requireAdmin();
+  const p = await db.customerPhoto.delete({ where: { id } });
+  await deleteImage(p.image);
+  revalidatePath("/", "layout");
+}
+
 // ───────── Stall ─────────
 export async function saveStall(fd: FormData) {
   await requireAdmin();
@@ -447,6 +473,7 @@ export async function saveStall(fd: FormData) {
     specials,
     shelf,
     bellText: text("bellText", 30) || DEFAULT_STALL.bellText,
+    theme: THEME_CHOICES.some((t) => t.value === text("theme")) ? text("theme") : "auto",
   };
   const value = JSON.stringify(config);
   await db.setting.upsert({ where: { key: "stall" }, update: { value }, create: { key: "stall", value } });

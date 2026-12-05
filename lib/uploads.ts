@@ -36,3 +36,14 @@ export async function saveImage(file: FormDataEntryValue | null) {
 export async function getImage(key: string) {
   return bucket().get(key);
 }
+
+/** Removes an uploaded image, given its /uploads/<key> path. Never throws. */
+export async function deleteImage(path: string) {
+  const key = path.startsWith("/uploads/") ? path.slice("/uploads/".length) : "";
+  if (!key || key.includes("/")) return;
+  try {
+    await bucket().delete(key);
+  } catch (e) {
+    console.error("deleteImage", e);
+  }
+}

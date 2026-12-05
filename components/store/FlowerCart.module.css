@@ -155,6 +155,41 @@
   .tl { font-size: clamp(24px, 7.2vw, 34px); }
   .tl2 { font-size: clamp(17px, 5vw, 24px); margin-bottom: 26px; }
   .handle { display: none; }
+  .deco { display: none; }
   .body { padding-bottom: 58px; }
   .wheels { margin-top: -46px; }
+}
+
+/* the bell: tap to ring */
+.bell {
+  position: absolute; z-index: 7; left: 18px; top: calc(100% - 4px); width: 34px; height: 52px; padding: 0; border: 0; background: none; cursor: pointer;
+  transform-origin: 50% 0; animation: hint 6s ease-in-out 2s infinite;
+}
+.bell svg { width: 100%; height: 100%; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.25)); }
+.bell:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; border-radius: 8px; }
+.bell.swing { animation: ring 1.3s ease-out; }
+.sway .garland { transform-origin: 50% 0; animation: sway 1.3s ease-out; }
+@keyframes ring { 0% { transform: rotate(0); } 12% { transform: rotate(24deg); } 28% { transform: rotate(-20deg); } 44% { transform: rotate(14deg); } 60% { transform: rotate(-9deg); } 76% { transform: rotate(5deg); } 100% { transform: rotate(0); } }
+@keyframes hint { 0%, 90%, 100% { transform: rotate(0); } 93% { transform: rotate(8deg); } 96% { transform: rotate(-6deg); } }
+@keyframes sway { 0% { transform: skewX(0); } 25% { transform: skewX(3deg) translateY(2px); } 55% { transform: skewX(-2deg); } 80% { transform: skewX(1deg); } 100% { transform: skewX(0); } }
+
+/* seasonal looks */
+.badge {
+  position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%) rotate(-2deg); white-space: nowrap; z-index: 8;
+  background: var(--pink); color: #fff; font-size: clamp(16px, 3.6vw, 20px); line-height: 1.5; padding: 0 14px 2px; border-radius: 999px;
+  box-shadow: 0 0 0 2px #fff, 0 4px 6px -2px rgba(0, 0, 0, 0.35);
+}
+.deco { position: absolute; inset: auto 2% -6px; top: -30px; display: flex; justify-content: space-between; pointer-events: none; z-index: 6; }
+.deco div { display: flex; gap: clamp(2px, 1vw, 10px); }
+.deco span { display: inline-block; font-size: clamp(16px, 3.5vw, 24px); animation: bob 3s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.wrap[data-season="eid"] { --body: #0d6e4f; --panel: #123a6b; --mari: #f2c14e; --pink: #c9973a; --green: #0d6e4f; --teal: #2a9d8f; }
+.wrap[data-season="valentine"] { --body: #c2185b; --panel: #7a0f2e; --mari: #ffc2d4; --pink: #ff4d79; --green: #b0123f; --teal: #ff8fb1; }
+.wrap[data-season="mothers"] { --body: #d97a9b; --panel: #5b2a46; --mari: #f6c869; --pink: #ff6fa5; --green: #5b2a46; --teal: #f4a6c0; }
+.wrap[data-season="azadi"] { --body: #01411c; --panel: #0b5d2a; --mari: #ffffff; --pink: #2e8b57; --green: #01411c; --teal: #9ad1a8; }
+.wrap[data-season="azadi"] .signText, .wrap[data-season="azadi"] .tl { color: #fff; text-shadow: 2px 2px 0 #01411c; }
+.wrap[data-season="azadi"] .badge { color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bell, .bell.swing, .sway .garland, .deco span { animation: none; }
 }

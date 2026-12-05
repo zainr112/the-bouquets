@@ -8,11 +8,15 @@ import { rs, date, ORDER_STATUS, waLink } from "@/lib/format";
 import { PageHead, Badge } from "@/components/admin/ui";
 import { WhatsAppIcon } from "@/components/store/icons";
 import { updateOrder, deleteOrder } from "../../../actions";
+import { getSettings, rewards } from "@/lib/settings";
+import { orderNumberFor, stampCard } from "@/lib/rewards";
 
 export default async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [o, me] = await Promise.all([db.order.findUnique({ where: { id }, include: { items: true } }), requireUser()]);
   if (!o) notFound();
+  const r = rewards(await getSettings());
+  const card = stampCard(await orderNumberFor(o.phone, o.createdAt), r.stamps);
   const confirmMsg = `Hi ${o.customerName.split(" ")[0]}! This is The Bouquets 🌸 Your order ${o.code} (${rs(o.total)}) is confirmed${o.deliveryDate ? ` for ${date(o.deliveryDate)}` : ""}. Thank you!`;
   return (
     <>
@@ -21,6 +25,25 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
         <Link href={`/admin/orders/${o.id}/edit`} className="btn-ghost"><PenLine className="h-4 w-4" /> Edit</Link>
         <a href={waLink(o.phone, confirmMsg)} target="_blank" rel="noreferrer" className="btn bg-[#25D366] text-forest-950 hover:bg-[#2ee073]"><WhatsAppIcon className="h-4 w-4" /> Message customer</a>
       </PageHead>
+      {(o.secretSender || card?.earned || o.referralCode) && (
+        <div className="mb-6 space-y-2">
+          {o.secretSender && (
+            <div className="rounded-xl border border-rose-300 bg-blush-200 px-5 py-4">
+              <div className="font-medium">🤫 Surprise order: keep the sender secret</div>
+              <div className="mt-1 text-sm text-forest-900/70">Don&rsquo;t tell the recipient who sent it. Sign the card &ldquo;From someone who adores you 🌸&rdquo;.</div>
+            </div>
+          )}
+          {card?.earned && (
+            <div className="rounded-xl border border-gold-500/50 bg-butter-100 px-5 py-4">
+              <div className="font-medium">🌸 Stamp card full: this is their order number {r.stamps} on the card</div>
+              <div className="mt-1 text-sm text-forest-900/70">Add {r.reward} with this order.</div>
+            </div>
+          )}
+          {o.referralCode && (
+            <div className="rounded-xl border border-forest-900/15 bg-cream-50 px-5 py-3 text-sm">Used a friend&rsquo;s code: <span className="font-medium">{o.referralCode}</span>. The friend got a thank-you voucher (see Vouchers).</div>
+          )}
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-6">
           <div className="card overflow-hidden">

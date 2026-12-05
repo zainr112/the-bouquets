@@ -1,21 +1,37 @@
 "use server";
 import { db } from "@/lib/db";
-import { getSettings, deliveryFee as feeOf } from "@/lib/settings";
+import { getSettings, deliveryFee as feeOf, rewards } from "@/lib/settings";
 import { isCake, CAKE_MESSAGE_MAX } from "@/lib/format";
-import { evaluateVoucher, findVoucher, saveContact, useVoucher, type VoucherResult } from "@/lib/marketing";
+import { cleanCode, evaluateVoucher, findVoucher, normalizePhone, saveContact, useVoucher, type VoucherResult } from "@/lib/marketing";
+import { findReferrer, isFirstOrder, referralCodeFor, rewardReferrer } from "@/lib/rewards";
 
 type Input = {
   items: { id: string; qty: number; message?: string }[];
   customerName: string; phone: string; address: string; area: string;
   deliveryDate: string; cardMessage: string; notes: string;
   voucher?: string;
+  secretSender?: boolean;
 };
+
+/** A friend's refer-a-friend code, worked out like a voucher. */
+async function referralDiscount(code: string, subtotal: number) {
+  const amount = rewards(await getSettings()).referral;
+  const c = cleanCode(code);
+  const referrer = amount > 0 && c ? await findReferrer(c) : null;
+  if (!referrer) return null;
+  return { referrer, code: c, discount: Math.min(subtotal, amount), label: `friend's code, Rs ${amount.toLocaleString("en-US")} off` };
+}
 
 /** Live check for the voucher box at checkout. The subtotal is worked out again from the database. */
 export async function checkVoucher(code: string, items: { id: string; qty: number }[]): Promise<VoucherResult> {
   const products = await db.product.findMany({ where: { id: { in: items.map((i) => i.id) }, active: true }, select: { id: true, price: true } });
   const subtotal = items.reduce((n, i) => n + (products.find((p) => p.id === i.id)?.price ?? 0) * Math.max(1, Math.min(50, Math.floor(i.qty))), 0);
-  return evaluateVoucher(await findVoucher(code), subtotal);
+  const v = await findVoucher(code);
+  if (!v) {
+    const r = await referralDiscount(code, subtotal);
+    if (r) return { ok: true, code: r.code, discount: r.discount, label: r.label };
+  }
+  return evaluateVoucher(v, subtotal);
 }
 
 export async function placeOrder(input: Input): Promise<{ ok: true; code: string } | { ok: false; error: string }> {
@@ -35,9 +51,16 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
 
   const subtotal = lines.reduce((n, l) => n + l.p!.price * l.qty, 0);
 
-  let discount = 0, voucherCode = "";
-  if (input.voucher?.trim()) {
+  let discount = 0, voucherCode = "", referralCode = "";
+  let referrer: { phone: string } | null = null;
+  const ref = input.voucher?.trim() && !(await findVoucher(input.voucher)) ? await referralDiscount(input.voucher, subtotal) : null;
+  if (ref) {
+    if (ref.referrer.phone === normalizePhone(phone)) return { ok: false, error: "That's your own friend code. Share it with friends instead! Remove it to place the order." };
+    if (!(await isFirstOrder(phone))) return { ok: false, error: "Friend codes work on a first order only. Remove it to place the order without it." };
+    discount = ref.discount; referralCode = ref.code; referrer = ref.referrer;
+  } else if (input.voucher?.trim()) {
     const v = await findVoucher(input.voucher);
+    if (v?.forPhone && v.forPhone !== normalizePhone(phone)) return { ok: false, error: "This reward code belongs to another customer. Remove it to place the order without it." };
     const r = evaluateVoucher(v, subtotal);
     if (!r.ok || !v) return { ok: false, error: r.ok ? "That code isn't valid." : r.error + " Remove it to place the order without it." };
     if (!(await useVoucher(v))) return { ok: false, error: "That code has just been fully used. Remove it to place the order without it." };
@@ -55,10 +78,12 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
       code, customerName: name.slice(0, 100), phone, address: input.address.trim().slice(0, 500), area: input.area.slice(0, 60),
       deliveryDate: input.deliveryDate?.slice(0, 20) ?? "", cardMessage: input.cardMessage?.slice(0, 300) ?? "", notes: input.notes?.slice(0, 1000) ?? "",
       paymentMethod: "BANK",
-      subtotal, voucherCode, discount, deliveryFee, total: subtotal - discount + deliveryFee,
+      subtotal, voucherCode, discount, deliveryFee, referralCode, secretSender: !!input.secretSender, total: subtotal - discount + deliveryFee,
       items: { create: lines.map((l) => ({ productId: l.p!.id, name: l.p!.name, price: l.p!.price, quantity: l.qty, message: isCake(l.p!) ? l.message : "" })) },
     },
   });
   await saveContact(phone, name, "Website order");
+  await referralCodeFor(phone, name);
+  if (referrer) await rewardReferrer(referrer.phone, rewards(s).referral, `${name} used your friend code on order ${code}`);
   return { ok: true, code };
 }

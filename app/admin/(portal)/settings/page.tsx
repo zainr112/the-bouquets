@@ -28,6 +28,10 @@ export default async function SettingsPage() {
         <div className="sm:col-span-2"><F k="googleReviewsUrl" label="Google Maps link" hint="Open your business on Google Maps, tap Share and paste the link here." /></div>
         <F k="googleRating" label="Star rating" hint="e.g. 4.9" />
         <F k="googleReviewCount" label="Number of reviews" hint="e.g. 230" />
+        <div className="sm:col-span-2 border-t border-forest-900/10 pt-5 font-display text-2xl">Rewards</div>
+        <F k="stampsNeeded" label="Phool stamps for a reward" hint="Every this many orders gets the reward. 0 turns stamps off." />
+        <F k="stampReward" label="Stamp reward" hint="e.g. a free mini bouquet" />
+        <F k="referralAmount" label="Refer a friend (Rs.)" hint="The friend gets this off their first order and the sharer gets a code for the same. 0 turns it off." />
         <div className="sm:col-span-2"><button className="btn-primary">Save settings</button></div>
       </form>
     </>

@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import { waLink, todayISO } from "@/lib/format";
 import { WhatsAppIcon } from "@/components/store/icons";
+import BouquetDesigner, { describe, EMPTY_DESIGN, type Design } from "./BouquetDesigner";
 
 const KINDS = ["Bouquet", "Gift basket", "Gift box", "Cake", "Bouquet + cake", "Not sure yet"];
 const BUDGETS = ["Under Rs. 3,000", "Rs. 3,000 – 6,000", "Rs. 6,000 – 10,000", "Rs. 10,000 – 20,000", "Rs. 20,000+"];
@@ -48,12 +49,15 @@ export default function CustomBuilder({ occasions, whatsapp, areas }: { occasion
   const [card, setCard] = useState("");
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
+  const [design, setDesign] = useState<Design>(EMPTY_DESIGN);
+  const wantsBouquet = !kinds.length || kinds.some((k) => k.startsWith("Bouquet") || k === "Not sure yet");
 
   const toggle = (arr: string[], set: (v: string[]) => void, v: string) => set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
   const message = useMemo(() => {
     const bullets = [
       kinds.length ? `• What: ${kinds.join(", ")}` : "",
+      wantsBouquet && design.picks.length ? `• Bouquet design: ${describe(design)}` : "",
       occasion && `• Occasion: ${occasion}`,
       budget && `• Budget: ${budget}`,
       colours.length ? `• Colours: ${colours.join(", ")}` : "",
@@ -66,7 +70,7 @@ export default function CustomBuilder({ occasions, whatsapp, areas }: { occasion
       notes && `• Notes: ${notes}`,
     ].filter(Boolean);
     return [`Hi The Bouquets, I'd like to place a custom order.`, bullets.join("\n"), name ? `From ${name}` : ""].filter(Boolean).join("\n\n");
-  }, [kinds, occasion, budget, colours, items, itemsBy, date, area, recipient, card, notes, name]);
+  }, [kinds, occasion, budget, colours, items, itemsBy, date, area, recipient, card, notes, name, design, wantsBouquet]);
 
   const filled = [kinds.length, occasion, budget, colours.length, date, area].filter(Boolean).length;
   const today = todayISO();
@@ -77,13 +81,18 @@ export default function CustomBuilder({ occasions, whatsapp, areas }: { occasion
         <Block n={1} title="What should we make?" hint="Pick as many as you like.">
           <div className="flex flex-wrap gap-2">{KINDS.map((k) => <Chip key={k} on={kinds.includes(k)} onClick={() => toggle(kinds, setKinds, k)}>{k}</Chip>)}</div>
         </Block>
-        <Block n={2} title="What's the occasion?">
+        {wantsBouquet && (
+          <Block n={2} title="Design your bouquet" hint="Optional. Pick flowers, wrap and ribbon and watch it come together. We match it as closely as the season's flowers allow.">
+            <BouquetDesigner d={design} set={setDesign} />
+          </Block>
+        )}
+        <Block n={3} title="What's the occasion?">
           <div className="flex flex-wrap gap-2">{[...occasions, "Other"].map((o) => <Chip key={o} on={occasion === o} onClick={() => setOccasion(occasion === o ? "" : o)}>{o}</Chip>)}</div>
         </Block>
-        <Block n={3} title="Budget" hint="Roughly. We'll suggest what works best within it.">
+        <Block n={4} title="Budget" hint="Roughly. We'll suggest what works best within it.">
           <div className="flex flex-wrap gap-2">{BUDGETS.map((b) => <Chip key={b} on={budget === b} onClick={() => setBudget(budget === b ? "" : b)}>{b}</Chip>)}</div>
         </Block>
-        <Block n={4} title="Colours & mood">
+        <Block n={5} title="Colours & mood">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {COLOURS.map(([c, sw]) => {
               const on = colours.includes(c);
@@ -97,14 +106,14 @@ export default function CustomBuilder({ occasions, whatsapp, areas }: { occasion
             })}
           </div>
         </Block>
-        <Block n={5} title="Anything to put inside?" hint="Chocolates, perfume, a teddy, cash for a money bouquet, their favourite snacks…">
+        <Block n={6} title="Anything to put inside?" hint="Chocolates, perfume, a teddy, cash for a money bouquet, their favourite snacks…">
           <textarea className="field min-h-24" placeholder="e.g. 2 Ferrero boxes, a small teddy and a Dior lip gloss" value={items} onChange={(e) => setItems(e.target.value)} />
           <div className="mt-3 flex flex-wrap gap-2">
             <Chip on={itemsBy === "me"} onClick={() => setItemsBy(itemsBy === "me" ? "" : "me")}>I&rsquo;ll give you the items</Chip>
             <Chip on={itemsBy === "you"} onClick={() => setItemsBy(itemsBy === "you" ? "" : "you")}>Please source them for me</Chip>
           </div>
         </Block>
-        <Block n={6} title="Delivery" hint="We deliver within Lahore only.">
+        <Block n={7} title="Delivery" hint="We deliver within Lahore only.">
           <div className="grid gap-4 sm:grid-cols-2">
             <div><label className="label">Date</label><input type="date" min={today} className="field" value={date} onChange={(e) => setDate(e.target.value)} /></div>
             <div>

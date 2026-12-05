@@ -1,8 +1,9 @@
-import { db } from "@/lib/db";
 import { deliveryFee, getSettings, DELIVERY_NOTE } from "@/lib/settings";
 import { rs } from "@/lib/format";
 import { Bloom } from "@/components/store/Doodles";
 import PageIntro from "@/components/store/PageIntro";
+import ShopStock from "@/components/store/ShopStock";
+import { shopShelves } from "@/lib/finance";
 
 export const metadata = {
   title: "Flower & gift delivery in Lahore: charges and FAQ",
@@ -11,10 +12,8 @@ export const metadata = {
 };
 
 export default async function Delivery() {
-  const [s, stores] = await Promise.all([
-    getSettings(),
-    db.bakeryAccount.findMany({ where: { active: true, showOnSite: true }, orderBy: { branch: "asc" } }),
-  ]);
+  const [s, stores] = await Promise.all([getSettings(), shopShelves()]);
+  const stocked = stores.some((b) => b.items.length);
   const fee = deliveryFee(s);
   const faqs: [string, string][] = [
     ["Where do you deliver?", `Anywhere within Lahore, for a flat ${rs(fee)}. Your flowers ride with us, held upright and handled like glass, so they arrive fresh.`],
@@ -60,7 +59,7 @@ export default async function Delivery() {
           <div className="container-x section-y">
             <h2 className="text-[32px] md:text-[40px]">Buy in person</h2>
             <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-forest-900/65">A selection of our ready-made bouquets and gifts is available at these bakeries in Lahore.</p>
-            <div className="mt-8 grid border-t border-line sm:grid-cols-2 lg:grid-cols-3">
+            {stocked ? <div className="mt-8"><ShopStock shops={stores} /></div> : <div className="mt-8 grid border-t border-line sm:grid-cols-2 lg:grid-cols-3">
               {stores.map((b) => (
                 <div key={b.id} className="border-b border-line py-6 sm:pr-6">
                   <div className="font-display text-[24px] leading-tight">{b.name}</div>
@@ -68,7 +67,7 @@ export default async function Delivery() {
                   {b.address && <div className="mt-3 text-[14px] text-forest-900/65">{b.address}</div>}
                 </div>
               ))}
-            </div>
+            </div>}
           </div>
         </section>
       )}
