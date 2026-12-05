@@ -11,6 +11,11 @@ export const DEFAULT_SETTINGS = {
   googleReviewsUrl: "",
   googleRating: "",
   googleReviewCount: "",
+  /** Phool stamps: every Nth order gets the reward. 0 turns stamps off. */
+  stampsNeeded: "5",
+  stampReward: "a free mini bouquet",
+  /** Refer a friend: rupees off for the friend's first order, and the same again for the person who shared the code. 0 turns it off. */
+  referralAmount: "300",
 };
 export type Settings = typeof DEFAULT_SETTINGS;
 
@@ -28,4 +33,10 @@ export async function getSettings(): Promise<Settings> {
 export function deliveryFee(s: Settings): number {
   const n = Number(s.flatDeliveryFee);
   return s.flatDeliveryFee.trim() !== "" && Number.isFinite(n) && n >= 0 ? Math.round(n) : 500;
+}
+
+/** Loyalty and referral numbers, with safe fallbacks. */
+export function rewards(s: Settings) {
+  const n = (v: string, d: number) => (v.trim() === "" || !Number.isFinite(Number(v)) ? d : Math.max(0, Math.round(Number(v))));
+  return { stamps: Math.min(20, n(s.stampsNeeded, 5)), reward: s.stampReward.trim() || "a free mini bouquet", referral: n(s.referralAmount, 300) };
 }

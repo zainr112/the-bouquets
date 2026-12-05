@@ -64,6 +64,10 @@ model Order {
   /// Voucher the customer used, and the rupees it took off the subtotal.
   voucherCode   String      @default("")
   discount      Int         @default(0)
+  /// Surprise mode: never tell the recipient who sent it.
+  secretSender  Boolean     @default(false)
+  /// A friend's referral code used on this order.
+  referralCode  String      @default("")
   deliveryFee   Int         @default(0)
   total         Int
   items         OrderItem[]
@@ -112,6 +116,8 @@ model Voucher {
   startsAt  DateTime?
   endsAt    DateTime?
   note      String    @default("")
+  /// Set when the code is a reward for one customer (their phone, e.g. 923001234567).
+  forPhone  String    @default("")
   createdAt DateTime  @default(now())
 }
 
@@ -123,6 +129,8 @@ model Contact {
   source    String   @default("") // Website order | Manual order | Added by hand
   orders    Int      @default(0)
   optedOut  Boolean  @default(false)
+  /// Their refer-a-friend code, made after their first order.
+  referralCode String? @unique
   lastOrder DateTime?
   createdAt DateTime @default(now())
 }
@@ -244,6 +252,16 @@ model Setting {
 }
 
 /// Customer reviews copied from Google Maps, shown on the home page.
+/// A photo of a happy customer or a delivered order, shown with the reviews.
+model CustomerPhoto {
+  id        String   @id @default(cuid())
+  image     String
+  caption   String   @default("")
+  visible   Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
 model Review {
   id        String   @id @default(cuid())
   name      String

@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, Wand2 } from "lucide-react";
 import { rs } from "@/lib/format";
 import { saveStall } from "@/app/admin/actions";
 import type { Special, StallConfig } from "@/lib/stall";
+import { THEME_CHOICES } from "@/lib/seasons";
 
 type Product = { id: string; name: string; price: number; trending: boolean };
 
@@ -112,6 +113,13 @@ export default function StallForm({ config, products, autoShelf }: { config: Sta
         <Field label="Big line on the cart" name="headline" value={config.headline} />
         <Field label="Second line on the cart" name="headlineAccent" value={config.headlineAccent} />
         <Field label="Button on each flower" name="bellText" value={config.bellText} hint="Adds that flower to the bag." />
+        <div>
+          <label className="label">Seasonal look</label>
+          <select name="theme" defaultValue={config.theme} className="field">
+            {THEME_CHOICES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          </select>
+          <p className="mt-1 text-xs text-forest-900/45">Changes the cart&rsquo;s colours and adds a badge and decorations for the season.</p>
+        </div>
       </div>
 
       <div className="flex items-center gap-3 lg:col-span-2">

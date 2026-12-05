@@ -12,6 +12,7 @@ export type StallConfig = {
   specials: Special[]; // empty = use the shelf products
   shelf: string[]; // product ids in order; empty = latest trending products
   bellText: string; // the button on each flower
+  theme: string; // auto | off | eid | valentine | mothers | azadi
 };
 
 export const DEFAULT_STALL: StallConfig = {
@@ -25,6 +26,7 @@ export const DEFAULT_STALL: StallConfig = {
   specials: [],
   shelf: [],
   bellText: "خریدیں گے؟",
+  theme: "auto",
 };
 
 export async function getStall(): Promise<StallConfig> {

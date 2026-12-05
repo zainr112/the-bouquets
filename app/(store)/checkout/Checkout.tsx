@@ -15,6 +15,7 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [area, setArea] = useState("");
+  const [secret, setSecret] = useState(false);
   const [code, setCode] = useState("");
   const [voucher, setVoucher] = useState<{ code: string; discount: number; label: string } | null>(null);
   const [vError, setVError] = useState("");
@@ -46,7 +47,7 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
         items: items.map((i) => ({ id: i.id, qty: i.qty, message: i.message ?? "" })),
         customerName: String(fd.get("name")), phone: String(fd.get("phone")), address: String(fd.get("address")),
         area, deliveryDate: String(fd.get("date")), cardMessage: String(fd.get("card")),
-        notes: String(fd.get("notes")), voucher: voucher?.code ?? "",
+        notes: String(fd.get("notes")), voucher: voucher?.code ?? "", secretSender: secret,
       });
       if (!res.ok) return setError(res.error);
       clear();
@@ -89,6 +90,13 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
               <div className="sm:col-span-2"><label className="label" htmlFor="address">Delivery address</label><textarea id="address" name="address" required className="field min-h-20" placeholder="House, street, block and landmark. Add the recipient's name and phone if different." /></div>
               <div><label className="label" htmlFor="date">Preferred date (optional)</label><input id="date" type="date" name="date" min={today} className="field" /></div>
               <div><label className="label" htmlFor="card">Card message (optional)</label><input id="card" name="card" className="field" placeholder="Handwritten on our card" /></div>
+              <label className={`sm:col-span-2 flex cursor-pointer items-start gap-3 border p-4 transition ${secret ? "border-rose-700 bg-blush-100" : "border-forest-900/15 bg-white hover:border-forest-900/40"}`}>
+                <input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} className="mt-1 h-4 w-4 accent-rose-700" />
+                <span>
+                  <span className="block text-[15px] font-medium">Surprise mode 🤫</span>
+                  <span className="block text-[13px] leading-relaxed text-forest-900/65">We keep your name a secret. The card will say &ldquo;From someone who adores you 🌸&rdquo;{secret ? " under your message" : ""}, and we won&rsquo;t tell them who sent it.</span>
+                </span>
+              </label>
               <div className="sm:col-span-2"><label className="label" htmlFor="notes">Notes (optional)</label><textarea id="notes" name="notes" className="field min-h-20" placeholder="Preferred time, surprise instructions" /></div>
             </div>
             <p className="mt-3 text-[13px] text-stone-500">Delivery time depends on the order. We will confirm it with you on WhatsApp.</p>
@@ -144,7 +152,7 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
             </dl>
             {!voucher && (
               <div className="mt-4">
-                <label htmlFor="voucher" className="text-[12px] uppercase tracking-[0.12em] text-stone-500">Have a voucher?</label>
+                <label htmlFor="voucher" className="text-[12px] uppercase tracking-[0.12em] text-stone-500">Voucher or friend code?</label>
                 <div className="mt-1.5 flex gap-2">
                   <input id="voucher" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Enter code" autoComplete="off"
                     onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyVoucher(); } }}

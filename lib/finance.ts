@@ -57,3 +57,25 @@ export async function openBalances() {
   const accounts = await accountSummaries();
   return accounts.map((a) => ({ accountId: a.id, outstanding: a.balance }));
 }
+
+export type ShopShelf = { id: string; name: string; branch: string; address: string; items: { name: string; available: boolean }[] };
+
+/** What each bakery shown on the website has on its shelf right now (available or sold out, no counts). */
+export async function shopShelves(): Promise<ShopShelf[]> {
+  const accounts = await db.bakeryAccount.findMany({
+    where: { active: true, showOnSite: true },
+    orderBy: [{ name: "asc" }, { branch: "asc" }],
+    include: {
+      invoices: { orderBy: { issueDate: "asc" }, select: { items: { select: { name: true, quantity: true, unitPrice: true } } } },
+      sales: { select: { name: true, quantity: true } },
+      returns: { select: { name: true, quantity: true } },
+    },
+  });
+  return accounts.map((a) => ({
+    id: a.id, name: a.name, branch: a.branch, address: a.address,
+    items: stockAtBranch(a.invoices.flatMap((i) => i.items), a.sales, a.returns)
+      .filter((s) => s.delivered > 0)
+      .map((s) => ({ name: s.name, available: s.atBakery > 0 }))
+      .sort((x, y) => Number(y.available) - Number(x.available) || x.name.localeCompare(y.name)),
+  }));
+}

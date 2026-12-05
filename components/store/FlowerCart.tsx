@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { useRef, useState } from "react";
+import { SEASONS, type Season } from "@/lib/seasons";
 import { Caveat, Gulzar, Mirza } from "next/font/google";
 import { useCart } from "@/lib/cart";
 import ProductImage from "./ProductImage";
@@ -45,6 +47,50 @@ function Garland() {
   return <svg className={s.garland} viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden>{beads}</svg>;
 }
 
+/** A brass rehri ghanti, made with Web Audio (no sound file to download). */
+function ring() {
+  try {
+    const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new AC();
+    const now = ctx.currentTime;
+    const out = ctx.createGain();
+    out.gain.value = 0.22;
+    out.connect(ctx.destination);
+    for (const [hit, at] of [[1, 0], [0.7, 0.16]] as const) {
+      for (const [f, g, d] of [[1180, 1, 1.4], [2770, 0.45, 0.9], [4150, 0.2, 0.5], [590, 0.25, 1.1]] as const) {
+        const o = ctx.createOscillator();
+        const v = ctx.createGain();
+        o.type = "sine";
+        o.frequency.value = f;
+        v.gain.setValueAtTime(0.0001, now + at);
+        v.gain.exponentialRampToValueAtTime(g * hit, now + at + 0.008);
+        v.gain.exponentialRampToValueAtTime(0.0001, now + at + d);
+        o.connect(v).connect(out);
+        o.start(now + at);
+        o.stop(now + at + d + 0.05);
+      }
+    }
+    setTimeout(() => ctx.close(), 2000);
+  } catch {
+    /* no sound available */
+  }
+}
+
+/** The bell that hangs from the canopy. Tap it to ring. */
+function Bell({ onRing, swinging }: { onRing: () => void; swinging: boolean }) {
+  return (
+    <button type="button" onClick={onRing} className={`${s.bell} ${swinging ? s.swing : ""}`} aria-label="Ring the rehri bell" title="Ring the bell!">
+      <svg viewBox="0 0 40 60" aria-hidden>
+        <path d="M20 0v12" stroke="#5a3a1a" strokeWidth="2" />
+        <path d="M8 44c0-18 4-30 12-30s12 12 12 30z" fill="#e9b949" stroke="#9c6b12" strokeWidth="2" />
+        <path d="M5 44h30v4H5z" fill="#c98d1d" stroke="#9c6b12" strokeWidth="1.5" />
+        <path d="M14 22c2-4 4-5 6-5" stroke="#fff6cc" strokeWidth="2" fill="none" strokeLinecap="round" opacity=".8" />
+        <circle cx="20" cy="53" r="4.5" fill="#9c6b12" />
+      </svg>
+    </button>
+  );
+}
+
 function CartItem({ p, label }: { p: CardProduct; label: string }) {
   const { add } = useCart();
   return (
@@ -72,13 +118,23 @@ function CartItem({ p, label }: { p: CardProduct; label: string }) {
   );
 }
 
-export default function FlowerCart({ products, config: c }: { products: CardProduct[]; config: StallConfig }) {
+export default function FlowerCart({ products, config: c, season = null }: { products: CardProduct[]; config: StallConfig; season?: Season | null }) {
+  const [swinging, setSwinging] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onRing = () => {
+    ring();
+    setSwinging(false);
+    requestAnimationFrame(() => setSwinging(true));
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setSwinging(false), 1400);
+  };
+  const look = season ? SEASONS[season] : null;
   const shelf = products.slice(0, 4);
   const specials = c.specials.length ? c.specials : shelf.map((p) => ({ name: p.name, price: p.price }));
   const accent = "ریڑھی";
 
   return (
-    <div className={`${s.wrap} ${urdu.variable} ${paint.variable} ${hand.variable}`}>
+    <div className={`${s.wrap} ${urdu.variable} ${paint.variable} ${hand.variable}`} data-season={season ?? undefined}>
       {c.title && (
         <h2 className={`${s.head} ${s.paint}`}>
           {c.title.split(accent).flatMap((part, i) => (i ? [<span key={i}>{accent}</span>, part] : [part]))}
@@ -91,12 +147,21 @@ export default function FlowerCart({ products, config: c }: { products: CardProd
           <i className={`${s.star} ${s.r}`} aria-hidden>✿</i>
           <div className={`${s.signText} ${s.paint}`}>{c.sign}</div>
           {c.tagline && <div className={s.signSub}>{c.tagline}</div>}
+          {look && <div className={`${s.badge} ${s.paint}`}>{look.badge}</div>}
         </div>
 
-        <div className={s.top} aria-hidden>
-          <div className={s.canopy} />
-          <div className={s.jhalar} />
+        <div className={`${s.top} ${swinging ? s.sway : ""}`}>
+          <div className={s.canopy} aria-hidden />
+          <div className={s.jhalar} aria-hidden />
           <Garland />
+          {look && (
+            <div className={s.deco} aria-hidden>
+              {[0, 1].map((side) => (
+                <div key={side}>{look.deco.map((d, i) => <span key={i} style={{ animationDelay: `${(i + side * 3) * 0.35}s` }}>{d}</span>)}</div>
+              ))}
+            </div>
+          )}
+          <Bell onRing={onRing} swinging={swinging} />
         </div>
 
         <div className={s.shelf}>
