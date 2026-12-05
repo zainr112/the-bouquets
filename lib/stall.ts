@@ -26,7 +26,7 @@ export const DEFAULT_STALL: StallConfig = {
   shelf: [],
   bellText: "Order on WhatsApp",
   bellMessage: "Hi! I'd like to order from your flower cart: ",
-  linkText: "See all bestsellers",
+  linkText: "See all trending",
 };
 
 export async function getStall(): Promise<StallConfig> {

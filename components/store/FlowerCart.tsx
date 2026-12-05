@@ -134,28 +134,28 @@ export default function FlowerCart({ products, whatsapp, config: c }: { products
       <div className="relative z-10 -mx-1 h-3.5 rounded-[2px] md:-mx-3" style={{ background: "#8a6a49", boxShadow: "inset 0 -3px 0 rgba(0,0,0,0.15)" }} aria-hidden />
 
       {/* cart body */}
-      <div className="relative mx-2 px-4 pt-6 pb-14 text-cream-100 md:mx-4 md:px-8 md:pt-8 md:pb-16" style={{ background: GREEN }}>
-        <div className="grid gap-6 border border-cream-100/15 p-5 md:grid-cols-[1fr_1.1fr_1fr] md:items-center md:gap-8 md:p-7">
+      <div className="relative mx-2 px-3 pt-5 pb-10 text-cream-100 sm:px-4 md:mx-4 md:px-8 md:pt-8 md:pb-16" style={{ background: GREEN }}>
+        <div className="grid grid-cols-1 gap-5 border border-cream-100/15 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)] md:items-center md:gap-8 md:p-7">
           {/* specials board */}
-          <div className="order-2 bg-[#2b2f2c] p-4 text-[13px] shadow-[inset_0_0_0_3px_#8a6a49] md:order-1">
+          <div className="order-2 min-w-0 bg-[#2b2f2c] p-4 text-[13px] shadow-[inset_0_0_0_3px_#8a6a49] md:order-1">
             <div className="mb-2 font-display text-[19px] italic text-cream-50">{c.specialsTitle}</div>
             <ul className="space-y-1.5 text-cream-100/85">
               {specials.map((s) => (
-                <li key={s.name} className="flex items-baseline gap-2">
-                  <span className="truncate">{s.name}</span>
-                  <span className="flex-1 border-b border-dotted border-cream-100/25" />
-                  <span className="whitespace-nowrap">{rs(s.price)}</span>
+                <li key={s.name} className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 leading-snug md:truncate">{s.name}</span>
+                  <span className="hidden min-w-4 flex-1 border-b border-dotted border-cream-100/25 md:block" />
+                  <span className="shrink-0 whitespace-nowrap tabular-nums">{rs(s.price)}</span>
                 </li>
               ))}
             </ul>
           </div>
           {/* wording */}
-          <div className="order-1 text-center md:order-2">
+          <div className="order-1 min-w-0 text-center md:order-2">
             {c.tagline && <div className="eyebrow text-[10px] text-cream-100/55">{c.tagline}</div>}
-            {headline && <div className="mt-2 font-display text-[30px] leading-tight text-cream-50 md:text-[36px]">{headline}</div>}
+            {headline && <div className="mt-2 font-display text-[28px] leading-tight text-cream-50 sm:text-[30px] md:text-[36px]">{headline}</div>}
           </div>
           {/* actions */}
-          <div className="order-3 flex flex-col items-center gap-3 md:items-end">
+          <div className="order-3 flex min-w-0 flex-col items-center gap-3 md:items-end">
             <a href={waLink(whatsapp, c.bellMessage)} target="_blank" rel="noreferrer" className="btn-light w-full py-3.5 md:w-auto">{c.bellText}</a>
             {c.linkText && <Link href="/trending" className="text-[12px] uppercase tracking-[0.14em] text-cream-100/70 underline-offset-4 hover:underline">{c.linkText}</Link>}
           </div>
@@ -165,9 +165,9 @@ export default function FlowerCart({ products, whatsapp, config: c }: { products
       </div>
 
       {/* wheels */}
-      <div className="relative -mt-12 flex justify-between px-4 md:-mt-16 md:px-16" aria-hidden>
-        <Wheel className="h-24 w-24 md:h-32 md:w-32" />
-        <Wheel className="h-24 w-24 md:h-32 md:w-32" />
+      <div className="relative -mt-8 flex justify-between px-7 md:-mt-16 md:px-16" aria-hidden>
+        <Wheel className="h-16 w-16 sm:h-20 sm:w-20 md:h-32 md:w-32" />
+        <Wheel className="h-16 w-16 sm:h-20 sm:w-20 md:h-32 md:w-32" />
       </div>
       <div className="mx-auto -mt-2 h-3 w-[86%] rounded-[50%] bg-black/10 blur-[3px]" aria-hidden />
     </div>
