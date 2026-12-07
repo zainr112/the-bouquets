@@ -5,6 +5,7 @@ import { getStall } from "@/lib/stall";
 import { cardSelect } from "@/lib/queries";
 import { rs, waLink } from "@/lib/format";
 import FlowerCart from "@/components/store/FlowerCart";
+import ShopFront from "@/components/store/ShopFront";
 import ShopStock from "@/components/store/ShopStock";
 import { shopShelves } from "@/lib/finance";
 import { resolveSeason } from "@/lib/seasons";
@@ -25,7 +26,7 @@ function Heading({ eyebrow, title, italic, link }: { eyebrow: string; title: str
 
 export default async function Home() {
   const stall = await getStall();
-  const [trending, s, reviews, byType, hot, photos, shops] = await Promise.all([
+  const [trending, s, reviews, byType, hot, photos, shops, windowPics] = await Promise.all([
     stall.shelf.length
       ? db.product.findMany({ where: { active: true, id: { in: stall.shelf } }, select: cardSelect }).then((ps) => stall.shelf.map((id) => ps.find((p) => p.id === id)).filter((p) => !!p))
       : db.product.findMany({ where: { active: true, trending: true }, select: cardSelect, take: 4, orderBy: { updatedAt: "desc" } }),
@@ -35,7 +36,10 @@ export default async function Home() {
     db.product.findMany({ where: { active: true, trending: true }, select: cardSelect, take: 8, orderBy: { updatedAt: "desc" } }),
     db.customerPhoto.findMany({ where: { visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 16, select: { id: true, image: true, caption: true } }),
     shopShelves(),
+    // Photos for the shop windows and shelves: trending first, then the newest.
+    db.product.findMany({ where: { active: true, image: { not: null } }, select: { image: true, type: true }, orderBy: [{ trending: "desc" }, { updatedAt: "desc" }], take: 40 }),
   ]);
+  const pics = windowPics.flatMap((p) => (p.image ? [{ image: p.image, type: p.type }] : []));
   const shopsWithStock = shops.filter((x) => x.items.length);
   const showReviews = reviews.length > 0 || photos.length > 0 || !!s.googleReviewsUrl;
   const perks = rewards(s);
@@ -53,30 +57,8 @@ export default async function Home() {
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative bg-blush-200">
-        <div className="pointer-events-none absolute inset-3 border border-gold-500/45 md:inset-6" aria-hidden />
-        <div className="pointer-events-none absolute inset-[18px] border border-gold-500/20 md:inset-[30px]" aria-hidden />
-        <div className="container-x relative flex min-h-[78vh] flex-col items-center justify-center px-9 py-20 text-center md:min-h-[84vh] md:py-24">
-          <Bloom className="h-11 w-11 md:h-12 md:w-12" petal="#fbefec" stroke="#8a3346" center="#c9a96e" />
-          <div className="eyebrow mt-6 text-wine-800/70">Florist &amp; gifting · Lahore</div>
-          <h1 className="mt-6 text-[54px] leading-[0.98] text-forest-900 sm:text-[76px] lg:text-[104px]">
-            Flowers, wrapped<br /><em className="font-normal text-wine-700">with love.</em>
-          </h1>
-          <p className="mt-7 max-w-md text-[16px] leading-relaxed text-forest-900/70 md:text-[17px]">
-            Bouquets, cakes and gift boxes, made to order and delivered across Lahore.
-          </p>
-          <div className="mt-10 flex w-full items-center justify-center gap-5">
-            <span className="hidden h-px w-20 bg-gold-500/60 md:block" aria-hidden />
-            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-              <Link href="/shop" className="btn bg-wine-800 px-9 py-4 text-cream-50 hover:bg-wine-900">Shop the collection</Link>
-              <Link href="/make-your-own" className="btn border border-wine-800/40 px-9 py-4 text-wine-800 hover:border-wine-800 hover:bg-wine-800/5">Custom orders</Link>
-            </div>
-            <span className="hidden h-px w-20 bg-gold-500/60 md:block" aria-hidden />
-          </div>
-          <div className="mt-14 hidden text-[11px] uppercase tracking-[0.24em] text-wine-800/55 sm:block">Estd 2025 · Delivery across Lahore · Made by hand</div>
-        </div>
-      </section>
+      {/* Landing: the vintage shop front you walk into */}
+      <ShopFront pics={pics} />
 
       {/* Trending, right after the landing section */}
       {hot.length > 0 && (
