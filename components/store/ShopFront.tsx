@@ -124,11 +124,13 @@ export default function ShopFront({ pics, banners = [], notice = "" }: { pics: P
       Sv.setAttribute("viewBox", `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
       place(DW, 748, 522, 104, 268);
       place(BW, 1136, 454, 48, 62);
-      // The announcement is printed on a flex strip laced along the front edge of the awning.
+      // The announcement is on a signpost in front of the brick house next door, pointing to the shop.
+      // Phones see little of that house, so there the post stands at the left edge of the view.
       const F = flex.current;
       if (F) {
-        place(F, 468, 482, 664, 30);
-        F.style.fontSize = `${Math.max(9, Math.min(30 * K * 0.42, 15))}px`;
+        const phone = K < 0.7, sw = phone ? 330 : 236, sx = Math.max(256, vb.x + 10);
+        place(F, sx, phone ? 560 : 586, sw, phone ? 302 : 276);
+        F.style.fontSize = `${(sw * K) / (phone ? 13 : 14)}px`;
       }
       if (B) {
         // A flex banner tied across the upper floor, just above the gilded name sign and its lamps.
@@ -246,8 +248,14 @@ export default function ShopFront({ pics, banners = [], notice = "" }: { pics: P
             </div>
             <div ref={bladeWrap} className={s.ovl} aria-hidden><svg className={s.blade} viewBox="0 0 48 62" dangerouslySetInnerHTML={{ __html: art.blade }} /></div>
             {notice && (
-              <div ref={flex} className={s.flex} aria-label={notice}>
-                <span className={s.flexSheet}><span className={s.folds} aria-hidden /><span className={s.flexText}>{notice}</span><span className={s.lit} aria-hidden /></span>
+              <div ref={flex} className={s.post} role="note" aria-label={`The Bouquets: ${notice}`}>
+                <span className={s.sign}>
+                  <span className={s.signFace}>
+                    <span className={s.signName}>The Bouquets</span>
+                    <span className={s.signText}>{notice}</span>
+                    <span className={s.lit} aria-hidden />
+                  </span>
+                </span>
               </div>
             )}
             {hasBoard && (() => {
