@@ -92,14 +92,17 @@ export async function toggleProduct(id: string, field: "trending" | "active" | "
 }
 
 /** Moves a trending product one place up or down, or to the top, in the order the store shows them. */
-export async function moveTrending(id: string, to: "up" | "down" | "top") {
+/** Puts a trending product at the given place in the list (1 is first); the others move along. */
+export async function setTrendingPosition(id: string, fd: FormData) {
   await requireAdmin();
+  const pos = Math.floor(Number(fd.get("pos")));
+  if (!Number.isFinite(pos) || pos < 1) return;
   const rows = await db.product.findMany({ where: { trending: true }, select: { id: true }, orderBy: { updatedAt: "desc" } });
   const ids = sortByOrder(rows, await trendingOrder()).map((r) => r.id);
   const i = ids.indexOf(id);
   if (i < 0) return;
   ids.splice(i, 1);
-  ids.splice(to === "top" ? 0 : Math.max(0, Math.min(ids.length, i + (to === "up" ? -1 : 1))), 0, id);
+  ids.splice(Math.min(ids.length, pos - 1), 0, id);
   await saveTrendingOrder(ids);
   revalidatePath("/", "layout");
 }
