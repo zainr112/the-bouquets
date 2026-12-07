@@ -76,7 +76,7 @@ const POSTER: Record<string, { paper: string; ink: string; accent: string }> = {
   forest: { paper: "#24392d", ink: "#f6efe0", accent: "#e8c983" },
 };
 
-export default function ShopFront({ pics, banners = [] }: { pics: Pic[]; banners?: BannerData[] }) {
+export default function ShopFront({ pics, banners = [], notice = "" }: { pics: Pic[]; banners?: BannerData[]; notice?: string }) {
   const art = useMemo(() => shopArt(pics), [pics]);
   const [time, setTime] = useState<Time>("morning");
   const walk = useRef<HTMLElement>(null), cam = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
@@ -84,6 +84,7 @@ export default function ShopFront({ pics, banners = [] }: { pics: Pic[]; banners
   const veil = useRef<HTMLDivElement>(null), words = useRef<HTMLDivElement>(null), hint = useRef<HTMLDivElement>(null), grain = useRef<HTMLCanvasElement>(null);
   const enterRef = useRef<() => void>(() => {});
   const board = useRef<HTMLDivElement>(null);
+  const flex = useRef<HTMLDivElement>(null);
   const [bi, setBi] = useState(0);
   const hasBoard = banners.length > 0;
   useEffect(() => {
@@ -123,6 +124,12 @@ export default function ShopFront({ pics, banners = [] }: { pics: Pic[]; banners
       Sv.setAttribute("viewBox", `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
       place(DW, 748, 522, 104, 268);
       place(BW, 1136, 454, 48, 62);
+      // The announcement is printed on a flex strip laced along the front edge of the awning.
+      const F = flex.current;
+      if (F) {
+        place(F, 468, 482, 664, 30);
+        F.style.fontSize = `${Math.max(9, Math.min(30 * K * 0.42, 15))}px`;
+      }
       if (B) {
         // A flex banner tied across the upper floor, just above the gilded name sign and its lamps.
         const bw = 600, bh = 136;
@@ -160,19 +167,19 @@ export default function ShopFront({ pics, banners = [] }: { pics: Pic[]; banners
       chime();
       Hn.style.opacity = "0";
       const zoomFrames = Array.from({ length: 11 }, (_, i) => ({ transform: `scale(${Math.pow(maxZoom, i / 10).toFixed(4)})` }));
-      const doorAnim = D.animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(-98deg)" }], { duration: 700, easing: "cubic-bezier(.45,0,.2,1)", fill: "forwards" });
-      const camAnim = C.animate(zoomFrames, { duration: 1150, delay: 160, easing: "cubic-bezier(.55,0,.3,1)", fill: "forwards" });
+      const doorAnim = D.animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(-98deg)" }], { duration: 420, easing: "cubic-bezier(.45,0,.2,1)", fill: "forwards" });
+      const camAnim = C.animate(zoomFrames, { duration: 650, delay: 60, easing: "cubic-bezier(.55,0,.3,1)", fill: "forwards" });
       V.style.visibility = "visible";
-      const veilIn = V.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 820, easing: "ease-in", fill: "forwards" });
-      const wordsIn = Wd.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: 1000, easing: "cubic-bezier(.2,.7,.2,1)", fill: "forwards" });
-      setTimeout(() => chime(true), 1050);
+      const veilIn = V.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 470, easing: "ease-in", fill: "forwards" });
+      const wordsIn = Wd.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 220, delay: 520, easing: "cubic-bezier(.2,.7,.2,1)", fill: "forwards" });
+      setTimeout(() => chime(true), 560);
       await Promise.all([veilIn.finished, wordsIn.finished, camAnim.finished]).catch(() => {});
-      await wait(380);
+      await wait(200);
       // Behind the cream veil: jump to the products and put the shop back as it was for anyone scrolling up later.
       window.scrollTo({ top: productsTop(), behavior: "instant" as ScrollBehavior });
       doorAnim.cancel(); camAnim.cancel();
       Hn.style.opacity = "";
-      const out = V.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: "ease-out", fill: "forwards" });
+      const out = V.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-out", fill: "forwards" });
       await out.finished.catch(() => {});
       veilIn.cancel(); wordsIn.cancel(); out.cancel();
       V.style.visibility = "hidden";
@@ -238,6 +245,11 @@ export default function ShopFront({ pics, banners = [] }: { pics: Pic[]; banners
               <svg ref={door} className={s.door} viewBox="0 0 104 268" aria-hidden dangerouslySetInnerHTML={{ __html: art.door }} />
             </div>
             <div ref={bladeWrap} className={s.ovl} aria-hidden><svg className={s.blade} viewBox="0 0 48 62" dangerouslySetInnerHTML={{ __html: art.blade }} /></div>
+            {notice && (
+              <div ref={flex} className={s.flex} aria-label={notice}>
+                <span className={s.flexSheet}><span className={s.folds} aria-hidden /><span className={s.flexText}>{notice}</span><span className={s.lit} aria-hidden /></span>
+              </div>
+            )}
             {hasBoard && (() => {
               const b = banners[bi % banners.length], c = POSTER[b.theme] ?? POSTER.blush;
               return (

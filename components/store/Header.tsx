@@ -49,7 +49,7 @@ export default function Header({ occasions, announcement, whatsapp }: { occasion
 
   return (
     <>
-      {announcement && (
+      {announcement && path !== "/" && (
         <div className="bg-forest-900 px-4 py-2.5 text-center text-[11px] uppercase tracking-[0.18em] text-cream-100/85">{announcement}</div>
       )}
       {/* One slim row: logo, links, bag. Over the home page shop front it takes on the time of day (see .tb-header in globals.css). */}

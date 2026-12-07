@@ -4,8 +4,7 @@ import { db } from "@/lib/db";
 import { rs, PRODUCT_TYPES } from "@/lib/format";
 import { PageHead, Empty, TabLink } from "@/components/admin/ui";
 import ProductImage from "@/components/store/ProductImage";
-import { toggleProduct, moveTrending } from "../../actions";
-import { trendingOrder, sortByOrder } from "@/lib/trending";
+import { toggleProduct } from "../../actions";
 
 function Toggle({ id, field, on, label }: { id: string; field: "trending" | "active" | "inStock"; on: boolean; label: string }) {
   return (
@@ -22,35 +21,12 @@ export default async function Products({ searchParams }: { searchParams: Promise
   const where: Prisma.ProductWhereInput = {};
   if (sp.type) where.type = sp.type;
   if (sp.q) where.name = { contains: sp.q };
-  const [products, hotRows, order] = await Promise.all([
-    db.product.findMany({ where, orderBy: { createdAt: "desc" }, include: { occasions: { select: { name: true } } } }),
-    db.product.findMany({ where: { trending: true }, select: { id: true, name: true, image: true, type: true, active: true }, orderBy: { updatedAt: "desc" } }),
-    trendingOrder(),
-  ]);
-  const hot = sortByOrder(hotRows, order);
-  const arrow = "grid h-8 w-8 place-items-center rounded-full border border-forest-900/15 text-[13px] hover:border-forest-900/40 disabled:opacity-25 disabled:hover:border-forest-900/15";
+  const products = await db.product.findMany({ where, orderBy: { createdAt: "desc" }, include: { occasions: { select: { name: true } } } });
   return (
     <>
       <PageHead title="Products" sub={`${products.length} products`}>
         <Link href="/admin/products/new" className="btn-primary">+ New product</Link>
       </PageHead>
-      {hot.length > 0 && !sp.type && !sp.q && (
-        <details className="card mb-6 p-5" open>
-          <summary className="cursor-pointer select-none font-medium">Trending order <span className="text-sm font-normal text-forest-900/50">· the order they show on the home page and Trending page</span></summary>
-          <ol className="mt-4 divide-y divide-line">
-            {hot.map((p, i) => (
-              <li key={p.id} className="flex items-center gap-3 py-2">
-                <span className="w-6 text-right text-sm tabular-nums text-forest-900/45">{i + 1}</span>
-                <div className="h-11 w-9 shrink-0 overflow-hidden rounded-md"><ProductImage image={p.image} type={p.type} name={p.name} /></div>
-                <span className="min-w-0 flex-1 truncate text-sm">{p.name}{!p.active && <span className="text-forest-900/45"> · hidden</span>}</span>
-                <form action={moveTrending.bind(null, p.id, "top")}><button className={arrow} disabled={i === 0} title="Move to the top" aria-label={`Move ${p.name} to the top`}>⤒</button></form>
-                <form action={moveTrending.bind(null, p.id, "up")}><button className={arrow} disabled={i === 0} title="Move up" aria-label={`Move ${p.name} up`}>↑</button></form>
-                <form action={moveTrending.bind(null, p.id, "down")}><button className={arrow} disabled={i === hot.length - 1} title="Move down" aria-label={`Move ${p.name} down`}>↓</button></form>
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <TabLink href="/admin/products" active={!sp.type}>All</TabLink>
         {Object.entries(PRODUCT_TYPES).map(([k, v]) => <TabLink key={k} href={`/admin/products?type=${k}`} active={sp.type === k}>{v}</TabLink>)}
