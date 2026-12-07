@@ -11,7 +11,7 @@ export const metadata = {
 };
 
 export default async function MakeYourOwn() {
-  const [occasions, s] = await Promise.all([db.occasion.findMany({ orderBy: { sortOrder: "asc" }, select: { name: true } }), getSettings()]);
+  const [occasions, s] = await Promise.all([db.occasion.findMany({ orderBy: { name: "asc" }, select: { name: true } }), getSettings()]);
   return (
     <>
       <PageIntro eyebrow="Custom orders" title="Tell us what you have in mind"

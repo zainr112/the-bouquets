@@ -15,7 +15,7 @@ export default async function OccasionPage({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   const [o, all] = await Promise.all([
     db.occasion.findUnique({ where: { slug }, include: { products: { where: { active: true }, select: cardSelect, orderBy: [{ trending: "desc" }, { createdAt: "desc" }] } } }),
-    db.occasion.findMany({ orderBy: { sortOrder: "asc" }, select: { name: true, slug: true } }),
+    db.occasion.findMany({ orderBy: { name: "asc" }, select: { name: true, slug: true } }),
   ]);
   if (!o) notFound();
   return (

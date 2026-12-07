@@ -34,7 +34,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<SP>
   if (sp.occasion) where.occasions = { some: { slug: sp.occasion } };
   const [products, occasions] = await Promise.all([
     db.product.findMany({ where, select: cardSelect, orderBy: SORTS[sp.sort ?? "new"] ?? SORTS.new }),
-    db.occasion.findMany({ orderBy: { sortOrder: "asc" } }),
+    db.occasion.findMany({ orderBy: { name: "asc" } }),
   ]);
   const href = (patch: Record<string, string | undefined>) => {
     const q = new URLSearchParams();

@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
 import { SITE_URL } from "@/lib/site";
 import { CATEGORIES } from "@/lib/format";
+import { COLLECTIONS } from "@/lib/collections";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...CATEGORIES.map((c) => page(`/shop?type=${c.type}`, 0.8)),
     page("/make-your-own", 0.8, "monthly"),
     page("/delivery", 0.6, "monthly"),
+    page("/policies", 0.4, "monthly"),
+    ...COLLECTIONS.map((c) => page(`/lahore/${c.slug}`, 0.85)),
     ...occasions.map((o) => page(`/occasions/${o.slug}`, 0.8)),
     ...products.map((p) => page(`/product/${p.slug}`, 0.7, "weekly", p.updatedAt)),
   ];
