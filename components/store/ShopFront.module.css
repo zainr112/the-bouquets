@@ -71,34 +71,46 @@
 .come { font-family: var(--font-script-family), cursive; font-size: clamp(64px, 13vw, 120px); line-height: 1; color: #7a2433; }
 .urdu { display: block; margin-top: 14px; font-family: var(--font-paint), serif; font-weight: 700; font-size: clamp(30px, 6vw, 48px); line-height: 1.4; color: #24392d; }
 
-/* The sale billboard: a pasted paper poster in a painted steel frame, on the roof or on the brick wall next door. */
-.board { position: absolute; z-index: 2; filter: drop-shadow(0 .5em .7em rgba(20, 12, 6, .35)); }
-.legs { position: absolute; top: 100%; left: 16%; right: 16%; height: var(--leg); display: none; justify-content: space-between;
-  background: linear-gradient(to top right, transparent calc(50% - .1em), #2a2724 calc(50% - .1em), #2a2724 calc(50% + .1em), transparent calc(50% + .1em)); }
-.board[data-mount="roof"] .legs { display: flex; }
-.legs i { width: .55em; height: 100%; background: linear-gradient(90deg, #111, #4c4a46 45%, #151515); }
-.lamps { position: absolute; bottom: 100%; left: 8%; right: 8%; height: 1.3em; display: flex; justify-content: space-around; pointer-events: none; }
-.lamps i { position: relative; width: 2em; height: .7em; margin-top: .1em; border-radius: .15em .15em .5em .5em; background: linear-gradient(#2b2b29, #121211); }
-.lamps i::after { content: ""; position: absolute; left: 50%; top: 100%; width: .16em; height: .55em; background: #1b1b1a; }
-.lamps i::before { content: ""; position: absolute; left: 50%; top: 80%; width: 5em; height: 4em; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 220, 150, .55), transparent); opacity: 0; transition: opacity 1.2s; }
-.walk[data-time="evening"] .lamps i::before { opacity: .55; }
-.walk[data-time="night"] .lamps i::before { opacity: 1; }
-.poster { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; text-align: center; padding: .5em 1em;
-  color: var(--ink); background: radial-gradient(ellipse at 20% 85%, rgba(120, 90, 50, .12), transparent 55%), radial-gradient(ellipse at 85% 15%, rgba(255, 255, 255, .25), transparent 50%), var(--paper);
-  border: .42em solid #1f3328; box-shadow: inset 0 0 0 .14em rgba(201, 164, 92, .85), inset 0 0 1.4em rgba(60, 40, 20, .18); animation: posterIn .7s ease both; }
+/* The sale banner: a printed flex sheet tied across the upper floor, above the name sign, moving in the breeze. */
+.board { position: absolute; z-index: 1; perspective: 40em; }
+.ropes i { position: absolute; width: 1.6em; height: .12em; background: #6b5a41; border-radius: 1em; transform-origin: 0 50%; }
+.ropes i:nth-child(1) { left: .55em; top: .55em; transform: rotate(-150deg); }
+.ropes i:nth-child(2) { right: -1.05em; top: .55em; transform: rotate(-30deg); transform-origin: 0 50%; }
+.ropes i:nth-child(3) { left: .55em; bottom: .55em; transform: rotate(150deg); }
+.ropes i:nth-child(4) { right: -1.05em; bottom: .55em; transform: rotate(30deg); }
+.poster { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; text-align: center; padding: .4em 1.6em;
+  color: var(--ink); background: linear-gradient(170deg, rgba(255, 255, 255, .22), transparent 40%, rgba(0, 0, 0, .06)), var(--paper);
+  border-radius: .12em; box-shadow: 0 .5em .8em -.3em rgba(25, 15, 5, .45), inset 0 0 0 .32em var(--accent), inset 0 0 0 .44em var(--paper), inset 0 0 0 .5em color-mix(in srgb, var(--accent) 50%, transparent);
+  transform-origin: 50% 0; will-change: transform; animation: posterIn .7s ease both, billow 4.6s ease-in-out .7s infinite; }
 @keyframes posterIn { from { opacity: 0; } to { opacity: 1; } }
-.seams { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(0, 0, 0, .08) calc(25% - 1px) 25%); }
-.bTitle { position: relative; font-family: var(--font-serif), serif; font-weight: 600; font-size: 1.9em; line-height: 1.02; color: var(--accent); }
-.bSub { position: relative; margin-top: .3em; font-size: 1em; line-height: 1.25; opacity: .85; }
-.bRow { position: relative; margin-top: .55em; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3em .8em; font-size: .78em; letter-spacing: .14em; text-transform: uppercase; }
+/* Tied at the corners, the sheet bellies out and settles as gusts pass. */
+@keyframes billow {
+  0%, 100% { transform: rotateX(0) skewX(0) scaleY(1); }
+  22% { transform: rotateX(7deg) skewX(-.8deg) scaleY(.985); }
+  38% { transform: rotateX(2deg) skewX(.5deg) scaleY(.995); }
+  55% { transform: rotateX(9deg) skewX(.9deg) scaleY(.98); }
+  75% { transform: rotateX(3deg) skewX(-.4deg) scaleY(.995); }
+}
+/* Soft creases and highlights rolling across the vinyl. */
+.folds { position: absolute; top: 0; bottom: 0; left: -100%; width: 300%; pointer-events: none; will-change: transform; animation: ripple 3.2s linear infinite;
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, .1) 6%, rgba(255, 255, 255, .16) 11%, rgba(0, 0, 0, 0) 16.666%); }
+@keyframes ripple { from { transform: translateX(0); } to { transform: translateX(33.333%); } }
+.eyelets i { position: absolute; width: .42em; height: .42em; border-radius: 50%; background: radial-gradient(circle, #3a3a38 35%, #c9c4b8 40%, #8d887c 70%); }
+.eyelets i:nth-child(1) { left: .35em; top: .35em; }
+.eyelets i:nth-child(2) { right: .35em; top: .35em; }
+.eyelets i:nth-child(3) { left: .35em; bottom: .35em; }
+.eyelets i:nth-child(4) { right: .35em; bottom: .35em; }
+.bTitle { position: relative; font-family: var(--font-serif), serif; font-weight: 700; font-size: 1.9em; line-height: 1.02; color: var(--accent); }
+.bSub { position: relative; margin-top: .25em; font-size: 1em; line-height: 1.25; opacity: .9; }
+.bRow { position: relative; margin-top: .45em; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3em .8em; font-size: .78em; letter-spacing: .14em; text-transform: uppercase; }
 .bCode { border: 1px dashed currentColor; border-radius: 1em; padding: .15em .7em; }
 .bCode b { letter-spacing: .2em; }
 .bShop { text-decoration: underline; text-underline-offset: .3em; }
-.lit { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s; background: radial-gradient(ellipse at 50% -15%, rgba(255, 214, 150, .4), transparent 62%); }
-.walk[data-time="evening"] .lit { opacity: .7; }
-.walk[data-time="night"] .lit { opacity: 1; background: radial-gradient(ellipse at 50% -15%, rgba(255, 214, 150, .42), transparent 62%), linear-gradient(transparent 35%, rgba(12, 17, 44, .45)); }
+.lit { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s; background: linear-gradient(rgba(40, 20, 50, .18), rgba(40, 20, 50, .18)); }
+.walk[data-time="evening"] .lit { opacity: .6; }
+.walk[data-time="night"] .lit { opacity: 1; background: radial-gradient(ellipse at 50% 120%, rgba(255, 214, 150, .3), transparent 60%), linear-gradient(rgba(12, 17, 44, .42), rgba(12, 17, 44, .42)); }
 
 @media (prefers-reduced-motion: reduce) {
-  .cloud, .blade, .bougain, .petal, .chev, .intro { animation: none; }
+  .cloud, .blade, .bougain, .petal, .chev, .intro, .poster, .folds { animation: none; }
   .petals { display: none; }
 }

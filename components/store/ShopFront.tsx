@@ -66,7 +66,7 @@ function paintGrain(c: HTMLCanvasElement) {
 
 /** The home page opens on a vintage flower shop on a Lahore lane. One tap on the door, or the first scroll down, plays the
  *  whole entry as a fixed-length animation (the door opens, you glide in, "come in"), then the page lands on the products. */
-/** Poster colours for each banner theme, as paper pasted on a billboard. */
+/** Print colours for each banner theme, on the flex banner over the shop sign. */
 const POSTER: Record<string, { paper: string; ink: string; accent: string }> = {
   blush: { paper: "#f6dcd8", ink: "#3a1d24", accent: "#8a2a3b" },
   butter: { paper: "#f8e9b8", ink: "#3a2c12", accent: "#8a5a12" },
@@ -115,11 +115,8 @@ export default function ShopFront({ pics, banners = [] }: { pics: Pic[]; banners
       hdr = (document.querySelector("header") as HTMLElement | null)?.offsetHeight ?? 0;
       W.style.setProperty("--hdr", `${hdr}px`);
       const w0 = C.clientWidth, h0 = C.clientHeight, a = w0 / h0;
-      let w = Math.min(1800, Math.max(780, 900 * a));
+      const w = Math.min(1800, Math.max(780, 900 * a));
       const B = board.current;
-      // With a sale on, frame the street so the billboard has room: sky above the roof on tall screens, the brick wall on wide ones.
-      if (B && a < 1.2) w = Math.max(w, 1217 * a);
-      if (B && a >= 1.2) w = Math.max(w, 1520);
       const h = w / a;
       vb = { x: 800 - w / 2, y: 872 - h, w, h };
       K = w0 / w;
@@ -127,11 +124,10 @@ export default function ShopFront({ pics, banners = [] }: { pics: Pic[]; banners
       place(DW, 748, 522, 104, 268);
       place(BW, 1136, 454, 48, 62);
       if (B) {
-        const roof = a < 1.2, bx = roof ? 548 : Math.max(vb.x + 24, -140), bw = roof ? 504 : 444 - bx, by = roof ? vb.y + 18 : 112, bh = roof ? -172 - by : 190;
-        place(B, bx, by, bw, bh);
-        B.dataset.mount = roof ? "roof" : "wall";
-        B.style.setProperty("--leg", `${(roof ? -150 - (by + bh) : 0) * K}px`);
-        B.style.fontSize = `${Math.min(bw * K / 24, bh * K / 7)}px`;
+        // A flex banner tied across the upper floor, just above the gilded name sign and its lamps.
+        const bw = 600, bh = 136;
+        place(B, 800 - bw / 2, 146, bw, bh);
+        B.style.fontSize = `${Math.min((bw * K) / 26, (bh * K) / 7)}px`;
       }
       C.style.transformOrigin = `${(800 - vb.x) * K}px ${(656 - vb.y) * K}px`;
       maxZoom = Math.max(3, (1.4 * h0) / (268 * K));
@@ -242,26 +238,26 @@ export default function ShopFront({ pics, banners = [] }: { pics: Pic[]; banners
               <svg ref={door} className={s.door} viewBox="0 0 104 268" aria-hidden dangerouslySetInnerHTML={{ __html: art.door }} />
             </div>
             <div ref={bladeWrap} className={s.ovl} aria-hidden><svg className={s.blade} viewBox="0 0 48 62" dangerouslySetInnerHTML={{ __html: art.blade }} /></div>
-            <svg className={s.bougain} viewBox="0 0 500 420" aria-hidden dangerouslySetInnerHTML={{ __html: art.bougain }} />
             {hasBoard && (() => {
               const b = banners[bi % banners.length], c = POSTER[b.theme] ?? POSTER.blush;
               return (
                 <div ref={board} className={s.board} style={{ "--paper": c.paper, "--ink": c.ink, "--accent": c.accent } as React.CSSProperties}>
-                  <span className={s.legs} aria-hidden><i /><i /></span>
-                  <span className={s.lamps} aria-hidden><i /><i /><i /></span>
+                  <span className={s.ropes} aria-hidden><i /><i /><i /><i /></span>
                   <Link href={b.link || "/shop"} className={s.poster} key={b.id}>
-                    <span className={s.seams} aria-hidden />
+                    <span className={s.folds} aria-hidden />
                     <span className={s.bTitle}>{b.title}</span>
                     {b.subtitle && <span className={s.bSub}>{b.subtitle}</span>}
                     <span className={s.bRow}>
                       {b.code && <span className={s.bCode}>Code <b>{b.code}</b></span>}
                       <span className={s.bShop}>Shop now →</span>
                     </span>
+                    <span className={s.eyelets} aria-hidden><i /><i /><i /><i /></span>
                     <span className={s.lit} aria-hidden />
                   </Link>
                 </div>
               );
             })()}
+            <svg className={s.bougain} viewBox="0 0 500 420" aria-hidden dangerouslySetInnerHTML={{ __html: art.bougain }} />
           </div>
         </div>
         <canvas ref={grain} className={s.grain} aria-hidden />
