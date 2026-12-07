@@ -18,10 +18,10 @@ const LINKS = [
 function Drop({ label, open, set, children }: { label: string; open: boolean; set: (v: boolean) => void; children: React.ReactNode }) {
   return (
     <div className="relative" onMouseEnter={() => set(true)} onMouseLeave={() => set(false)}>
-      <button className="flex items-center gap-1 py-7 uppercase tracking-[0.12em] hover:text-forest-600" onClick={() => set(!open)} aria-expanded={open}>
-        {label} <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.5} />
+      <button className="tb-navlink flex items-center gap-1 py-5" onClick={() => set(!open)} aria-expanded={open}>
+        {label} <ChevronDown className="h-3 w-3" strokeWidth={1.5} />
       </button>
-      {open && <div className="absolute left-0 top-full w-64 border border-line bg-cream-50 py-3 shadow-[0_12px_30px_-18px_rgba(0,0,0,0.25)]">{children}</div>}
+      {open && <div className="absolute left-1/2 top-full w-64 -translate-x-1/2 border border-line bg-cream-50 py-3 text-forest-900 shadow-[0_12px_30px_-18px_rgba(0,0,0,0.25)]">{children}</div>}
     </div>
   );
 }
@@ -47,44 +47,37 @@ export default function Header({ occasions, announcement, whatsapp }: { occasion
     return () => { document.body.style.overflow = ""; };
   }, [menu]);
 
-  const bag = (
-    <button onClick={() => setOpen(true)} className="flex items-center gap-2 py-2 text-[13px] uppercase tracking-[0.12em]" aria-label={`Shopping bag, ${count} items`}>
-      <span className="hidden sm:inline">Bag</span>
-      <span className={`grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[11px] tracking-normal ${count ? "bg-forest-900 text-cream-50" : "border border-forest-900/30"}`}>{count}</span>
-    </button>
-  );
-
   return (
     <>
       {announcement && (
         <div className="bg-forest-900 px-4 py-2.5 text-center text-[11px] uppercase tracking-[0.18em] text-cream-100/85">{announcement}</div>
       )}
-      <header className={`sticky top-0 z-40 border-b bg-cream-100 transition-colors ${scrolled ? "border-line" : "border-transparent"}`}>
-        <div className="container-x grid h-[68px] grid-cols-[1fr_auto_1fr] items-center md:h-[84px]">
-          {/* left */}
-          <div className="flex items-center">
-            <button className="-ml-2 p-2 lg:hidden" aria-label="Open menu" onClick={() => setMenu(true)}>
+      {/* One slim row: logo, links, bag. Over the home page shop front it takes on the time of day (see .tb-header in globals.css). */}
+      <header className={`tb-header sticky top-0 z-40 border-b ${scrolled ? "border-line" : "border-transparent"}`}>
+        <div className="container-x flex h-[56px] items-center justify-between gap-4 md:h-[60px]">
+          <Link href="/" aria-label="The Bouquets, home" className="relative shrink-0">
+            <Logo tone="green" className="tb-logo-day h-[38px] md:h-[42px]" priority />
+            <span className="tb-logo-night absolute inset-0"><Logo tone="light" className="h-[38px] md:h-[42px]" /></span>
+          </Link>
+
+          <nav className="hidden items-center gap-6 lg:flex xl:gap-8">
+            <Drop label="Categories" open={catOpen} set={setCatOpen}>
+              {CATEGORIES.map((c) => <Link key={c.type} href={`/shop?type=${c.type}`} className={dropItem}>{c.label}</Link>)}
+              <Link href="/shop" className={`${dropItem} mt-1 border-t border-line pt-3`}>Shop everything</Link>
+            </Drop>
+            <Drop label="Occasions" open={occOpen} set={setOccOpen}>
+              {occasions.map((o) => <Link key={o.slug} href={`/occasions/${o.slug}`} className={dropItem}>{o.name}</Link>)}
+            </Drop>
+            <Link href="/make-your-own" className="tb-navlink py-5">Custom orders</Link>
+            <a href={waLink(whatsapp, "Hi The Bouquets! ")} target="_blank" rel="noreferrer" className="tb-navlink py-5">WhatsApp</a>
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-1">
+            <button onClick={() => setOpen(true)} aria-label={`Shopping bag, ${count} items`}
+              className={`tb-bag grid h-[34px] min-w-[34px] place-items-center rounded-full px-2 text-[12px] ${count ? "tb-bag-full" : ""}`}>{count}</button>
+            <button className="-mr-2 p-2 lg:hidden" aria-label="Open menu" onClick={() => setMenu(true)}>
               <Menu className="h-[22px] w-[22px]" strokeWidth={1.4} />
             </button>
-            <nav className="hidden items-center gap-7 text-[13px] uppercase tracking-[0.12em] lg:flex">
-              <Drop label="Categories" open={catOpen} set={setCatOpen}>
-                {CATEGORIES.map((c) => <Link key={c.type} href={`/shop?type=${c.type}`} className={dropItem}>{c.label}</Link>)}
-                <Link href="/shop" className={`${dropItem} mt-1 border-t border-line pt-3`}>Shop everything</Link>
-              </Drop>
-              <Drop label="Occasions" open={occOpen} set={setOccOpen}>
-                {occasions.map((o) => <Link key={o.slug} href={`/occasions/${o.slug}`} className={dropItem}>{o.name}</Link>)}
-              </Drop>
-            </nav>
-          </div>
-
-          {/* logo */}
-          <Link href="/" aria-label="The Bouquets, home"><Logo tone="green" className="h-[46px] md:h-[60px]" priority /></Link>
-
-          {/* right */}
-          <div className="flex items-center justify-end gap-6">
-            <Link href="/make-your-own" className="hidden text-[13px] uppercase tracking-[0.12em] hover:text-forest-600 lg:block">Custom orders</Link>
-            <a href={waLink(whatsapp, "Hi The Bouquets! ")} target="_blank" rel="noreferrer" className="hidden text-[13px] uppercase tracking-[0.12em] hover:text-forest-600 lg:block">WhatsApp</a>
-            {bag}
           </div>
         </div>
       </header>
@@ -92,7 +85,7 @@ export default function Header({ occasions, announcement, whatsapp }: { occasion
       {/* mobile menu */}
       <div className={`fixed inset-0 z-50 lg:hidden ${menu ? "" : "pointer-events-none"}`} aria-hidden={!menu}>
         <div className={`absolute inset-0 bg-black/30 transition-opacity duration-300 ${menu ? "opacity-100" : "opacity-0"}`} onClick={() => setMenu(false)} />
-        <div className={`absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col bg-cream-50 transition-transform duration-300 ${menu ? "translate-x-0" : "-translate-x-full"}`}>
+        <div className={`absolute inset-y-0 right-0 flex w-[86%] max-w-sm flex-col bg-cream-50 transition-transform duration-300 ${menu ? "translate-x-0" : "translate-x-full"}`}>
           <div className="flex h-[68px] items-center justify-between border-b border-line px-5">
             <Logo tone="green" className="h-10" />
             <button onClick={() => setMenu(false)} aria-label="Close menu" className="-mr-2 p-2"><X className="h-5 w-5" strokeWidth={1.4} /></button>

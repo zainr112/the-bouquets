@@ -19,6 +19,8 @@ function lahoreTime(): Time {
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/** Gentler at both ends than the cubic, for the long glide toward the door. */
+const sine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 
 /** Door chime from Web Audio, no file. Browsers only allow sound after the first tap or key press. */
 let audio: AudioContext | null = null;
@@ -72,10 +74,13 @@ export default function ShopFront({ pics }: { pics: Pic[] }) {
   const doorWrap = useRef<HTMLDivElement>(null), door = useRef<SVGSVGElement>(null), bladeWrap = useRef<HTMLDivElement>(null);
   const light = useRef<HTMLDivElement>(null), welcome = useRef<HTMLDivElement>(null), hint = useRef<HTMLDivElement>(null), grain = useRef<HTMLCanvasElement>(null);
   const glide = useRef<() => void>(() => {});
+  const timeRef = useRef<Time>("morning");
+  const toneRef = useRef<(p: number) => void>(() => {});
 
   useEffect(() => {
-    setTime(lahoreTime());
-    const id = setInterval(() => setTime(lahoreTime()), 10 * 60 * 1000);
+    const update = () => { const t = lahoreTime(); timeRef.current = t; setTime(t); toneRef.current(-1); };
+    update();
+    const id = setInterval(update, 10 * 60 * 1000);
     return () => clearInterval(id);
   }, []);
 
@@ -104,15 +109,26 @@ export default function ShopFront({ pics }: { pics: Pic[] }) {
       paintGrain(G);
     };
 
-    let cur = 0, target = 0, running = false, last = 0, rung = false, greeted = false;
+    let cur = 0, target = 0, running = false, last = 0, rung = false, greeted = false, inScene: boolean | null = null;
+    // While the street is on screen the site header takes on its time of day; once inside, it goes back to cream.
+    const tone = (p: number) => {
+      const on = (p < 0 ? cur : p) < 0.66;
+      if (on === inScene && p >= 0) return;
+      inScene = on;
+      if (on) document.documentElement.dataset.shopTone = timeRef.current;
+      else delete document.documentElement.dataset.shopTone;
+    };
+    toneRef.current = tone;
     const progress = () => {
       const r = W.getBoundingClientRect();
       return clamp((hdr - r.top) / (r.height - Pn.clientHeight));
     };
     const draw = (p: number) => {
-      const open = ease(clamp(p / 0.3)), zoom = ease(clamp((p - 0.16) / 0.64)), fade = clamp((p - 0.62) / 0.22), w = clamp((p - 0.72) / 0.16);
+      // The door opens first, the walk toward it overlaps, and the light comes up as you reach it.
+      const open = sine(clamp(p / 0.26)), zoom = sine(clamp((p - 0.1) / 0.68)), fade = sine(clamp((p - 0.58) / 0.28)), w = sine(clamp((p - 0.74) / 0.18));
       D.style.transform = `rotateY(${(-98 * open).toFixed(2)}deg)`;
-      C.style.transform = reduce ? "" : `scale(${(1 + zoom * (maxZoom - 1)).toFixed(4)})`;
+      // Zooming by a constant ratio per step feels even all the way in; a straight line speeds up near the end.
+      C.style.transform = reduce ? "" : `scale(${Math.pow(maxZoom, zoom).toFixed(4)})`;
       Lt.style.opacity = fade.toFixed(3);
       G.style.opacity = (1 - fade).toFixed(3);
       Wl.style.opacity = w.toFixed(3);
@@ -121,12 +137,13 @@ export default function ShopFront({ pics }: { pics: Pic[] }) {
       if (open > 0.15 && !rung) { rung = true; chime(); }
       if (w > 0.5 && !greeted) { greeted = true; chime(true); }
       if (p < 0.02) { rung = false; greeted = false; }
+      tone(p);
     };
     // Scroll is eased toward, so the walk in glides even on a jumpy trackpad or a flick on a phone.
     const tick = (t: number) => {
       const dt = Math.min(64, t - (last || t));
       last = t;
-      cur += (target - cur) * (1 - Math.pow(0.86, dt / 16.7));
+      cur += (target - cur) * (1 - Math.pow(0.89, dt / 16.7));
       if (Math.abs(target - cur) < 0.0004) cur = target;
       draw(cur);
       if (cur !== target) requestAnimationFrame(tick);
@@ -138,8 +155,8 @@ export default function ShopFront({ pics }: { pics: Pic[] }) {
     glide.current = () => {
       unlockAudio();
       chime(); rung = true;
-      const start = window.scrollY, end = start + W.getBoundingClientRect().bottom - Pn.clientHeight - hdr, dur = 2200, t0 = performance.now();
-      const step = (t: number) => { const k = clamp((t - t0) / dur); window.scrollTo(0, start + (end - start) * ease(k)); if (k < 1) requestAnimationFrame(step); };
+      const start = window.scrollY, end = start + W.getBoundingClientRect().bottom - Pn.clientHeight - hdr, dur = 3000, t0 = performance.now();
+      const step = (t: number) => { const k = clamp((t - t0) / dur); window.scrollTo(0, start + (end - start) * sine(k)); if (k < 1) requestAnimationFrame(step); };
       requestAnimationFrame(step);
     };
 
@@ -154,6 +171,7 @@ export default function ShopFront({ pics }: { pics: Pic[] }) {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       unlock.forEach((e) => window.removeEventListener(e, unlockAudio));
+      delete document.documentElement.dataset.shopTone;
     };
   }, []);
 
