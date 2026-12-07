@@ -1,0 +1,724 @@
+/* Drawing of the vintage shop front on the home page. Pure string building, no randomness
+   at run time (seeded), so the server and the browser draw exactly the same picture. */
+export type Pic = { image: string; type: string };
+type Stop = [number, string, number?];
+
+export function shopArt(P: Pic[]) {
+  const pic = (x: Pic) => x.image.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const by = (...t: string[]) => P.filter((p) => t.includes(p.type));
+  const bq = by("BOUQUET", "FLOWERS"),
+    ck = by("CAKE", "BOX");
+  let seed = 11;
+  const rnd = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const pick = <T>(a: T[]): T => a[(rnd() * a.length) | 0];
+
+  /* ---------- gradients ---------- */
+  const lg = (id: string, stops: Stop[], x2 = 0, y2 = 1) =>
+    `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join("")}</linearGradient>`;
+  const rg = (id: string, stops: Stop[], cx = 0.5, cy = 0.5) =>
+    `<radialGradient id="${id}" cx="${cx}" cy="${cy}" r=".5">${stops.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join("")}</radialGradient>`;
+  const defs = [
+    lg("gGold", [
+      [0, "#fff4c8"],
+      [0.36, "#e6bb5e"],
+      [0.52, "#93641f"],
+      [0.7, "#f2d17c"],
+      [1, "#86591d"],
+    ]),
+    lg(
+      "gGoldH",
+      [
+        [0, "#8a5f22"],
+        [0.3, "#f6dc8c"],
+        [0.5, "#b88a3a"],
+        [0.75, "#fff1c1"],
+        [1, "#8a5f22"],
+      ],
+      1,
+      0,
+    ),
+    lg("gPlaster", [
+      [0, "#f0e2c6"],
+      [1, "#e0cba5"],
+    ]),
+    lg("gWood", [
+      [0, "#31503e"],
+      [1, "#1b2e23"],
+    ]),
+    lg(
+      "gWoodH",
+      [
+        [0, "#18291f"],
+        [0.45, "#365744"],
+        [1, "#18291f"],
+      ],
+      1,
+      0,
+    ),
+    lg("gInt", [
+      [0, "#8a5d3c"],
+      [0.55, "#5e3d28"],
+      [1, "#3a251a"],
+    ]),
+    lg(
+      "gRefl",
+      [
+        [0, "#fff", 0],
+        [0.27, "#fff", 0.26],
+        [0.29, "#fff", 0.04],
+        [0.44, "#fff", 0.14],
+        [0.48, "#fff", 0],
+        [1, "#fff", 0.05],
+      ],
+      1,
+      1,
+    ),
+    lg("gSkyR", [
+      [0, "#c4dcea", 0.5],
+      [0.45, "#c4dcea", 0],
+    ]),
+    lg(
+      "gZinc",
+      [
+        [0, "#79838a"],
+        [0.28, "#e9eef0"],
+        [0.55, "#a3adb3"],
+        [1, "#5f686e"],
+      ],
+      1,
+      0,
+    ),
+    lg("gAwn", [
+      [0, "#000", 0.42],
+      [0.5, "#000", 0.05],
+      [1, "#fff", 0.14],
+    ]),
+    lg("gCast", [
+      [0, "#2a1a0c", 0.55],
+      [1, "#2a1a0c", 0],
+    ]),
+    lg(
+      "gIron",
+      [
+        [0, "#0b0b0b"],
+        [0.42, "#55534f"],
+        [1, "#101010"],
+      ],
+      1,
+      0,
+    ),
+    lg(
+      "gTerra",
+      [
+        [0, "#8b4529"],
+        [0.35, "#d98058"],
+        [1, "#6f351f"],
+      ],
+      1,
+      0,
+    ),
+    lg("gStone", [
+      [0, "#ece3d3"],
+      [1, "#c9bca6"],
+    ]),
+    lg("gBrickShade", [
+      [0, "#000", 0],
+      [0.7, "#000", 0.05],
+      [1, "#000", 0.25],
+    ]),
+    lg("gGlassUp", [
+      [0, "#5d7486"],
+      [0.5, "#2c3b48"],
+      [1, "#1f2a33"],
+    ]),
+    lg(
+      "gRake",
+      [
+        [0, "#fff8e8", 0.9],
+        [0.6, "#fff8e8", 0],
+        [1, "#fff8e8", 0],
+      ],
+      1,
+      1,
+    ),
+    lg("gWicker", [
+      [0, "#d8b57a"],
+      [1, "#a47b45"],
+    ]),
+    lg("gLeather", [
+      [0, "#7a4a2a"],
+      [1, "#4a2a16"],
+    ]),
+    rg("gWarm", [
+      [0, "#ffd690", 0.95],
+      [0.45, "#ffb35c", 0.38],
+      [1, "#ff9a3c", 0],
+    ]),
+    rg(
+      "gBall",
+      [
+        [0, "#8bb062"],
+        [0.65, "#3f6630"],
+        [1, "#22391b"],
+      ],
+      0.38,
+      0.32,
+    ),
+    rg("gStain", [
+      [0, "#a88a5c", 0.22],
+      [1, "#a88a5c", 0],
+    ]),
+    rg(
+      "gBulb",
+      [
+        [0, "#fff8de"],
+        [1, "#f2c66a"],
+      ],
+      0.4,
+      0.35,
+    ),
+    rg(
+      "fRed",
+      [
+        [0, "#e0465e"],
+        [0.6, "#b0162f"],
+        [1, "#6e0a1b"],
+      ],
+      0.38,
+      0.32,
+    ),
+    rg(
+      "fPink",
+      [
+        [0, "#ffd0dc"],
+        [0.6, "#f08aa6"],
+        [1, "#c1557a"],
+      ],
+      0.38,
+      0.32,
+    ),
+    rg(
+      "fWhite",
+      [
+        [0, "#ffffff"],
+        [0.7, "#f3ece0"],
+        [1, "#cdbfa8"],
+      ],
+      0.38,
+      0.32,
+    ),
+    rg(
+      "fPeach",
+      [
+        [0, "#ffe2c8"],
+        [0.6, "#f7ac84"],
+        [1, "#d07450"],
+      ],
+      0.38,
+      0.32,
+    ),
+    rg(
+      "fSun",
+      [
+        [0, "#ffe58a"],
+        [0.7, "#f4b41c"],
+        [1, "#c98306"],
+      ],
+      0.4,
+      0.35,
+    ),
+    rg(
+      "fLilac",
+      [
+        [0, "#e9d6f5"],
+        [0.6, "#b58ad6"],
+        [1, "#7d55a8"],
+      ],
+      0.4,
+      0.35,
+    ),
+    `<clipPath id="cBuilt"><rect x="-400" y="-90" width="870" height="1200"/><polygon points="458,-4 1142,-4 1096,-160 504,-160"/><rect x="742" y="-152" width="116" height="160"/><rect x="1004" y="-252" width="58" height="260"/><rect x="460" y="-10" width="680" height="1200"/><rect x="1130" y="80" width="900" height="1200"/></clipPath>`,
+  ].join("");
+
+  /* ---------- helpers ---------- */
+  const rect = (x: number, y: number, w: number, h: number, f: string, extra = "") =>
+    `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" fill="${f}" ${extra}/>`;
+  function flowers(cx: number, by: number, w: number, h: number, kinds: string[], n: number) {
+    let s = "",
+      heads = "",
+      leaves = "";
+    for (let i = 0; i < n; i++) {
+      const x = cx + (rnd() - 0.5) * w,
+        y = by - h * 0.2 - rnd() * h * 0.8,
+        k = pick(kinds),
+        r = k === "baby" ? 2.2 : 5 + rnd() * 3;
+      s += `<path d="M${r1(cx + (rnd() - 0.5) * w * 0.3)} ${by + 6} Q${r1(cx)} ${r1((by + y) / 2)} ${r1(x)} ${r1(y)}" stroke="#3f6a2c" stroke-width="1.2" fill="none"/>`;
+      if (i % 2 === 0)
+        leaves += `<ellipse cx="${r1(x + (rnd() - 0.5) * 10)}" cy="${r1(y + 8)}" rx="7" ry="2.8" fill="${pick(["#4f7a36", "#3c6229", "#5f8c42"])}" transform="rotate(${r1(rnd() * 140 - 70)} ${r1(x)} ${r1(y + 8)})"/>`;
+      if (k === "sun")
+        heads += `<circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(r + 1.5)}" fill="url(#fSun)"/><circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(r * 0.48)}" fill="#5a3412"/>`;
+      else if (k === "baby")
+        for (let j = 0; j < 5; j++)
+          heads += `<circle cx="${r1(x + (rnd() - 0.5) * 12)}" cy="${r1(y + (rnd() - 0.5) * 10)}" r="${r1(1.4 + rnd())}" fill="#fffdf6"/>`;
+      else if (k === "lilac") heads += `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(r * 0.7)}" ry="${r1(r * 1.4)}" fill="url(#fLilac)"/>`;
+      else
+        heads += `<circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(r)}" fill="url(#${k})"/><path d="M${r1(x - r * 0.45)} ${r1(y)} a${r1(r * 0.45)} ${r1(r * 0.45)} 0 1 1 ${r1(r * 0.6)} ${r1(r * 0.3)}" stroke="rgba(60,0,10,.35)" stroke-width=".9" fill="none"/>`;
+    }
+    return s + leaves + heads;
+  }
+  function img(x: number, y: number, w: number, h: number, p: Pic | undefined, frame = "#fff") {
+    if (!p) return "";
+    return `<rect x="${r1(x - 2)}" y="${r1(y - 2)}" width="${r1(w + 4)}" height="${r1(h + 4)}" fill="${frame}" rx="1"/><image href="${pic(p)}" x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" preserveAspectRatio="xMidYMid slice"/>`;
+  }
+
+  let S = `<defs>${defs}</defs>`;
+
+  /* ---------- left neighbour: old brick ---------- */
+  S += rect(-400, -80, 870, 900, "#8e4a36");
+  for (let y = -80, row = 0; y < 790; y += 21, row++) {
+    for (let x = -400 - (row % 2) * 30; x < 470; x += 60) {
+      const c = pick(["#a5573f", "#9a4d37", "#b0614a", "#8d4431", "#a85a3c", "#94503a"]);
+      S += rect(x + 1.5, y + 1.5, 57, 18, c);
+    }
+  }
+  S += rect(-400, -80, 870, 900, "url(#gBrickShade)");
+  S += rect(-400, -92, 870, 22, "#d8ccb6") + rect(-400, -70, 870, 8, "#a59379");
+  for (const wx of [-230, 40, 260]) {
+    S +=
+      rect(wx - 10, 108, 130, 16, "#d6cab3") +
+      rect(wx, 124, 110, 180, "#efe7d6") +
+      rect(wx + 8, 132, 94, 164, "url(#gGlassUp)") +
+      rect(wx + 53, 132, 4, 164, "#efe7d6") +
+      rect(wx + 8, 210, 94, 4, "#efe7d6") +
+      rect(wx + 8, 132, 94, 164, "url(#gRefl)") +
+      rect(wx - 8, 304, 126, 10, "#d6cab3") +
+      rect(wx - 8, 314, 126, 8, "url(#gCast)");
+  }
+  // ground floor: closed old shop with arched window
+  S +=
+    `<path d="M190 770 V600 A115 90 0 0 1 420 600 V770 Z" fill="#3d2a1f"/><path d="M202 762 V604 A103 80 0 0 1 408 604 V762 Z" fill="url(#gInt)"/>
+<path d="M202 762 V604 A103 80 0 0 1 408 604 V762 Z" fill="url(#gRefl)"/><rect x="303" y="530" width="4" height="232" fill="#3d2a1f"/>` +
+    rect(180, 762, 250, 12, "url(#gStone)") +
+    rect(-400, 770, 870, 20, "#6e3a2a");
+  S += `<rect x="460" y="-80" width="9" height="870" fill="#5d5a55"/><rect x="460" y="-80" width="3" height="870" fill="#8d8a84"/>`;
+  // wall lantern
+  S += `<path d="M440 486 h10 v6 h-10z" fill="#1d1d1b"/><path d="M432 492 h26 l-4 34 h-18z" fill="#f4dca0" stroke="#1d1d1b" stroke-width="3"/><rect x="430" y="488" width="30" height="5" fill="#1d1d1b"/>`;
+
+  /* ---------- right neighbour: sage plaster ---------- */
+  S += rect(1130, 90, 900, 700, "#c3ccb4");
+  for (let i = 0; i < 9; i++)
+    S += `<ellipse cx="${r1(1150 + rnd() * 800)}" cy="${r1(150 + rnd() * 600)}" rx="${r1(60 + rnd() * 120)}" ry="${r1(40 + rnd() * 90)}" fill="url(#gStain)"/>`;
+  S += rect(1130, 78, 900, 20, "#e4dccb") + rect(1130, 98, 900, 10, "#9ea691") + rect(1130, 108, 900, 18, "url(#gCast)");
+  for (const wx of [1230, 1470, 1710]) {
+    S += rect(wx - 34, 196, 30, 160, "#7d9bb0") + rect(wx + 104, 196, 30, 160, "#7d9bb0");
+    for (let ly = 204; ly < 352; ly += 9) S += rect(wx - 31, ly, 24, 2.4, "#5f7d92") + rect(wx + 107, ly, 24, 2.4, "#5f7d92");
+    S +=
+      rect(wx, 196, 100, 160, "#f3ede2") +
+      rect(wx + 7, 203, 86, 146, "url(#gGlassUp)") +
+      rect(wx + 48, 203, 4, 146, "#f3ede2") +
+      rect(wx + 7, 203, 86, 146, "url(#gRefl)") +
+      rect(wx - 6, 356, 112, 9, "#e4dccb") +
+      rect(wx - 6, 365, 112, 8, "url(#gCast)");
+  }
+  S +=
+    `<path d="M1440 790 V610 A45 45 0 0 1 1530 610 V790Z" fill="#f0ead9"/><path d="M1448 790 V612 A37 37 0 0 1 1522 612 V790Z" fill="#3c5e78"/>
+<path d="M1452 606 A33 33 0 0 1 1518 606 Z" fill="url(#gGlassUp)"/>` +
+    rect(1454, 620, 26, 74, "#33536b") +
+    rect(1490, 620, 26, 74, "#33536b") +
+    rect(1454, 704, 26, 74, "#33536b") +
+    rect(1490, 704, 26, 74, "#33536b") +
+    `<circle cx="1512" cy="700" r="3.5" fill="url(#gGold)"/>`;
+  S +=
+    rect(1590, 580, 190, 180, "#f0ead9") +
+    rect(1598, 588, 174, 164, "url(#gInt)") +
+    rect(1598, 588, 174, 164, "url(#gRefl)") +
+    rect(1682, 588, 4, 164, "#f0ead9") +
+    rect(1584, 758, 202, 10, "url(#gStone)");
+  S += rect(1130, 768, 900, 22, "#9fa892") + rect(1130, 100, 24, 690, "url(#gCast)");
+  // shop casts a soft shadow on the right neighbour
+  S += lg(
+    "gSideSh",
+    [
+      [0, "#2a1a0c", 0.35],
+      [1, "#2a1a0c", 0],
+    ],
+    1,
+    0,
+  );
+  S += `<rect x="1130" y="98" width="40" height="692" fill="url(#gSideSh)"/>`;
+
+  /* ---------- roof, dormer and chimney (seen on taller screens) ---------- */
+  S += rect(1010, -230, 46, 120, "#9a4d37") + rect(1004, -238, 58, 12, "#7a7466") + rect(1016, -252, 12, 16, "#8d4a35") + rect(1036, -252, 12, 16, "#8d4a35");
+  S += lg("gSlate", [
+    [0, "#5d6670"],
+    [1, "#3d454e"],
+  ]);
+  S += `<polygon points="458,-4 1142,-4 1096,-150 504,-150" fill="url(#gSlate)"/>`;
+  for (let y = -12, row = 0; y > -150; y -= 11, row++) {
+    const inset = (-y / 146) * 46;
+    for (let x = 458 + inset - (row % 2) * 9; x < 1142 - inset; x += 18)
+      S += `<path d="M${r1(x)} ${y} q9 7 18 0" stroke="rgba(20,26,32,.45)" stroke-width="1.2" fill="none"/>`;
+  }
+  S += rect(498, -158, 604, 10, "#2f353c");
+  S +=
+    rect(752, -112, 96, 96, "#efe5d2") +
+    `<polygon points="742,-110 800,-150 858,-110" fill="#e3d6bd"/><polygon points="752,-112 800,-142 848,-112" fill="#c9b99c"/>` +
+    rect(762, -102, 76, 80, "url(#gGlassUp)") +
+    rect(798, -102, 4, 80, "#efe5d2") +
+    rect(762, -64, 76, 4, "#efe5d2") +
+    rect(762, -102, 76, 80, "url(#gRefl)");
+  S += `<ellipse cx="800" cy="-60" rx="70" ry="60" fill="url(#gWarm)" class="glow"/>`;
+
+  /* ---------- the shop: upper floor ---------- */
+  S += rect(470, 30, 660, 310, "url(#gPlaster)");
+  for (let i = 0; i < 7; i++)
+    S += `<ellipse cx="${r1(500 + rnd() * 600)}" cy="${r1(60 + rnd() * 240)}" rx="${r1(50 + rnd() * 90)}" ry="${r1(30 + rnd() * 60)}" fill="url(#gStain)"/>`;
+  // cornice with dentils
+  S += rect(458, -4, 684, 16, "#efe5d2") + rect(458, 10, 684, 3, "#bfae8f") + rect(464, 13, 672, 13, "#e3d6bd") + rect(464, 26, 672, 4, "#b19d7c");
+  for (let x = 470; x < 1130; x += 16) S += rect(x, 30, 9, 9, "#e8dcc5") + rect(x + 9, 30, 2, 9, "#bba989");
+  S += rect(470, 39, 660, 26, "url(#gCast)");
+  // upper window with shutters and lace curtain
+  S += rect(646, 92, 62, 172, "#5f7d63") + rect(892, 92, 62, 172, "#5f7d63");
+  for (let ly = 100; ly < 258; ly += 8) S += rect(651, ly, 52, 2.6, "#47604b") + rect(897, ly, 52, 2.6, "#47604b");
+  S += rect(700, 84, 200, 12, "#e8dcc5") + rect(710, 96, 180, 168, "#f4eee2") + rect(718, 104, 164, 152, "url(#gGlassUp)");
+  S += `<path d="M718 104 h70 v152 q-22 -40 -14 -90 q4 -36 -56 -62z" fill="#f7f1e4" opacity=".85"/><path d="M882 104 h-70 v152 q22 -40 14 -90 q-4 -36 56 -62z" fill="#f7f1e4" opacity=".85"/>`;
+  S += rect(797, 104, 6, 152, "#f4eee2") + rect(718, 176, 164, 5, "#f4eee2") + rect(718, 104, 164, 152, "url(#gRefl)");
+  S += rect(696, 264, 208, 30, "url(#gWood)") + rect(696, 264, 208, 4, "#46695a") + rect(696, 294, 208, 10, "url(#gCast)");
+  S += `<g>${flowers(800, 266, 196, 34, ["fRed", "fPink", "fRed", "fWhite"], 26)}</g>`;
+  // trailing ivy from the window box
+  for (let k = 0; k < 7; k++) {
+    const x0 = 706 + k * 31 + rnd() * 10,
+      len = 20 + rnd() * 34;
+    for (let j = 0; j < len; j += 6)
+      S += `<ellipse cx="${r1(x0 + Math.sin(j / 7) * 4)}" cy="${r1(294 + j)}" rx="4.2" ry="2.6" fill="${pick(["#4b7a35", "#3a6328", "#5c8e43"])}" transform="rotate(${r1(rnd() * 90 - 45)} ${r1(x0)} ${r1(294 + j)})"/>`;
+  }
+  // rain streaks under sills
+  S += `<rect x="712" y="304" width="176" height="24" fill="url(#gStain)" opacity=".7"/>`;
+  // wisteria hanging from the cornice on the left
+  S += `<path d="M470 44 Q540 60 600 46 T690 52" stroke="#5b4630" stroke-width="3" fill="none"/>`;
+  for (let k = 0; k < 14; k++) {
+    const x = 478 + k * 15 + rnd() * 8,
+      y = 46 + Math.sin(k) * 5,
+      l = 30 + rnd() * 60;
+    S += `<path d="M${r1(x - 7)} ${r1(y)} Q${r1(x)} ${r1(y + l * 1.2)} ${r1(x + 7)} ${r1(y)} Z" fill="url(#fLilac)" opacity=".95"/>`;
+    S += `<ellipse cx="${r1(x + 6)}" cy="${r1(y + 4)}" rx="9" ry="3.4" fill="#5d8a40" transform="rotate(${r1(rnd() * 60 - 30)} ${r1(x + 6)} ${r1(y + 4)})"/>`;
+  }
+
+  /* ---------- fascia and gilded sign ---------- */
+  S += rect(458, 318, 684, 12, "#efe5d2") + rect(458, 330, 684, 4, "#ad9a78") + rect(464, 334, 672, 6, "#d9cbb0");
+  S += rect(484, 340, 632, 80, "url(#gWood)") + `<rect x="484" y="340" width="632" height="80" fill="none" stroke="#0f1c14" stroke-width="3"/>`;
+  S += `<rect x="493" y="348" width="614" height="64" fill="none" stroke="url(#gGoldH)" stroke-width="2"/><rect x="498" y="353" width="604" height="54" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/>`;
+  S += rect(484, 340, 632, 14, "url(#gCast)");
+  const signText = (dx: number, dy: number, fill: string, extra = "") =>
+    `<text x="${800 + dx}" y="${392 + dy}" text-anchor="middle" style="font-family:var(--font-serif)" font-weight="600" font-size="50" letter-spacing="9" fill="${fill}" ${extra}>THE BOUQUETS</text>`;
+  S += signText(2, 3, "#08120c") + signText(-1, -1, "rgba(255,240,200,.35)") + signText(0, 0, "url(#gGold)", 'stroke="#6d4a17" stroke-width=".6"');
+  S += `<text x="800" y="408" text-anchor="middle" style="font-family:var(--font-sans-family)" font-size="10.5" letter-spacing="5" fill="#e4c983">FLOWERS · CAKES · GIFTS · LAHORE</text>`;
+  for (const sx of [530, 1070])
+    S += `<g fill="url(#gGold)"><circle cx="${sx}" cy="380" r="4"/><path d="M${sx - 18} 380 q9 -10 18 0 q9 10 18 0" stroke="url(#gGold)" stroke-width="2" fill="none"/></g>`;
+
+  // little gooseneck lamps that light the sign
+  for (const lx of [600, 800, 1000])
+    S += `<path d="M${lx} 318 v-14 q0 -10 12 -10 h6" stroke="#141414" stroke-width="2.5" fill="none"/><path d="M${lx + 12} 288 l14 0 l6 12 l-26 0z" fill="#1a1a18"/><ellipse cx="${lx + 19}" cy="300" rx="13" ry="2" fill="#f6e3a8"/>`;
+  /* ---------- shopfront ---------- */
+  S += rect(470, 420, 660, 370, "url(#gWood)");
+  // windows
+  const WIN: [number, string, Pic[], Pic[]][] = [
+    [520, "Fresh Flowers", bq.slice(0, 3), bq.slice(3, 5)],
+    [882, "Cakes & Gifts", ck.slice(0, 3), ck.slice(3, 5).length ? ck.slice(3, 5) : bq.slice(5, 7)],
+  ];
+  for (const [wx, word, top, low] of WIN) {
+    const W = 198;
+    S += rect(wx - 8, 520, W + 16, 226, "#16261c") + rect(wx - 4, 524, W + 8, 218, "#3c5d4a");
+    S += `<g>` + rect(wx, 528, W, 210, "url(#gInt)");
+    S += `<ellipse cx="${wx + W / 2}" cy="560" rx="120" ry="70" fill="url(#gWarm)" opacity=".55"/>`;
+    S += rect(wx, 642, W, 6, "#9b6a3e") + rect(wx, 648, W, 5, "rgba(0,0,0,.35)");
+    top.forEach((p, i) => (S += img(wx + 16 + i * 60, 580, 46, 58, p)));
+    low.forEach((p, i) => (S += img(wx + 22 + i * 86, 662, 68, 76, p)));
+    S += rect(wx, 528, W, 40, "url(#gSkyR)") + rect(wx, 528, W, 210, "url(#gRefl)") + `</g>`;
+    S += rect(wx, 566, W, 6, "#2e4a3a") + rect(wx + W / 2 - 3, 528, 6, 38, "#2e4a3a");
+    S += `<text x="${wx + W / 2}" y="557" text-anchor="middle" style="font-family:var(--font-script-family)" font-size="26" fill="url(#gGold)">${word}</text>`;
+    S += rect(wx - 12, 740, W + 24, 10, "url(#gStone)") + rect(wx - 12, 750, W + 24, 6, "url(#gCast)");
+    S +=
+      rect(wx - 4, 756, W + 8, 32, "url(#gWood)") +
+      `<rect x="${wx + 6}" y="761" width="${W - 12}" height="22" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2"/><rect x="${wx + 8}" y="763" width="${W - 16}" height="18" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1"/>`;
+  }
+  // door recess and the room behind it
+  S += rect(736, 510, 128, 280, "#0f1a13");
+  S += `<clipPath id="cDoor"><rect x="748" y="522" width="104" height="268"/></clipPath><g clip-path="url(#cDoor)">` + rect(748, 522, 104, 268, "url(#gInt)");
+  S += `<ellipse cx="800" cy="560" rx="90" ry="80" fill="url(#gWarm)" opacity=".8"/>`;
+  S += rect(748, 618, 104, 5, "#9b6a3e") + img(758, 576, 34, 40, bq[5] || bq[0]) + img(808, 576, 34, 40, ck[3] || ck[0]);
+  S += rect(748, 690, 104, 40, "#6b4329") + rect(748, 690, 104, 4, "#a0704a") + flowers(800, 690, 50, 34, ["fPink", "fWhite", "fPeach"], 10);
+  for (let ty = 0; ty < 6; ty++) for (let tx = 0; tx < 9; tx++) S += rect(748 + tx * 12, 730 + ty * 10, 12, 10, (tx + ty) % 2 ? "#e9dfcc" : "#7a5a44");
+  S += `</g>`;
+  S += `<polygon points="736,510 748,522 748,790 736,790" fill="#22382a"/><polygon points="864,510 852,522 852,790 864,790" fill="#0b130e"/>`;
+  S += rect(726, 786, 148, 10, "url(#gStone)");
+  // pilasters
+  for (const px of [470, 1098]) {
+    S +=
+      rect(px, 420, 32, 370, "url(#gWoodH)") +
+      rect(px - 4, 420, 40, 16, "#2c4636") +
+      rect(px - 4, 772, 40, 18, "#2c4636") +
+      rect(px + 12, 446, 2, 320, "rgba(255,255,255,.1)");
+  }
+  // sun shadow from the awning on the shopfront
+  S += rect(470, 500, 660, 70, "url(#gCast)");
+  // awning in perspective
+  const N = 18,
+    tx0 = 486,
+    tx1 = 1114,
+    bx0 = 452,
+    bx1 = 1148,
+    ty = 420,
+    byy = 500;
+  S += rect(482, 412, 636, 12, "#1a2a20");
+  for (let i = 0; i < N; i++) {
+    const a = tx0 + ((tx1 - tx0) * i) / N,
+      b = tx0 + ((tx1 - tx0) * (i + 1)) / N,
+      c = bx0 + ((bx1 - bx0) * (i + 1)) / N,
+      d = bx0 + ((bx1 - bx0) * i) / N;
+    const col = i % 2 ? "#f1e9d8" : "#2b4838";
+    S += `<polygon points="${r1(a)},${ty} ${r1(b)},${ty} ${r1(c)},${byy} ${r1(d)},${byy}" fill="${col}"/>`;
+    S += `<path d="M${r1(d)} ${byy} H${r1(c)} V${byy + 8} Q${r1((c + d) / 2)} ${byy + 30} ${r1(d)} ${byy + 8} Z" fill="${col}"/>`;
+  }
+  S += `<polygon points="${tx0},${ty} ${tx1},${ty} ${bx1},${byy} ${bx0},${byy}" fill="url(#gAwn)"/>`;
+  S += rect(bx0, byy, bx1 - bx0, 10, "rgba(0,0,0,.12)");
+  for (let i = 0; i < 5; i++) {
+    const x = 560 + i * 120 + rnd() * 30;
+    S += `<path d="M${r1(x)} ${ty} L${r1(x - 12)} ${byy}" stroke="rgba(0,0,0,.08)" stroke-width="6"/>`;
+  }
+  // festoon bulbs under the awning
+  const bulbs: number[][] = [];
+  let wire = "M482 528";
+  for (let s = 0; s < 3; s++) {
+    const x0 = 482 + s * 212,
+      x1 = x0 + 212;
+    wire += ` Q${x0 + 106} 552 ${x1} 528`;
+    for (let k = 1; k < 7; k++) {
+      const t = k / 7,
+        x = x0 + (x1 - x0) * t,
+        y = 528 + 4 * 12 * t * (1 - t) * 0.0 + (24 * 4 * t * (1 - t)) / 2;
+      bulbs.push([r1(x), r1(y + 4)]);
+    }
+  }
+  S += `<path d="${wire}" stroke="#1b1b19" stroke-width="1.4" fill="none"/>`;
+  for (const [x, y] of bulbs)
+    S += `<rect x="${x - 1}" y="${y - 5}" width="2" height="3" fill="#2a2a26"/><circle cx="${x}" cy="${y}" r="3.4" fill="url(#gBulb)"/>`;
+  // blade sign bracket (the sign itself swings in its own layer)
+  S += `<path d="M1130 452 H1180" stroke="#141414" stroke-width="3.5"/><path d="M1130 476 Q1150 452 1176 453" stroke="#141414" stroke-width="2" fill="none"/><circle cx="1182" cy="452" r="3.5" fill="#141414"/>`;
+
+  /* ---------- pavement ---------- */
+  S += rect(-400, 790, 2400, 400, "#6f665b");
+  for (let y = 791, h = 9; y < 1000; y += h + 2, h *= 1.16) {
+    for (let x = -400 - rnd() * 30; x < 2000; ) {
+      const w = h * (1.5 + rnd() * 0.8);
+      S += `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" rx="${r1(h * 0.35)}" fill="${pick(["#b9ad9a", "#a99d8a", "#c3b7a4", "#9f9381", "#b2a794", "#bdb09b"])}"/>`;
+      x += w + 2;
+    }
+  }
+  S += rect(-400, 790, 2400, 26, "url(#gCast)");
+
+  /* ---------- street things ---------- */
+  const shadow = (cx: number, cy: number, rx: number, ry = 6) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="rgba(30,18,8,.35)"/>`;
+  // lamp post
+  S += shadow(1330, 832, 30) + rect(1316, 806, 28, 26, "url(#gIron)") + rect(1320, 796, 20, 12, "url(#gIron)") + rect(1325, 440, 10, 360, "url(#gIron)");
+  S += `<path d="M1312 380 h36 l-6 62 h-24z" fill="#fbe3a6" stroke="#121212" stroke-width="3"/><path d="M1330 380 v62" stroke="#121212" stroke-width="1.5"/><path d="M1302 382 h56 l-10 -14 h-36z" fill="#151515"/><circle cx="1330" cy="362" r="5" fill="#151515"/><rect x="1316" y="442" width="28" height="6" fill="#151515"/>`;
+  // topiary in terracotta pots by the door
+  for (const px of [708, 892]) {
+    S +=
+      shadow(px, 822, 30) +
+      `<path d="M${px - 24} 778 h48 l-6 42 h-36z" fill="url(#gTerra)"/>` +
+      rect(px - 27, 772, 54, 9, "#b8673f") +
+      rect(px - 2, 742, 4, 32, "#5b3d22");
+    S += `<circle cx="${px}" cy="730" r="30" fill="url(#gBall)"/>`;
+    for (let k = 0; k < 26; k++) {
+      const a = rnd() * 6.28,
+        rr = rnd() * 27;
+      S += `<circle cx="${r1(px + Math.cos(a) * rr)}" cy="${r1(730 + Math.sin(a) * rr)}" r="${r1(2 + rnd() * 2.5)}" fill="${pick(["#4f7a36", "#3d632a", "#6c9a4b", "#355a24"])}" opacity=".8"/>`;
+    }
+  }
+  // flower bench with zinc buckets
+  S +=
+    shadow(1000, 836, 100, 7) +
+    rect(916, 794, 176, 10, "#8a5a34") +
+    rect(916, 804, 176, 4, "#5d3b20") +
+    rect(924, 804, 8, 30, "#6d4527") +
+    rect(1076, 804, 8, 30, "#6d4527");
+  const BK: [number, string[]][] = [
+    [944, ["fRed"]],
+    [986, ["fPink", "baby"]],
+    [1028, ["sun"]],
+    [1068, ["fWhite", "fPeach", "baby"]],
+  ];
+  for (const [x, k] of BK) {
+    S += flowers(x, 758, 40, 52, k, 12);
+    S += `<path d="M${x - 17} 756 h34 l-4 38 h-26z" fill="url(#gZinc)"/><ellipse cx="${x}" cy="756" rx="17" ry="3.5" fill="#5f686e"/><path d="M${x - 16} 770 h32" stroke="rgba(0,0,0,.15)"/>`;
+  }
+  S +=
+    shadow(1120, 844, 26) +
+    flowers(1120, 790, 46, 70, ["lilac", "fLilac", "lilac"], 14) +
+    `<path d="M1100 788 h40 l-5 52 h-30z" fill="url(#gZinc)"/><ellipse cx="1120" cy="788" rx="20" ry="4" fill="#5f686e"/>`;
+  S += `<g transform="rotate(-6 1006 808)"><rect x="986" y="806" width="40" height="20" fill="#f6efdf" stroke="#c9b997"/><text x="1006" y="821" text-anchor="middle" style="font-family:var(--font-hand)" font-size="12" fill="#7a2433">fresh!</text></g>`;
+  // vintage bicycle with a basket of flowers
+  {
+    const R = 36,
+      cy = 796,
+      rx = 542,
+      fx = 644;
+    S += shadow(594, 834, 80, 6);
+    for (const wx of [rx, fx]) {
+      S += `<circle cx="${wx}" cy="${cy}" r="${R}" fill="none" stroke="#1c1c1a" stroke-width="4.5"/><circle cx="${wx}" cy="${cy}" r="${R - 4}" fill="none" stroke="#c7c7c2" stroke-width="1.4"/>`;
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * 6.283;
+        S += `<path d="M${wx} ${cy} L${r1(wx + Math.cos(a) * (R - 4))} ${r1(cy + Math.sin(a) * (R - 4))}" stroke="#d6d6d0" stroke-width=".6"/>`;
+      }
+      S += `<circle cx="${wx}" cy="${cy}" r="3.2" fill="#9a9a94"/>`;
+    }
+    const fr = "#8fc0b3",
+      B = [590, 800],
+      Sx = [578, 744],
+      H = [630, 742],
+      Hb = [634, 758];
+    const L = (a: number[], b: number[], w = 4.5) => `<path d="M${a[0]} ${a[1]} L${b[0]} ${b[1]}" stroke="${fr}" stroke-width="${w}" stroke-linecap="round"/>`;
+    S += L([rx, cy], B) + L([rx, cy], Sx) + L(Sx, B) + L(Sx, H) + L(B, Hb) + L(Hb, [fx, cy], 3.5);
+    S += `<path d="M${rx} ${cy} L590 800" stroke="#2a2a28" stroke-width="1.2"/><circle cx="590" cy="800" r="7" fill="none" stroke="#8a8a84" stroke-width="2"/>`;
+    S += L(Sx, [575, 730], 3) + `<path d="M560 728 q15 -8 28 0 q-4 6 -14 6 q-10 0 -14 -6z" fill="url(#gLeather)"/>`;
+    S += L(H, [628, 726], 3) + `<path d="M628 726 q-10 -6 -22 -2" stroke="#2a2a28" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    S += `<path d="M${rx - R + 4} ${cy - 6} A${R} ${R} 0 0 1 ${rx + 20} ${cy - R + 2}" stroke="${fr}" stroke-width="3" fill="none"/>`;
+    S += flowers(660, 724, 56, 46, ["fPink", "fWhite", "baby", "fPeach"], 16);
+    S += `<path d="M632 722 h58 l-5 32 h-48z" fill="url(#gWicker)"/>`;
+    for (let k = 0; k < 6; k++) S += `<path d="M${634 + k * 10} 723 l-1 30" stroke="rgba(90,55,20,.45)" stroke-width="1"/>`;
+    for (let k = 0; k < 3; k++) S += `<path d="M633 ${730 + k * 8} h56" stroke="rgba(90,55,20,.45)" stroke-width="1.2"/>`;
+  }
+
+  /* ---------- light: sun rake, evening and night tints, glows ---------- */
+  S += `<rect class="sunrake" x="-400" y="-500" width="2400" height="1500" fill="url(#gRake)" clip-path="url(#cBuilt)"/>`;
+  S += `<rect class="ovW" x="-400" y="-500" width="2400" height="1500" fill="#f0904e" fill-opacity=".24" clip-path="url(#cBuilt)"/>`;
+  S += `<rect class="ovN" x="-400" y="-500" width="2400" height="1500" fill="#0f1534" fill-opacity=".7" clip-path="url(#cBuilt)"/>`;
+  S +=
+    `<g class="litsign">` +
+    signText(0, 0, "url(#gGold)", 'stroke="#6d4a17" stroke-width=".6"') +
+    `<text x="800" y="408" text-anchor="middle" style="font-family:var(--font-sans-family)" font-size="10.5" letter-spacing="5" fill="#e4c983">FLOWERS · CAKES · GIFTS · LAHORE</text></g>`;
+  S += `<g class="glow">`;
+  for (const [wx] of WIN)
+    S += `<ellipse cx="${wx + 99}" cy="640" rx="150" ry="140" fill="url(#gWarm)"/><ellipse cx="${wx + 99}" cy="822" rx="150" ry="22" fill="url(#gWarm)" opacity=".7"/>`;
+  S += `<ellipse cx="800" cy="640" rx="110" ry="170" fill="url(#gWarm)" opacity=".8"/><ellipse cx="800" cy="180" rx="130" ry="110" fill="url(#gWarm)" opacity=".7"/>`;
+  S += `<circle cx="1330" cy="410" r="190" fill="url(#gWarm)"/><ellipse cx="1330" cy="840" rx="170" ry="28" fill="url(#gWarm)" opacity=".8"/><circle cx="445" cy="508" r="80" fill="url(#gWarm)"/>`;
+  for (const [x, y] of bulbs) S += `<circle cx="${x}" cy="${y}" r="16" fill="url(#gWarm)"/>`;
+  S += `<ellipse cx="1685" cy="670" rx="110" ry="100" fill="url(#gWarm)" opacity=".45"/>`;
+  for (const lx of [619, 819, 1019]) S += `<ellipse cx="${lx}" cy="372" rx="120" ry="52" fill="url(#gWarm)" opacity=".45"/>`;
+  S += `</g>`;
+  const scene = S;
+
+  /* ---------- door (its own layer so it can swing in 3D) ---------- */
+  const door = `<defs>
+${lg("dW", [
+  [0, "#34563f"],
+  [1, "#1d3125"],
+])}${lg("dG", [
+    [0, "#9a6a45"],
+    [0.6, "#6b4630"],
+    [1, "#432b1d"],
+  ])}
+${lg(
+  "dR",
+  [
+    [0, "#fff", 0],
+    [0.3, "#fff", 0.3],
+    [0.33, "#fff", 0.05],
+    [0.5, "#fff", 0.15],
+    [0.54, "#fff", 0],
+  ],
+  1,
+  1,
+)}
+${lg("dB", [
+  [0, "#fff1c1"],
+  [0.4, "#d9ad55"],
+  [0.6, "#8f6424"],
+  [1, "#e8c574"],
+])}${rg(
+    "dK",
+    [
+      [0, "#fff3c4"],
+      [0.6, "#c9a45c"],
+      [1, "#7a5a20"],
+    ],
+    0.35,
+    0.35,
+  )}
+${rg("dGl", [
+  [0, "#ffd690", 0.95],
+  [1, "#ffb35c", 0],
+])}</defs>
+<rect width="104" height="268" fill="url(#dW)"/><rect x="1" y="1" width="102" height="266" fill="none" stroke="#0f1c14" stroke-width="2"/>
+<path d="M12 140 V52 A40 38 0 0 1 92 52 V140 Z" fill="#162a1e"/><path d="M16 136 V54 A36 34 0 0 1 88 54 V136 Z" fill="url(#dG)"/>
+<ellipse cx="52" cy="70" rx="40" ry="44" fill="url(#dGl)" opacity=".6"/>
+<path d="M30 26 L38 62 M74 26 L66 62" stroke="#c9b48a" stroke-width=".8"/>
+<rect x="26" y="60" width="52" height="30" rx="3" fill="#fbf6ea" stroke="#7a2433" stroke-width="1.6"/>
+<text x="52" y="77" text-anchor="middle" style="font-family:var(--font-hand)" font-weight="700" font-size="15" fill="#7a2433">Open</text>
+<text x="52" y="87" text-anchor="middle" style="font-family:var(--font-paint)" font-weight="700" font-size="8" fill="#7a2433">کھلا ہے</text>
+<path d="M16 136 V54 A36 34 0 0 1 88 54 V136 Z" fill="url(#dR)"/>
+<text x="52" y="128" text-anchor="middle" style="font-family:var(--font-script-family)" font-size="17" fill="url(#dB)">The Bouquets</text>
+<rect x="34" y="148" width="36" height="7" rx="1" fill="url(#dB)"/>
+<rect x="14" y="166" width="34" height="78" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="3"/><rect x="56" y="166" width="34" height="78" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="3"/>
+<rect x="16" y="168" width="30" height="74" fill="none" stroke="rgba(255,255,255,.07)"/><rect x="58" y="168" width="30" height="74" fill="none" stroke="rgba(255,255,255,.07)"/>
+<circle cx="93" cy="160" r="5.5" fill="url(#dK)"/><rect x="90" y="150" width="6" height="22" rx="2" fill="url(#dB)" opacity=".85"/>
+<rect x="6" y="252" width="92" height="12" fill="url(#dB)" opacity=".75"/>
+<rect class="ovW" width="104" height="268" fill="#f0904e" fill-opacity=".24"/><rect class="ovN" width="104" height="268" fill="#0f1534" fill-opacity=".66"/>
+<g class="glow"><ellipse cx="52" cy="90" rx="44" ry="56" fill="url(#dGl)"/></g>`;
+
+  const blade = `<defs>${lg("bG", [
+    [0, "#fff1c1"],
+    [0.4, "#d9ad55"],
+    [0.6, "#8f6424"],
+    [1, "#e8c574"],
+  ])}${rg(
+    "bP",
+    [
+      [0, "#ffd0dc"],
+      [0.6, "#f08aa6"],
+      [1, "#b34a6c"],
+    ],
+    0.4,
+    0.35,
+  )}</defs>
+<path d="M14 0 V14 M34 0 V14" stroke="#1c1c1a" stroke-width="1.2" stroke-dasharray="2 1.2"/>
+<circle cx="24" cy="38" r="23" fill="#24392d" stroke="url(#bG)" stroke-width="2.4"/><circle cx="24" cy="38" r="19" fill="none" stroke="rgba(255,255,255,.12)"/>
+<path d="M24 44 V52" stroke="#5f8c42" stroke-width="1.6"/><ellipse cx="19" cy="47" rx="5" ry="2" fill="#5f8c42" transform="rotate(-30 19 47)"/><ellipse cx="29" cy="48" rx="5" ry="2" fill="#5f8c42" transform="rotate(30 29 48)"/>
+<circle cx="24" cy="35" r="9" fill="url(#bP)"/><path d="M20 35 a4 4 0 1 1 6 2" stroke="rgba(90,0,30,.4)" fill="none"/>
+<rect class="ovW" width="48" height="62" fill="#f0904e" fill-opacity=".24"/><rect class="ovN" width="48" height="62" fill="#0f1534" fill-opacity=".66"/>`;
+
+  /* ---------- bougainvillea hanging in from the corner ---------- */
+  let b = "";
+  const branches = [
+    [500, 0, 300, 120, 120, 260],
+    [500, 30, 380, 200, 250, 360],
+    [480, 0, 200, 40, 40, 110],
+  ];
+  for (const [x0, y0, cx, cy, x1, y1] of branches) {
+    b += `<path d="M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}" stroke="#5a4028" stroke-width="3" fill="none"/>`;
+    for (let t = 0.05; t < 1; t += 0.035) {
+      const x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1,
+        y = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y1;
+      for (let k = 0; k < 3; k++) {
+        const ox = (rnd() - 0.5) * 34,
+          oy = (rnd() - 0.3) * 30;
+        if (rnd() < 0.55)
+          b += `<ellipse cx="${r1(x + ox)}" cy="${r1(y + oy)}" rx="7" ry="3.6" fill="${pick(["#3f6b2c", "#4f7d37", "#2f5520"])}" transform="rotate(${r1(rnd() * 180)} ${r1(x + ox)} ${r1(y + oy)})"/>`;
+        else {
+          const c = pick(["#d61f78", "#e5509a", "#b8125f", "#f06fae"]);
+          for (let j = 0; j < 3; j++)
+            b += `<ellipse cx="${r1(x + ox + (j - 1) * 3.4)}" cy="${r1(y + oy + (j === 1 ? -3 : 0))}" rx="4.4" ry="3.4" fill="${c}" opacity=".95"/>`;
+        }
+      }
+    }
+  }
+
+  return { scene, door, blade, bougain: b };
+}
