@@ -119,23 +119,18 @@
 .tb-spin-in { animation: tb-spin-in .9s var(--ease-soft) .2s both; }
 
 /* Welcome: a flower handed to the visitor, about two seconds, then gone */
-@keyframes tb-gift-veil { 0% { background: rgba(251,239,236,0); } 15%, 75% { background: rgba(251,239,236,.96); } 100% { background: rgba(251,239,236,0); } }
-@keyframes tb-gift-hand {
-  0% { opacity: 0; transform: translateY(55vh) rotate(-18deg) scale(.9); }
-  38% { opacity: 1; transform: translateY(-6px) rotate(-5deg) scale(1); }
-  48% { transform: translateY(0) rotate(-7deg); }
-  78% { opacity: 1; transform: translateY(-4px) rotate(-6deg); }
-  100% { opacity: 0; transform: translateY(-30px) rotate(-4deg) scale(.96); }
-}
 @keyframes tb-gift-bloom { 0%, 30% { transform: scale(.35) rotate(-30deg); } 52% { transform: scale(1.08) rotate(4deg); } 62%, 100% { transform: scale(1) rotate(0); } }
 @keyframes tb-gift-leaf { 0%, 25% { transform: scale(0); } 50%, 100% { transform: scale(1); } }
-@keyframes tb-gift-words { 0%, 42% { opacity: 0; transform: translateY(8px); } 58%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
-.tb-gift { animation: tb-gift-veil 2.6s ease both; cursor: pointer; }
-.tb-gift-hand { animation: tb-gift-hand 2.6s cubic-bezier(.22,1,.36,1) both; transform-origin: 50% 100%; }
 .tb-gift-bloom { transform-box: fill-box; transform-origin: center; animation: tb-gift-bloom 2.6s ease both; }
 .tb-gift-leaf { transform-box: fill-box; transform-origin: 100% 50%; animation: tb-gift-leaf 2.6s ease both; }
 .tb-gift-leaf-r { transform-origin: 0% 50%; }
-.tb-gift-words { animation: tb-gift-words 2.6s ease both; }
+
+/* The short welcome note: slides up, stays a moment, fades away. */
+@keyframes tb-hello { 0% { opacity: 0; transform: translateY(14px) scale(.97); } 14%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(6px); } }
+@keyframes tb-hello-flower { 0% { transform: rotate(-24deg) scale(.4); } 30% { transform: rotate(8deg) scale(1.05); } 42%, 100% { transform: rotate(0) scale(1); } }
+.tb-hello { animation: tb-hello 2.8s cubic-bezier(.22,1,.36,1) both; cursor: pointer; }
+.tb-hello-flower { transform-origin: 50% 100%; animation: tb-hello-flower 2.8s ease both; }
+.tb-hello-flower .tb-gift-bloom, .tb-hello-flower .tb-gift-leaf { animation-duration: 1.6s; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -147,3 +142,18 @@
 @keyframes tb-banner-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes tb-banner-sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
 @media (prefers-reduced-motion: reduce) { .tb-banner, .tb-banner-bloom { animation: none; } }
+
+/* Store header: one slim row. On the home page, while the shop front is on screen, it follows
+   the scene's time of day (ShopFront sets data-shop-tone on <html>). */
+.tb-header { background: rgba(246, 243, 238, .94); color: var(--color-forest-900); backdrop-filter: saturate(1.2) blur(6px); transition: background-color .9s ease, color .9s ease, border-color .9s ease; }
+.tb-navlink { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; transition: opacity .2s; }
+.tb-navlink:hover { opacity: .65; }
+.tb-bag { border: 1px solid color-mix(in srgb, currentColor 35%, transparent); transition: background-color .3s, color .3s, border-color .9s; }
+.tb-bag-full { background: var(--color-forest-900); color: var(--color-cream-50); border-color: transparent; }
+.tb-logo-day, .tb-logo-night { transition: opacity .9s ease; }
+.tb-logo-night { opacity: 0; pointer-events: none; }
+html[data-shop-tone="evening"] .tb-header { background: rgba(251, 226, 202, .94); }
+html[data-shop-tone="night"] .tb-header { background: rgba(16, 21, 48, .9); color: #f3ecdf; border-color: rgba(255, 255, 255, .08); }
+html[data-shop-tone="night"] .tb-logo-day { opacity: 0; }
+html[data-shop-tone="night"] .tb-logo-night { opacity: 1; }
+html[data-shop-tone="night"] .tb-bag-full { background: #f3ecdf; color: #101530; }
