@@ -9,7 +9,7 @@ import { getSettings } from "@/lib/settings";
 import { rs, date, waLink } from "@/lib/format";
 import Invoice from "@/components/admin/Invoice";
 import PrintButton from "@/components/admin/PrintButton";
-import { WhatsAppIcon } from "@/components/store/icons";
+import SendInvoicePdf from "@/components/admin/SendInvoicePdf";
 
 export default async function OrderInvoice({ params, searchParams }: {
   params: Promise<{ id: string }>;
@@ -24,23 +24,13 @@ export default async function OrderInvoice({ params, searchParams }: {
   const method = o.paymentMethod === "BANK" ? "Bank transfer" : "Cash on delivery";
   const first = o.customerName.split(" ")[0] || "there";
 
-  const lines = [
+  const text = [
     `Assalam o Alaikum ${first},`,
-    `Here is your invoice from The Bouquets.`,
-    ``,
-    `*Invoice ${number}*`,
-    `Date: ${date(o.createdAt)}${o.deliveryDate ? ` · Delivery: ${date(o.deliveryDate)}` : ""}`,
-    ``,
-    ...o.items.map((i) => `• ${i.quantity} × ${i.name}: ${rs(i.price * i.quantity)}${i.message ? `\n   On the cake: "${i.message}"` : ""}`),
-    ...(o.discount ? [`• ${o.voucherCode ? `Voucher ${o.voucherCode}` : "Discount"}: −${rs(o.discount)}`] : []),
-    ...(o.deliveryFee ? [`• Delivery: ${rs(o.deliveryFee)}`] : []),
-    ``,
-    `*Total: ${rs(o.total)}*`,
-    paid ? `Status: Paid` : `Status: Payment due (${method})`,
-    ...(!paid && s.bankDetails ? [``, `Bank details:`, s.bankDetails, `Reference: ${number}`] : []),
+    `Here is your invoice ${number} from The Bouquets.`,
+    `Total: ${rs(o.total)} · ${paid ? "Paid" : `Payment due (${method})`}`,
     ``,
     `Thank you for ordering with The Bouquets.`,
-  ];
+  ].join("\n");
 
   return (
     <>
@@ -48,9 +38,7 @@ export default async function OrderInvoice({ params, searchParams }: {
         <Link href={`/admin/orders/${o.id}`} className="text-sm text-forest-700">← Order {o.code}</Link>
         <div className="ml-auto flex flex-wrap gap-2">
           {o.phone && (
-            <a href={waLink(o.phone, lines.join("\n"))} target="_blank" rel="noreferrer" className="btn bg-[#25D366] text-forest-950 hover:bg-[#2ee073]">
-              <WhatsAppIcon className="h-4 w-4" /> Send to customer
-            </a>
+            <SendInvoicePdf number={number} phone={o.phone} waUrl={waLink(o.phone, text)} text={text} />
           )}
           <Link href={`/admin/orders/${o.id}/edit`} className="btn-ghost"><PenLine className="h-4 w-4" /> Edit</Link>
           <PrintButton />

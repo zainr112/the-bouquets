@@ -172,7 +172,7 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
             <button disabled={pending} className="btn-primary mt-6 w-full py-4">
               {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Place order"}
             </button>
-            <p className="mt-3 text-center text-[12px] text-stone-500">Payment by bank transfer. We confirm every order on WhatsApp.</p>
+            <p className="mt-3 text-center text-[12px] text-stone-500">Payment by bank transfer. We confirm every order on WhatsApp. By ordering you agree to our <Link href="/policies" className="underline underline-offset-2">policies</Link>.</p>
           </div>
         </aside>
       </form>

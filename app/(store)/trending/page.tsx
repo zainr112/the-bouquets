@@ -1,5 +1,4 @@
-import { db } from "@/lib/db";
-import { cardSelect } from "@/lib/queries";
+import { trendingProducts } from "@/lib/trending";
 import PageIntro from "@/components/store/PageIntro";
 import { ProductGrid } from "@/components/store/ProductCard";
 
@@ -10,7 +9,7 @@ export const metadata = {
 };
 
 export default async function Trending() {
-  const products = await db.product.findMany({ where: { active: true, trending: true }, select: cardSelect, orderBy: { updatedAt: "desc" } });
+  const products = await trendingProducts();
   return (
     <>
       <PageIntro eyebrow="Trending" title="Trending now" text="The bouquets, cakes and gifts everyone is ordering right now." />

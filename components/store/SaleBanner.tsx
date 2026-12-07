@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { X, Copy, Check } from "lucide-react";
 import { Bloom, BowDoodle } from "@/components/store/Doodles";
@@ -54,6 +55,7 @@ export function BannerCard({ b, onClose, preview = false }: { b: BannerData; onC
 
 /** Live sale banners under the header. Rotates if there are several; can be hidden for the visit. */
 export default function SaleBanner({ banners }: { banners: BannerData[] }) {
+  const path = usePathname();
   const [i, setI] = useState(0);
   const [hidden, setHidden] = useState(true);
   const key = banners.map((b) => b.id).join(",");
@@ -63,7 +65,8 @@ export default function SaleBanner({ banners }: { banners: BannerData[] }) {
     const t = setInterval(() => setI((n) => (n + 1) % banners.length), 6000);
     return () => clearInterval(t);
   }, [banners.length]);
-  if (!banners.length || hidden) return null;
+  // On the home page the sale is a billboard on the shop front instead (see ShopFront).
+  if (!banners.length || hidden || path === "/") return null;
   const b = banners[i % banners.length];
   return (
     <div className="tb-banner" key={b.id}>

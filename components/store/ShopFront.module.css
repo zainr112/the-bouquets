@@ -1,6 +1,6 @@
 /* The vintage shop front that opens the home page. Everything that moves uses transform or opacity only. */
-.walk { position: relative; height: 340vh; --hdr: 64px; }
-.pin { position: sticky; top: var(--hdr); height: calc(100vh - var(--hdr)); height: calc(100svh - var(--hdr)); overflow: hidden; contain: paint; background: #e9e2d4; }
+.walk { position: relative; --hdr: 64px; }
+.pin { position: relative; height: calc(100vh - var(--hdr)); height: calc(100svh - var(--hdr)); overflow: hidden; contain: paint; background: #e9e2d4; }
 .intro { position: absolute; inset: 0; animation: arrive 1.6s cubic-bezier(.2, .7, .2, 1) both; }
 @keyframes arrive { from { opacity: 0; transform: scale(1.05); } to { opacity: 1; transform: none; } }
 .cam { position: absolute; inset: 0; will-change: transform; transform-origin: 50% 60%; }
@@ -59,19 +59,58 @@
   100% { transform: translate3d(-10px, 110vh, 0) rotate(420deg); }
 }
 
-.hint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 8px; color: #fff; font-size: 13px; letter-spacing: .06em; pointer-events: none; }
+.hint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 6; display: flex; transition: opacity .3s; flex-direction: column; align-items: center; gap: 8px; color: #fff; font-size: 13px; letter-spacing: .06em; pointer-events: none; }
 .pill { background: rgba(27, 42, 34, .88); color: #fdfcf9; padding: 10px 18px; border-radius: 999px; white-space: nowrap; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .5); }
 .pill b { font-weight: 500; color: #f6d79a; }
 .chev { width: 14px; height: 14px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); animation: bob 1.6s ease-in-out infinite; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
 @keyframes bob { 50% { translate: 0 6px; } }
-@media (max-width: 700px) { .hint { bottom: auto; top: 14px; font-size: 12px; } }
+@media (max-width: 700px) { .hint { font-size: 12px; } }
 
-.light { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 55%, #fffaf0, #fbefdc 60%, #f6f1e7); }
-.welcome { position: absolute; left: 0; right: 0; top: 50%; z-index: 6; text-align: center; transform: translateY(-50%); opacity: 0; pointer-events: none; padding: 0 20px; }
+.veil { position: fixed; inset: 0; z-index: 55; visibility: hidden; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 55%, #fffaf0, #fbefdc 60%, #f6f1e7); }
+.welcome { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; opacity: 0; padding: 0 20px; }
 .come { font-family: var(--font-script-family), cursive; font-size: clamp(64px, 13vw, 120px); line-height: 1; color: #7a2433; }
 .urdu { display: block; margin-top: 14px; font-family: var(--font-paint), serif; font-weight: 700; font-size: clamp(30px, 6vw, 48px); line-height: 1.4; color: #24392d; }
 
+/* The sale banner: a printed flex sheet tied across the upper floor, above the name sign, moving in the breeze. */
+.board { position: absolute; z-index: 1; perspective: 40em; }
+.ropes i { position: absolute; width: 1.6em; height: .12em; background: #6b5a41; border-radius: 1em; transform-origin: 0 50%; }
+.ropes i:nth-child(1) { left: .55em; top: .55em; transform: rotate(-150deg); }
+.ropes i:nth-child(2) { right: -1.05em; top: .55em; transform: rotate(-30deg); transform-origin: 0 50%; }
+.ropes i:nth-child(3) { left: .55em; bottom: .55em; transform: rotate(150deg); }
+.ropes i:nth-child(4) { right: -1.05em; bottom: .55em; transform: rotate(30deg); }
+.poster { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; text-align: center; padding: .4em 1.6em;
+  color: var(--ink); background: linear-gradient(170deg, rgba(255, 255, 255, .22), transparent 40%, rgba(0, 0, 0, .06)), var(--paper);
+  border-radius: .12em; box-shadow: 0 .5em .8em -.3em rgba(25, 15, 5, .45), inset 0 0 0 .32em var(--accent), inset 0 0 0 .44em var(--paper), inset 0 0 0 .5em color-mix(in srgb, var(--accent) 50%, transparent);
+  transform-origin: 50% 0; will-change: transform; animation: posterIn .7s ease both, billow 4.6s ease-in-out .7s infinite; }
+@keyframes posterIn { from { opacity: 0; } to { opacity: 1; } }
+/* Tied at the corners, the sheet bellies out and settles as gusts pass. */
+@keyframes billow {
+  0%, 100% { transform: rotateX(0) skewX(0) scaleY(1); }
+  22% { transform: rotateX(7deg) skewX(-.8deg) scaleY(.985); }
+  38% { transform: rotateX(2deg) skewX(.5deg) scaleY(.995); }
+  55% { transform: rotateX(9deg) skewX(.9deg) scaleY(.98); }
+  75% { transform: rotateX(3deg) skewX(-.4deg) scaleY(.995); }
+}
+/* Soft creases and highlights rolling across the vinyl. */
+.folds { position: absolute; top: 0; bottom: 0; left: -100%; width: 300%; pointer-events: none; will-change: transform; animation: ripple 3.2s linear infinite;
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, .1) 6%, rgba(255, 255, 255, .16) 11%, rgba(0, 0, 0, 0) 16.666%); }
+@keyframes ripple { from { transform: translateX(0); } to { transform: translateX(33.333%); } }
+.eyelets i { position: absolute; width: .42em; height: .42em; border-radius: 50%; background: radial-gradient(circle, #3a3a38 35%, #c9c4b8 40%, #8d887c 70%); }
+.eyelets i:nth-child(1) { left: .35em; top: .35em; }
+.eyelets i:nth-child(2) { right: .35em; top: .35em; }
+.eyelets i:nth-child(3) { left: .35em; bottom: .35em; }
+.eyelets i:nth-child(4) { right: .35em; bottom: .35em; }
+.bTitle { position: relative; font-family: var(--font-serif), serif; font-weight: 700; font-size: 1.9em; line-height: 1.02; color: var(--accent); }
+.bSub { position: relative; margin-top: .25em; font-size: 1em; line-height: 1.25; opacity: .9; }
+.bRow { position: relative; margin-top: .45em; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3em .8em; font-size: .78em; letter-spacing: .14em; text-transform: uppercase; }
+.bCode { border: 1px dashed currentColor; border-radius: 1em; padding: .15em .7em; }
+.bCode b { letter-spacing: .2em; }
+.bShop { text-decoration: underline; text-underline-offset: .3em; }
+.lit { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s; background: linear-gradient(rgba(40, 20, 50, .18), rgba(40, 20, 50, .18)); }
+.walk[data-time="evening"] .lit { opacity: .6; }
+.walk[data-time="night"] .lit { opacity: 1; background: radial-gradient(ellipse at 50% 120%, rgba(255, 214, 150, .3), transparent 60%), linear-gradient(rgba(12, 17, 44, .42), rgba(12, 17, 44, .42)); }
+
 @media (prefers-reduced-motion: reduce) {
-  .cloud, .blade, .bougain, .petal, .chev, .intro { animation: none; }
+  .cloud, .blade, .bougain, .petal, .chev, .intro, .poster, .folds { animation: none; }
   .petals { display: none; }
 }

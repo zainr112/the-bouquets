@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const [occasions, s, banners] = await Promise.all([
-    db.occasion.findMany({ orderBy: { sortOrder: "asc" }, select: { name: true, slug: true, tagline: true } }),
+    db.occasion.findMany({ orderBy: { name: "asc" }, select: { name: true, slug: true, tagline: true } }),
     getSettings(),
     liveBanners(),
   ]);

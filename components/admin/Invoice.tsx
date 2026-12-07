@@ -24,18 +24,18 @@ export default function Invoice({
 }) {
   const label = "text-[10px] font-semibold uppercase tracking-[0.16em] text-neutral-500";
   return (
-    <div className="mx-auto max-w-[820px] bg-white text-[13px] text-neutral-900 shadow-[0_1px_3px_rgba(0,0,0,0.08),0_12px_32px_-16px_rgba(0,0,0,0.18)] [print-color-adjust:exact] [-webkit-print-color-adjust:exact] print:max-w-none print:shadow-none">
+    <div id="invoice-doc" className="@container mx-auto max-w-[820px] bg-white text-[13px] text-neutral-900 shadow-[0_1px_3px_rgba(0,0,0,0.08),0_12px_32px_-16px_rgba(0,0,0,0.18)] [print-color-adjust:exact] [-webkit-print-color-adjust:exact] print:max-w-none print:shadow-none">
       <div className="h-1.5 bg-forest-900" />
-      <div className="px-8 py-10 md:px-14 md:py-12">
+      <div className="px-8 py-10 @min-[768px]:px-14 @min-[768px]:py-12">
         {/* header */}
-        <div className="flex flex-col justify-between gap-8 sm:flex-row print:flex-row">
+        <div className="flex flex-col justify-between gap-8 @min-[640px]:flex-row print:flex-row">
           <div>
             <Logo tone="green" className="h-16" />
             <div className="mt-3 leading-relaxed text-neutral-600">
               The Bouquets<br />{business.address}<br />WhatsApp {business.whatsapp} · Instagram @{business.instagram}
             </div>
           </div>
-          <div className="sm:text-right print:text-right">
+          <div className="@min-[640px]:text-right print:text-right">
             <div className="font-display text-[34px] leading-none tracking-wide uppercase">{title}</div>
             <div className="mt-2 font-medium tabular-nums">{number}</div>
             {status && (
@@ -47,7 +47,7 @@ export default function Invoice({
         </div>
 
         {/* parties & dates */}
-        <div className="mt-10 grid gap-6 border-y border-neutral-200 py-6 sm:grid-cols-[1.4fr_1fr_1fr] print:grid-cols-[1.4fr_1fr_1fr]">
+        <div className="mt-10 grid gap-6 border-y border-neutral-200 py-6 @min-[640px]:grid-cols-[1.4fr_1fr_1fr] print:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <div className={label}>Bill to</div>
             <div className="mt-2 leading-relaxed">{billedTo}</div>
@@ -67,7 +67,7 @@ export default function Invoice({
               <th className={`${label} w-8 pb-2.5 text-neutral-900`}>#</th>
               <th className={`${label} pb-2.5 text-neutral-900`}>Description</th>
               <th className={`${label} w-14 pb-2.5 text-right text-neutral-900`}>Qty</th>
-              <th className={`${label} hidden w-28 pb-2.5 text-right text-neutral-900 sm:table-cell print:table-cell`}>Unit price</th>
+              <th className={`${label} hidden w-28 pb-2.5 text-right text-neutral-900 @min-[640px]:table-cell print:table-cell`}>Unit price</th>
               <th className={`${label} w-32 pb-2.5 text-right text-neutral-900`}>Amount</th>
             </tr>
           </thead>
@@ -75,9 +75,9 @@ export default function Invoice({
             {items.map((it, i) => (
               <tr key={it.id} className="print-avoid-break border-b border-neutral-200 align-top">
                 <td className="py-3 text-neutral-500 tabular-nums">{i + 1}</td>
-                <td className="py-3 pr-3">{it.name}{it.detail && <span className="block italic text-neutral-600">{it.detail}</span>}<span className="block text-neutral-500 sm:hidden print:hidden">{rs(it.unit)} each</span></td>
+                <td className="py-3 pr-3">{it.name}{it.detail && <span className="block italic text-neutral-600">{it.detail}</span>}<span className="block text-neutral-500 @min-[640px]:hidden print:hidden">{rs(it.unit)} each</span></td>
                 <td className="py-3 text-right tabular-nums">{it.quantity}</td>
-                <td className="hidden py-3 text-right tabular-nums sm:table-cell print:table-cell">{rs(it.unit)}</td>
+                <td className="hidden py-3 text-right tabular-nums @min-[640px]:table-cell print:table-cell">{rs(it.unit)}</td>
                 <td className="py-3 text-right tabular-nums">{rs(it.unit * it.quantity)}</td>
               </tr>
             ))}
@@ -98,7 +98,7 @@ export default function Invoice({
         </div>
 
         {(bankDetails || note) && (
-          <div className="print-avoid-break mt-10 grid gap-6 border-t border-neutral-200 pt-6 sm:grid-cols-2 print:grid-cols-2">
+          <div className="print-avoid-break mt-10 grid gap-6 border-t border-neutral-200 pt-6 @min-[640px]:grid-cols-2 print:grid-cols-2">
             {bankDetails && (
               <div>
                 <div className={label}>Payment details</div>

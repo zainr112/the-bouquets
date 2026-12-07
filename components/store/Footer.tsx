@@ -2,6 +2,7 @@ import Link from "next/link";
 import Logo from "@/components/Logo";
 import { waLink } from "@/lib/format";
 import { Scallop } from "./Doodles";
+import { COLLECTIONS } from "@/lib/collections";
 
 type Occ = { name: string; slug: string };
 
@@ -11,7 +12,7 @@ export default function Footer({ occasions, whatsapp, instagram }: { occasions: 
   return (
     <footer className="relative bg-forest-900 text-cream-100">
       <Scallop color="var(--color-forest-900)" className="absolute inset-x-0 -top-[10px] rotate-180" />
-      <div className="container-x grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:py-20">
+      <div className="container-x grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1fr] lg:py-20">
         <div>
           <Logo tone="light" className="h-16" />
           <p className="mt-5 max-w-xs text-[14px] leading-relaxed text-cream-100/60">
@@ -31,7 +32,7 @@ export default function Footer({ occasions, whatsapp, instagram }: { occasions: 
         <div>
           <div className={head}>Occasions</div>
           <ul className={col}>
-            {occasions.slice(0, 6).map((o) => (
+            {occasions.map((o) => (
               <li key={o.slug}><Link href={`/occasions/${o.slug}`} className="hover:text-cream-50">{o.name}</Link></li>
             ))}
           </ul>
@@ -42,6 +43,16 @@ export default function Footer({ occasions, whatsapp, instagram }: { occasions: 
             <li><a href={waLink(whatsapp, "Hi The Bouquets! ")} target="_blank" rel="noreferrer" className="hover:text-cream-50">WhatsApp {whatsapp}</a></li>
             <li><a href={`https://instagram.com/${instagram}`} target="_blank" rel="noreferrer" className="hover:text-cream-50">Instagram @{instagram}</a></li>
             <li><Link href="/delivery" className="hover:text-cream-50">Delivery &amp; FAQ</Link></li>
+            <li><Link href="/policies#returns" className="hover:text-cream-50">Returns &amp; refunds</Link></li>
+            <li><Link href="/policies" className="hover:text-cream-50">Policies &amp; privacy</Link></li>
+          </ul>
+        </div>
+        <div>
+          <div className={head}>Popular in Lahore</div>
+          <ul className={col}>
+            {COLLECTIONS.map((c) => (
+              <li key={c.slug}><Link href={`/lahore/${c.slug}`} className="hover:text-cream-50">{c.title.replace(/ in$/, "")}</Link></li>
+            ))}
           </ul>
         </div>
       </div>

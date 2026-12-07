@@ -596,6 +596,148 @@ export function shopArt(P: Pic[]) {
     for (let k = 0; k < 3; k++) S += `<path d="M633 ${730 + k * 8} h56" stroke="rgba(90,55,20,.45)" stroke-width="1.2"/>`;
   }
 
+  /* ---------- street life: the chowkidar, the phool wala's rehri and people passing by ---------- */
+  type Folk = {
+    x: number; y: number; h: number; skin: string; top: string; bottom: string;
+    hair?: string; shoe?: string; female?: boolean; dupatta?: string; cap?: string; vest?: string; stache?: boolean; beard?: boolean;
+    walk?: number; child?: boolean; extra?: string;
+  };
+  const SH = "rgba(0,0,0,.15)";
+  /** A person in shalwar kameez, drawn 200 units tall around their feet and scaled to `h`. */
+  function person(o: Folk) {
+    const w = o.walk ?? 0, shoe = o.shoe ?? "#3a2a1e", hair = o.hair ?? "#1d1612";
+    let g = "";
+    // shalwar
+    g += `<path d="M-19 -64 L${-17 - 6 * w} -9 L${-6 - 6 * w} -9 L-1 -64Z" fill="${o.bottom}"/><path d="M1 -64 L${6 + 6 * w} -9 L${17 + 6 * w} -9 L19 -64Z" fill="${o.bottom}"/>`;
+    g += `<path d="M1 -64 L${6 + 6 * w} -9 L${17 + 6 * w} -9 L19 -64Z" fill="${SH}"/>`;
+    g += `<ellipse cx="${-11.5 - 6 * w}" cy="-5" rx="8" ry="3.6" fill="${shoe}"/><ellipse cx="${11.5 + 6 * w}" cy="-5" rx="8" ry="3.6" fill="${shoe}"/>`;
+    // neck and kameez
+    g += `<rect x="-4.5" y="-175" width="9" height="10" fill="${o.skin}"/>`;
+    g += `<path d="M-19 -166 Q0 -171 19 -166 L23 -120 L29 -60 Q0 -55 -29 -60 L-23 -120Z" fill="${o.top}"/>`;
+    g += `<path d="M3 -168 Q12 -168 19 -166 L23 -120 L29 -60 Q16 -57 6 -56Z" fill="${SH}"/>`;
+    g += `<path d="M0 -168 V-136 M-25.5 -61 L-23.6 -86 M25.5 -61 L23.6 -86" stroke="${SH}" stroke-width="1.6" fill="none"/>`;
+    if (o.vest) g += `<path d="M-19 -166 L-6 -167 L-2 -140 L-2 -102 L-22 -104 L-23 -120Z" fill="${o.vest}"/><path d="M19 -166 L6 -167 L2 -140 L2 -102 L22 -104 L23 -120Z" fill="${o.vest}"/><path d="M19 -166 L6 -167 L2 -140 L2 -102 L22 -104 L23 -120Z" fill="${SH}"/>`;
+    // arms
+    for (const s of [-1, 1])
+      g += `<path d="M${19 * s} -165 Q${27 * s} -160 ${28 * s} -140 L${30 * s} -116 L${22 * s} -115 L${20 * s} -140Z" fill="${o.top}"/><path d="M${30 * s} -116 L${22 * s} -115 L${23 * s} -105 L${29.5 * s} -105Z" fill="${o.skin}"/><ellipse cx="${26.5 * s}" cy="-100" rx="4.6" ry="5.6" fill="${o.skin}"/>`;
+    g += `<path d="M28 -140 L30 -116 L24 -115Z" fill="${SH}"/>`;
+    if (o.dupatta) g += `<path d="M-19 -150 Q0 -136 19 -150 L20 -142 Q0 -127 -20 -142Z" fill="${o.dupatta}"/><path d="M-19 -150 Q0 -136 19 -150" stroke="rgba(255,255,255,.3)" fill="none"/>`;
+    // head
+    const head =
+      `<ellipse cx="-11.4" cy="-185" rx="2.4" ry="3.6" fill="${o.skin}"/><ellipse cx="11.4" cy="-185" rx="2.4" ry="3.6" fill="${o.skin}"/>` +
+      `<ellipse cx="0" cy="-186" rx="11.5" ry="13.5" fill="${o.skin}"/><path d="M4 -199 Q12 -196 11.5 -186 Q11 -175 3 -172.6 Q8 -184 4 -199Z" fill="${SH}"/>` +
+      `<circle cx="-4" cy="-186" r="1.15" fill="#22170f"/><circle cx="4" cy="-186" r="1.15" fill="#22170f"/>` +
+      `<path d="M-4.5 -190 h3 M1.5 -190 h3" stroke="${hair}" stroke-width=".9"/>` +
+      (o.beard ? `<path d="M-11.3 -186 Q-11 -169 0 -168 Q11 -169 11.3 -186 Q9 -175 0 -175.5 Q-9 -175 -11.3 -186Z" fill="${hair}"/>` : "") +
+      (o.stache || o.beard ? `<path d="M-5.5 -178.6 Q0 -181.5 5.5 -178.6 Q2.5 -177.2 0 -178.6 Q-2.5 -177.2 -5.5 -178.6Z" fill="${hair}"/>` : `<path d="M-2.6 -177.2 Q0 -175.8 2.6 -177.2" stroke="#7d3b2c" stroke-width=".9" fill="none"/>`) +
+      (o.female
+        ? `<path d="M-11.8 -188 Q-12 -201 0 -200.5 Q12 -201 11.8 -188 Q8 -195 0 -195 Q-8 -195 -11.8 -188Z" fill="${hair}"/>`
+        : `<path d="M-12 -187 Q-13 -202 0 -201.5 Q13 -202 12 -187 Q9 -196 0 -195.5 Q-9 -196 -12 -187Z" fill="${hair}"/>`) +
+      (o.cap ? `<path d="M-11.6 -193 Q0 -207 11.6 -193 Q0 -196 -11.6 -193Z" fill="${o.cap}"/><path d="M-9 -197 Q0 -200 9 -197" stroke="${SH}" fill="none" stroke-dasharray="1.5 1.5"/>` : "");
+    g += o.child ? `<g transform="translate(0 -170) scale(1.28) translate(0 170)">${head}</g>` : head;
+    if (o.dupatta)
+      g += `<path d="M-15 -186 Q-16 -206 0 -206 Q16 -206 15 -186 L19 -165 Q24 -138 22 -95 L16 -96 Q17 -138 12.5 -164 L12.5 -190 Q0 -205 -12.5 -190 L-12.5 -164 Q-17 -138 -16 -96 L-22 -95 Q-24 -138 -19 -165Z" fill="${o.dupatta}"/>` +
+        `<path d="M12.5 -190 Q0 -205 -12.5 -190 M16 -96 L22 -95 M-16 -96 L-22 -95" stroke="#e3b54e" stroke-width="1.8" fill="none"/>`;
+    return shadow(o.x, o.y + 1, o.h * 0.17, 5) + `<g transform="translate(${r1(o.x)} ${o.y}) scale(${(o.h / 200).toFixed(3)})">${g}${o.extra ?? ""}</g>`;
+  }
+
+  // The chowkidar on his white plastic chair beside the shop, a glass of chai in hand and his lathi resting by him.
+  {
+    const k = 1.06;
+    let g = `<path d="M40 0 L29 -150" stroke="#7a5530" stroke-width="3" stroke-linecap="round"/>`;
+    g += `<path d="M-24 -50 L-28 0 M24 -50 L28 0" stroke="#c9c7bf" stroke-width="5" stroke-linecap="round"/>`;
+    g += `<path d="M-27 -50 L-29 -128 Q0 -140 29 -128 L27 -50Z" fill="#efeee8" stroke="#d1cfc6"/>`;
+    for (const sx of [-15, -3, 9]) g += `<rect x="${sx}" y="-122" width="6" height="40" rx="3" fill="rgba(0,0,0,.14)"/>`;
+    g += `<path d="M-34 -90 Q-38 -70 -32 -52 M34 -90 Q38 -70 32 -52" stroke="#e9e7e0" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+    g += `<path d="M-32 -57 Q0 -61 32 -57 L33 -49 Q0 -45 -33 -49Z" fill="#f5f4ef" stroke="#d3d1c8"/>`;
+    // trousers and boots
+    const tr = "#262d40";
+    g += `<path d="M-20 -60 L-21 -44 L-3 -44 L-2 -60Z M2 -60 L3 -44 L21 -44 L20 -60Z" fill="${tr}"/>`;
+    g += `<path d="M-20 -46 L-18 -8 L-6 -8 L-4 -46Z M4 -46 L6 -8 L18 -8 L20 -46Z" fill="${tr}"/><path d="M4 -46 L6 -8 L18 -8 L20 -46Z" fill="${SH}"/>`;
+    g += `<path d="M-30 -48 L-34 0 M30 -48 L34 0" stroke="#e4e2da" stroke-width="6" stroke-linecap="round"/>`;
+    g += `<path d="M-21 -9 h16 q3 0 3 5 v3 h-21z M5 -9 h16 q2 0 2 5 v3 h-20z" fill="#141414"/>`;
+    // shirt, belt, pockets, shoulder flaps, arm patch
+    const sh = "#34466b", hand = "#b47a54";
+    g += `<rect x="-4.5" y="-131" width="9" height="10" fill="${hand}"/>`;
+    g += `<path d="M-20 -121 Q0 -126 20 -121 L22 -62 Q0 -58 -22 -62Z" fill="${sh}"/><path d="M4 -124 Q14 -124 20 -121 L22 -62 Q12 -60 6 -59Z" fill="${SH}"/>`;
+    g += `<path d="M0 -124 V-66" stroke="rgba(0,0,0,.25)"/><rect x="-15" y="-112" width="10" height="10" fill="rgba(0,0,0,.12)"/><rect x="5" y="-112" width="10" height="10" fill="rgba(0,0,0,.12)"/>`;
+    g += `<rect x="-22" y="-70" width="44" height="6" fill="#151515"/><rect x="-3" y="-70" width="6" height="6" fill="#c9a55a"/>`;
+    g += `<rect x="-20" y="-123" width="9" height="3" fill="#151515"/><rect x="11" y="-123" width="9" height="3" fill="#151515"/>`;
+    g += `<path d="M-20 -120 Q-28 -115 -28 -96 L-26 -70 L-18 -70 L-19 -96Z" fill="${sh}"/><path d="M-27 -110 h7 v8 h-7z" fill="#c9a55a" opacity=".8"/><ellipse cx="-19" cy="-63" rx="5" ry="5.5" fill="${hand}"/>`;
+    g += `<path d="M20 -120 Q28 -115 28 -96 L24 -78 L14 -78 L19 -96Z" fill="${sh}"/><path d="M20 -120 Q28 -115 28 -96 L24 -78 L20 -79Z" fill="${SH}"/>`;
+    g += `<path d="M7 -93 h11 l-1.4 13 h-8.2z" fill="#b0652b" stroke="rgba(255,255,255,.7)" stroke-width=".7"/><ellipse cx="12.5" cy="-93" rx="5.5" ry="1.4" fill="#d79a5c"/><ellipse cx="14" cy="-80" rx="5.2" ry="4.6" fill="${hand}"/>`;
+    // head and peaked cap
+    g += `<ellipse cx="-11.4" cy="-133" rx="2.4" ry="3.6" fill="${hand}"/><ellipse cx="11.4" cy="-133" rx="2.4" ry="3.6" fill="${hand}"/><ellipse cx="0" cy="-134" rx="11.5" ry="13.5" fill="${hand}"/><path d="M4 -147 Q12 -144 11.5 -134 Q11 -123 3 -120.6 Q8 -132 4 -147Z" fill="${SH}"/>`;
+    g += `<circle cx="-4" cy="-134" r="1.15" fill="#22170f"/><circle cx="4" cy="-134" r="1.15" fill="#22170f"/><path d="M-7 -126.4 Q0 -130.5 7 -126.4 Q3.5 -123.6 0 -126 Q-3.5 -123.6 -7 -126.4Z" fill="#1d1612"/>`;
+    g += `<path d="M-13 -141 Q-15 -157 0 -157 Q15 -157 13 -141Z" fill="#26324d"/><rect x="-13" y="-144" width="26" height="5" fill="#111"/><path d="M-12 -140 Q0 -135 12 -140 L12 -138 Q0 -131 -12 -138Z" fill="#0d0d0d"/><circle cx="0" cy="-149" r="2.2" fill="#d6b35c"/>`;
+    S += shadow(434, 846, 44, 6) + `<g transform="translate(434 846) scale(${k})">${g}</g>`;
+  }
+
+  // A father and his daughter with a balloon, walking past the old brick shop.
+  S += person({
+    x: 190, y: 852, h: 124, skin: "#c68a62", top: "#f2c94c", bottom: "#e88aa8", hair: "#2a1a12", female: true, child: true, walk: 0.6,
+    extra: `<path d="M-27 -98 Q-46 -190 -40 -330" stroke="#ddd" stroke-width="1.4" fill="none"/><ellipse cx="-40" cy="-356" rx="20" ry="25" fill="#d8344a"/><ellipse cx="-47" cy="-366" rx="5" ry="8" fill="rgba(255,255,255,.35)"/><path d="M-43 -331 h6 l-3 4z" fill="#b02a3c"/>`,
+  });
+  S += person({ x: 248, y: 855, h: 216, skin: "#b47a54", top: "#f4f1e8", bottom: "#ece7da", vest: "#6b4a2e", cap: "#f4f1e8", stache: true, walk: -0.8 });
+
+  // The phool wala's rehri: painted cart, roses, marigolds and garlands under a striped canopy.
+  {
+    const ox = 1150, oy = 848;
+    S += person({ x: ox + 80, y: oy - 10, h: 206, skin: "#a86d48", top: "#8c8f86", bottom: "#7c7f77", hair: "#4a4a46", cap: "#f1eee6", beard: true, dupatta: undefined, vest: "#5a4636" });
+    S += shadow(ox + 70, oy + 2, 105, 7);
+    // canopy poles and handles behind the bed
+    S += `<path d="M${ox + 4} ${oy - 118} V${oy - 256} M${ox + 146} ${oy - 118} V${oy - 256}" stroke="#a9834f" stroke-width="3.5"/>`;
+    S += `<path d="M${ox + 2} ${oy - 108} L${ox - 40} ${oy - 90} M${ox + 2} ${oy - 114} L${ox - 34} ${oy - 100}" stroke="#7b5432" stroke-width="4" stroke-linecap="round"/>`;
+    S += `<path d="M${ox + 6} ${oy - 96} L${ox + 3} ${oy}" stroke="#6d4a2b" stroke-width="4" stroke-linecap="round"/>`;
+    // wheels
+    for (const wx of [ox + 34, ox + 118]) {
+      const cy = oy - 33, R = 32;
+      S += `<path d="M${wx} ${cy} L${wx - 9} ${oy - 94} M${wx} ${cy} L${wx + 9} ${oy - 94}" stroke="#2a2a28" stroke-width="3"/>`;
+      S += `<circle cx="${wx}" cy="${cy}" r="${R}" fill="none" stroke="#1c1c1a" stroke-width="5"/><circle cx="${wx}" cy="${cy}" r="${R - 4}" fill="none" stroke="#bdbdb6" stroke-width="1.4"/>`;
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * 6.283;
+        S += `<path d="M${wx} ${cy} L${r1(wx + Math.cos(a) * (R - 4))} ${r1(cy + Math.sin(a) * (R - 4))}" stroke="#d0d0ca" stroke-width=".6"/>`;
+      }
+      S += `<circle cx="${wx}" cy="${cy}" r="4" fill="#8a8a84"/>`;
+    }
+    // the load: rose petals, two buckets of roses, a heap of marigolds
+    S += `<path d="M${ox + 4} ${oy - 118} Q${ox + 30} ${oy - 156} ${ox + 58} ${oy - 118}Z" fill="#9e1028"/>`;
+    for (let i = 0; i < 60; i++) {
+      const t = rnd(), x = ox + 6 + t * 50, top = oy - 118 - Math.sin(t * Math.PI) * 18;
+      S += `<ellipse cx="${r1(x)}" cy="${r1(top + rnd() * (oy - 118 - top))}" rx="2.6" ry="1.8" fill="${pick(["#c8173a", "#e02a4c", "#a50f2c", "#d9234a"])}" transform="rotate(${r1(rnd() * 180)} ${r1(x)} ${r1(top)})"/>`;
+    }
+    S += flowers(ox + 74, oy - 140, 26, 40, ["fRed"], 11) + `<path d="M${ox + 62} ${oy - 142} h24 l-3 24 h-18z" fill="url(#gZinc)"/><ellipse cx="${ox + 74}" cy="${oy - 142}" rx="12" ry="2.6" fill="#5f686e"/>`;
+    S += flowers(ox + 100, oy - 140, 26, 40, ["fPink", "fWhite"], 11) + `<path d="M${ox + 88} ${oy - 142} h24 l-3 24 h-18z" fill="url(#gZinc)"/><ellipse cx="${ox + 100}" cy="${oy - 142}" rx="12" ry="2.6" fill="#5f686e"/>`;
+    S += `<path d="M${ox + 112} ${oy - 118} Q${ox + 130} ${oy - 148} ${ox + 148} ${oy - 118}Z" fill="#e8891a"/>`;
+    for (let i = 0; i < 26; i++) {
+      const t = rnd(), x = ox + 114 + t * 32, top = oy - 118 - Math.sin(t * Math.PI) * 15;
+      S += `<circle cx="${r1(x)}" cy="${r1(top + rnd() * (oy - 118 - top) + 2)}" r="${r1(3 + rnd() * 1.5)}" fill="${pick(["#f5a623", "#f7c948", "#ee8f1c", "#f4b532"])}"/>`;
+    }
+    S += `<g transform="rotate(-8 ${ox + 30} ${oy - 140})"><rect x="${ox + 16}" y="${oy - 152}" width="30" height="17" fill="#f6efdf" stroke="#b8a98a"/><text x="${ox + 31}" y="${oy - 139.5}" text-anchor="middle" style="font-family:var(--font-paint)" font-size="11" fill="#9e1028">گلاب</text></g>`;
+    // painted bed: teal with truck-art bands and bunting
+    S += rect(ox - 2, oy - 121, 154, 4, "#8a5a34") + rect(ox, oy - 117, 150, 22, "#1f6f63") + rect(ox, oy - 113, 150, 3, "#f2c230") + rect(ox + 6, oy - 95, 138, 5, "#4a3220");
+    for (let i = 0; i < 15; i++) S += `<path d="M${ox + i * 10} ${oy - 95} l5 -7 l5 7z" fill="${i % 2 ? "#f2c230" : "#d23a3a"}"/>`;
+    for (const cx of [ox + 40, ox + 75, ox + 110]) S += `<circle cx="${cx}" cy="${oy - 105}" r="3.2" fill="#f7f1e4"/><circle cx="${cx}" cy="${oy - 105}" r="1.4" fill="#d23a3a"/>`;
+    // striped canopy with a fringe of little mirrors, and garlands of roses and motia
+    const C = ["#d23a3a", "#f2c230", "#1f8a5c", "#2f5fa8"];
+    for (let i = 0; i < 12; i++) {
+      const x = ox - 12 + i * 14.5;
+      S += `<path d="M${r1(x)} ${oy - 264} h14.6 v18 a7.3 6 0 0 1 -14.6 0z" fill="${C[i % 4]}"/><circle cx="${r1(x + 7.3)}" cy="${oy - 238}" r="1.4" fill="#f4f1e8"/>`;
+    }
+    S += rect(ox - 14, oy - 268, 178, 5, "#7b5432") + `<path d="M${ox - 12} ${oy - 264} h174 v3 h-174z" fill="rgba(0,0,0,.18)"/>`;
+    for (const gx of [ox + 8, ox + 24, ox + 126, ox + 142]) {
+      const len = 9 + Math.floor(rnd() * 4);
+      for (let j = 0; j < len; j++) S += `<circle cx="${r1(gx + Math.sin(j / 2) * 1.2)}" cy="${oy - 236 + j * 5.2}" r="${j % 3 === 2 ? 2.2 : 2.9}" fill="${j % 3 === 2 ? "#fbf6e8" : "#c8173a"}"/>`;
+      S += `<ellipse cx="${gx}" cy="${oy - 236 + len * 5.2 + 2}" rx="2" ry="4" fill="#c9a55a"/>`;
+    }
+  }
+
+  // A customer coming to the rehri for a garland.
+  S += person({
+    x: 1402, y: 853, h: 204, skin: "#d39a72", top: "#2f7d7a", bottom: "#ead9b8", dupatta: "#b8325a", female: true, walk: 0.5,
+    extra: `<path d="M-27 -100 q-6 18 -2 34" stroke="#c8173a" stroke-width="5" stroke-dasharray="3 2" fill="none"/>`,
+  });
+
   /* ---------- light: sun rake, evening and night tints, glows ---------- */
   S += `<rect class="sunrake" x="-400" y="-500" width="2400" height="1500" fill="url(#gRake)" clip-path="url(#cBuilt)"/>`;
   S += `<rect class="ovW" x="-400" y="-500" width="2400" height="1500" fill="#f0904e" fill-opacity=".24" clip-path="url(#cBuilt)"/>`;
