@@ -124,13 +124,14 @@ export default function ShopFront({ pics, banners = [], notice = "" }: { pics: P
       Sv.setAttribute("viewBox", `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
       place(DW, 748, 522, 104, 268);
       place(BW, 1136, 454, 48, 62);
-      // The announcement is on a signpost in front of the brick house next door, pointing to the shop.
-      // Phones see little of that house, so there the post stands at the left edge of the view.
+      // The announcement is on a flex tied to the brick wall next door, its arrow pointing to the shop.
+      // Phones see only a sliver of that wall, so there the flex hangs at the left edge of the view, beside the shop window.
       const F = flex.current;
       if (F) {
-        const phone = K < 0.7, sw = phone ? 330 : 236, sx = Math.max(256, vb.x + 10);
-        place(F, sx, phone ? 560 : 586, sw, phone ? 302 : 276);
-        F.style.fontSize = `${(sw * K) / (phone ? 13 : 14)}px`;
+        const phone = K < 0.7, fw = phone ? 350 : 300, fh = phone ? 112 : 100;
+        const fx = phone ? vb.x + 22 : 445 - fw, fy = phone ? 566 : 400;
+        place(F, fx, fy, fw, fh);
+        F.style.fontSize = `${Math.min((fw * K) / 20, (fh * K) / 6.4)}px`;
       }
       if (B) {
         // A flex banner tied across the upper floor, just above the gilded name sign and its lamps.
@@ -248,13 +249,14 @@ export default function ShopFront({ pics, banners = [], notice = "" }: { pics: P
             </div>
             <div ref={bladeWrap} className={s.ovl} aria-hidden><svg className={s.blade} viewBox="0 0 48 62" dangerouslySetInnerHTML={{ __html: art.blade }} /></div>
             {notice && (
-              <div ref={flex} className={s.post} role="note" aria-label={`The Bouquets: ${notice}`}>
-                <span className={s.sign}>
-                  <span className={s.signFace}>
-                    <span className={s.signName}>The Bouquets</span>
-                    <span className={s.signText}>{notice}</span>
-                    <span className={s.lit} aria-hidden />
-                  </span>
+              <div ref={flex} className={s.board} style={{ "--paper": "#24392d", "--ink": "#f6efdf", "--accent": "#e2c27f" } as React.CSSProperties}>
+                <span className={s.ropes} aria-hidden><i /><i /><i /><i /></span>
+                <span className={s.poster} role="note">
+                  <span className={s.folds} aria-hidden />
+                  <span className={s.nTitle}>The Bouquets <span className={s.nArrow} aria-hidden>➜</span></span>
+                  <span className={s.nText}>{notice}</span>
+                  <span className={s.eyelets} aria-hidden><i /><i /><i /><i /></span>
+                  <span className={s.lit} aria-hidden />
                 </span>
               </div>
             )}
