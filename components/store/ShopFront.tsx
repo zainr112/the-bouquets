@@ -149,27 +149,69 @@ export default function ShopFront({ pics }: { pics: Pic[] }) {
       if (cur !== target) requestAnimationFrame(tick);
       else { running = false; last = 0; }
     };
-    const onScroll = () => { target = progress(); if (!running) { running = true; requestAnimationFrame(tick); } };
+    // One tap (or scrolling far enough) plays the whole entry: through the door, a moment on "come in", then down to the products.
+    let autoplaying = false, advanced = false, raf = 0, hold = 0;
+    const animateTo = (to: number, dur: number, done?: () => void) => {
+      const from = window.scrollY, t0 = performance.now();
+      const step = (t: number) => {
+        const k = clamp((t - t0) / dur);
+        window.scrollTo(0, from + (to - from) * sine(k));
+        if (k < 1) raf = requestAnimationFrame(step);
+        else done?.();
+      };
+      raf = requestAnimationFrame(step);
+    };
+    const walkEnd = () => window.scrollY + W.getBoundingClientRect().bottom - Pn.clientHeight - hdr;
+    const productsTop = () => {
+      const next = W.nextElementSibling as HTMLElement | null;
+      return next ? window.scrollY + next.getBoundingClientRect().top - hdr : walkEnd();
+    };
+    const stopAuto = () => {
+      if (!autoplaying) return;
+      autoplaying = false;
+      cancelAnimationFrame(raf);
+      clearTimeout(hold);
+    };
+    const enter = () => {
+      if (autoplaying) return;
+      autoplaying = advanced = true;
+      unlockAudio();
+      if (!rung) { rung = true; chime(); }
+      animateTo(walkEnd(), 500 + 2000 * (1 - cur), () => {
+        hold = window.setTimeout(() => animateTo(productsTop(), 1000, () => { autoplaying = false; }), 800);
+      });
+    };
+    // Scrolling back up, a new touch or a key press hands control back to the visitor.
+    const onWheel = (e: WheelEvent) => { if (e.deltaY < 0) stopAuto(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key !== "Enter" && e.key !== " ") stopAuto(); };
+    const onScroll = () => {
+      const before = target;
+      target = progress();
+      if (!running) { running = true; requestAnimationFrame(tick); }
+      if (target < 0.3) advanced = false;
+      if (!advanced && !autoplaying && target > before && target >= 0.7 && target < 1) enter();
+    };
     const onResize = () => { layout(); target = cur = progress(); draw(cur); };
 
-    glide.current = () => {
-      unlockAudio();
-      chime(); rung = true;
-      const start = window.scrollY, end = start + W.getBoundingClientRect().bottom - Pn.clientHeight - hdr, dur = 3000, t0 = performance.now();
-      const step = (t: number) => { const k = clamp((t - t0) / dur); window.scrollTo(0, start + (end - start) * sine(k)); if (k < 1) requestAnimationFrame(step); };
-      requestAnimationFrame(step);
-    };
+    glide.current = enter;
 
     layout();
     cur = target = progress();
     draw(cur);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
+    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("touchstart", stopAuto, { passive: true });
+    window.addEventListener("keydown", onKey);
     const unlock = ["pointerdown", "keydown", "touchend"] as const;
     unlock.forEach((e) => window.addEventListener(e, unlockAudio, { passive: true }));
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", stopAuto);
+      window.removeEventListener("keydown", onKey);
+      stopAuto();
       unlock.forEach((e) => window.removeEventListener(e, unlockAudio));
       delete document.documentElement.dataset.shopTone;
     };

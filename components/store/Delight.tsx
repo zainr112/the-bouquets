@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Bloom } from "./Doodles";
+import { Mirza } from "next/font/google";
+
+const urdu = Mirza({ subsets: ["arabic"], weight: ["400", "700"], variable: "--font-urdu-hello", display: "swap" });
 
 const PETALS = ["#eba7ab", "#d9767d", "#f1cd6b", "#f4c6c2", "#c4545b"];
 const CLICKABLE = "a, button, summary, select, label, [role=button]";
@@ -77,7 +80,7 @@ function GiftFlower() {
   );
 }
 
-/** Store-wide touches: petals on every click, and a flower handed to every visitor as they arrive. */
+/** Store-wide touches: petals on every click, and a short welcome note in Urdu as each visit begins. */
 export default function Delight() {
   const [welcome, setWelcome] = useState(false);
   const flower = useRef<HTMLDivElement>(null);
@@ -98,31 +101,32 @@ export default function Delight() {
   useEffect(() => {
     let seen = true;
     try { seen = !!sessionStorage.getItem(WELCOME_KEY); } catch {}
-    if (seen || calm()) return;
+    if (seen) return;
     const show = setTimeout(() => {
       try { sessionStorage.setItem(WELCOME_KEY, "1"); } catch {}
       setWelcome(true);
-    }, 350);
+    }, 500);
     return () => clearTimeout(show);
   }, []);
 
   useEffect(() => {
     if (!welcome) return;
-    // Once the flower has been handed over, a few petals drift off it.
     const burst = setTimeout(() => {
       const r = flower.current?.getBoundingClientRect();
-      if (r) petalBurst(r.left + r.width / 2, r.top + r.height * 0.18, 12);
-    }, 1050);
-    const hide = setTimeout(() => setWelcome(false), 2600);
+      if (r) petalBurst(r.left + r.width / 2, r.top + r.height * 0.3, 6);
+    }, 500);
+    const hide = setTimeout(() => setWelcome(false), 2800);
     return () => { clearTimeout(burst); clearTimeout(hide); };
   }, [welcome]);
 
   if (!welcome) return null;
   return (
-    <div className="tb-gift fixed inset-0 z-[60] flex flex-col items-center justify-center" onClick={() => setWelcome(false)} role="presentation">
-      <div ref={flower} className="tb-gift-hand h-[38vh] max-h-[300px] min-h-[200px] aspect-[120/220]"><GiftFlower /></div>
-      <p className="tb-gift-words mt-3 font-script text-[44px] leading-none text-rose-700 md:text-[54px]">for you</p>
-      <span className="sr-only">Welcome to The Bouquets</span>
+    <div className={`tb-hello ${urdu.variable} fixed bottom-4 left-4 z-[60] max-w-[calc(100%-2rem)]`} role="status" onClick={() => setWelcome(false)}>
+      <div className="relative rounded-[14px] border border-gold-500/40 bg-cream-50/95 py-3 pl-5 pr-14 shadow-[0_14px_34px_-16px_rgba(0,0,0,0.35)]">
+        <div ref={flower} className="tb-hello-flower absolute -right-3 -top-9 h-[78px] w-[44px]"><GiftFlower /></div>
+        <p dir="rtl" lang="ur" className="text-right font-[family-name:var(--font-urdu-hello)] text-[22px] font-bold leading-[1.5] text-wine-800">دی بوکیز میں خوش آمدید</p>
+        <p dir="rtl" lang="ur" className="text-right font-[family-name:var(--font-urdu-hello)] text-[14px] leading-[1.5] text-forest-900/70">محبت سے بنے پھول، کیک اور تحفے</p>
+      </div>
     </div>
   );
 }
