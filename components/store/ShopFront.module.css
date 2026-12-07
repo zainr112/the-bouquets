@@ -64,12 +64,39 @@
 .pill b { font-weight: 500; color: #f6d79a; }
 .chev { width: 14px; height: 14px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); animation: bob 1.6s ease-in-out infinite; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
 @keyframes bob { 50% { translate: 0 6px; } }
-@media (max-width: 700px) { .hint { bottom: auto; top: 14px; font-size: 12px; } }
+@media (max-width: 700px) { .hint { font-size: 12px; } }
 
 .veil { position: fixed; inset: 0; z-index: 55; visibility: hidden; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 55%, #fffaf0, #fbefdc 60%, #f6f1e7); }
 .welcome { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; opacity: 0; padding: 0 20px; }
 .come { font-family: var(--font-script-family), cursive; font-size: clamp(64px, 13vw, 120px); line-height: 1; color: #7a2433; }
 .urdu { display: block; margin-top: 14px; font-family: var(--font-paint), serif; font-weight: 700; font-size: clamp(30px, 6vw, 48px); line-height: 1.4; color: #24392d; }
+
+/* The sale billboard: a pasted paper poster in a painted steel frame, on the roof or on the brick wall next door. */
+.board { position: absolute; z-index: 2; filter: drop-shadow(0 .5em .7em rgba(20, 12, 6, .35)); }
+.legs { position: absolute; top: 100%; left: 16%; right: 16%; height: var(--leg); display: none; justify-content: space-between;
+  background: linear-gradient(to top right, transparent calc(50% - .1em), #2a2724 calc(50% - .1em), #2a2724 calc(50% + .1em), transparent calc(50% + .1em)); }
+.board[data-mount="roof"] .legs { display: flex; }
+.legs i { width: .55em; height: 100%; background: linear-gradient(90deg, #111, #4c4a46 45%, #151515); }
+.lamps { position: absolute; bottom: 100%; left: 8%; right: 8%; height: 1.3em; display: flex; justify-content: space-around; pointer-events: none; }
+.lamps i { position: relative; width: 2em; height: .7em; margin-top: .1em; border-radius: .15em .15em .5em .5em; background: linear-gradient(#2b2b29, #121211); }
+.lamps i::after { content: ""; position: absolute; left: 50%; top: 100%; width: .16em; height: .55em; background: #1b1b1a; }
+.lamps i::before { content: ""; position: absolute; left: 50%; top: 80%; width: 5em; height: 4em; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 220, 150, .55), transparent); opacity: 0; transition: opacity 1.2s; }
+.walk[data-time="evening"] .lamps i::before { opacity: .55; }
+.walk[data-time="night"] .lamps i::before { opacity: 1; }
+.poster { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; text-align: center; padding: .5em 1em;
+  color: var(--ink); background: radial-gradient(ellipse at 20% 85%, rgba(120, 90, 50, .12), transparent 55%), radial-gradient(ellipse at 85% 15%, rgba(255, 255, 255, .25), transparent 50%), var(--paper);
+  border: .42em solid #1f3328; box-shadow: inset 0 0 0 .14em rgba(201, 164, 92, .85), inset 0 0 1.4em rgba(60, 40, 20, .18); animation: posterIn .7s ease both; }
+@keyframes posterIn { from { opacity: 0; } to { opacity: 1; } }
+.seams { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(0, 0, 0, .08) calc(25% - 1px) 25%); }
+.bTitle { position: relative; font-family: var(--font-serif), serif; font-weight: 600; font-size: 1.9em; line-height: 1.02; color: var(--accent); }
+.bSub { position: relative; margin-top: .3em; font-size: 1em; line-height: 1.25; opacity: .85; }
+.bRow { position: relative; margin-top: .55em; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3em .8em; font-size: .78em; letter-spacing: .14em; text-transform: uppercase; }
+.bCode { border: 1px dashed currentColor; border-radius: 1em; padding: .15em .7em; }
+.bCode b { letter-spacing: .2em; }
+.bShop { text-decoration: underline; text-underline-offset: .3em; }
+.lit { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s; background: radial-gradient(ellipse at 50% -15%, rgba(255, 214, 150, .4), transparent 62%); }
+.walk[data-time="evening"] .lit { opacity: .7; }
+.walk[data-time="night"] .lit { opacity: 1; background: radial-gradient(ellipse at 50% -15%, rgba(255, 214, 150, .42), transparent 62%), linear-gradient(transparent 35%, rgba(12, 17, 44, .45)); }
 
 @media (prefers-reduced-motion: reduce) {
   .cloud, .blade, .bougain, .petal, .chev, .intro { animation: none; }

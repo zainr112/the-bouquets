@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { trendingProducts } from "@/lib/trending";
 import { getSettings, rewards } from "@/lib/settings";
 import { getStall } from "@/lib/stall";
 import { cardSelect } from "@/lib/queries";
 import { rs, waLink } from "@/lib/format";
 import FlowerCart from "@/components/store/FlowerCart";
 import ShopFront from "@/components/store/ShopFront";
+import { liveBanners } from "@/lib/marketing";
 import ShopStock from "@/components/store/ShopStock";
 import { shopShelves } from "@/lib/finance";
 import { resolveSeason } from "@/lib/seasons";
@@ -26,18 +28,19 @@ function Heading({ eyebrow, title, italic, link }: { eyebrow: string; title: str
 
 export default async function Home() {
   const stall = await getStall();
-  const [trending, s, reviews, byType, hot, photos, shops, windowPics] = await Promise.all([
+  const [trending, s, reviews, byType, hot, photos, shops, windowPics, banners] = await Promise.all([
     stall.shelf.length
       ? db.product.findMany({ where: { active: true, id: { in: stall.shelf } }, select: cardSelect }).then((ps) => stall.shelf.map((id) => ps.find((p) => p.id === id)).filter((p) => !!p))
-      : db.product.findMany({ where: { active: true, trending: true }, select: cardSelect, take: 4, orderBy: { updatedAt: "desc" } }),
+      : trendingProducts(4),
     getSettings(),
     db.review.findMany({ where: { visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true, name: true, rating: true, text: true, when: true } }),
     db.product.groupBy({ by: ["type"], where: { active: true }, _min: { price: true }, _count: true }),
-    db.product.findMany({ where: { active: true, trending: true }, select: cardSelect, take: 8, orderBy: { updatedAt: "desc" } }),
+    trendingProducts(8),
     db.customerPhoto.findMany({ where: { visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 16, select: { id: true, image: true, caption: true } }),
     shopShelves(),
     // Photos for the shop windows and shelves: trending first, then the newest.
     db.product.findMany({ where: { active: true, image: { not: null } }, select: { image: true, type: true }, orderBy: [{ trending: "desc" }, { updatedAt: "desc" }], take: 40 }),
+    liveBanners(),
   ]);
   const pics = windowPics.flatMap((p) => (p.image ? [{ image: p.image, type: p.type }] : []));
   const shopsWithStock = shops.filter((x) => x.items.length);
@@ -58,7 +61,7 @@ export default async function Home() {
   return (
     <>
       {/* Landing: the vintage shop front you walk into */}
-      <ShopFront pics={pics} />
+      <ShopFront pics={pics} banners={banners.map(({ id, title, subtitle, code, link, theme }) => ({ id, title, subtitle, code, link, theme }))} />
 
       {/* Trending, right after the landing section */}
       {hot.length > 0 && (

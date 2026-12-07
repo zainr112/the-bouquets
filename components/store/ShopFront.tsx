@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import type { BannerData } from "./SaleBanner";
 import { Caveat, Mirza } from "next/font/google";
 import { shopArt, type Pic } from "./shopfront-art";
 import s from "./ShopFront.module.css";
@@ -64,13 +66,31 @@ function paintGrain(c: HTMLCanvasElement) {
 
 /** The home page opens on a vintage flower shop on a Lahore lane. One tap on the door, or the first scroll down, plays the
  *  whole entry as a fixed-length animation (the door opens, you glide in, "come in"), then the page lands on the products. */
-export default function ShopFront({ pics }: { pics: Pic[] }) {
+/** Poster colours for each banner theme, as paper pasted on a billboard. */
+const POSTER: Record<string, { paper: string; ink: string; accent: string }> = {
+  blush: { paper: "#f6dcd8", ink: "#3a1d24", accent: "#8a2a3b" },
+  butter: { paper: "#f8e9b8", ink: "#3a2c12", accent: "#8a5a12" },
+  lilac: { paper: "#e7def3", ink: "#2c2140", accent: "#5e3f8f" },
+  sage: { paper: "#dbe6d6", ink: "#1f3326", accent: "#2f5a3e" },
+  peach: { paper: "#f9dccb", ink: "#3d2216", accent: "#a14a26" },
+  forest: { paper: "#24392d", ink: "#f6efe0", accent: "#e8c983" },
+};
+
+export default function ShopFront({ pics, banners = [] }: { pics: Pic[]; banners?: BannerData[] }) {
   const art = useMemo(() => shopArt(pics), [pics]);
   const [time, setTime] = useState<Time>("morning");
   const walk = useRef<HTMLElement>(null), cam = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
   const doorWrap = useRef<HTMLDivElement>(null), door = useRef<SVGSVGElement>(null), bladeWrap = useRef<HTMLDivElement>(null);
   const veil = useRef<HTMLDivElement>(null), words = useRef<HTMLDivElement>(null), hint = useRef<HTMLDivElement>(null), grain = useRef<HTMLCanvasElement>(null);
   const enterRef = useRef<() => void>(() => {});
+  const board = useRef<HTMLDivElement>(null);
+  const [bi, setBi] = useState(0);
+  const hasBoard = banners.length > 0;
+  useEffect(() => {
+    if (banners.length < 2) return;
+    const t = setInterval(() => setBi((n) => (n + 1) % banners.length), 6000);
+    return () => clearInterval(t);
+  }, [banners.length]);
   const timeRef = useRef<Time>("morning");
   const toneRef = useRef<() => void>(() => {});
 
@@ -95,12 +115,24 @@ export default function ShopFront({ pics }: { pics: Pic[] }) {
       hdr = (document.querySelector("header") as HTMLElement | null)?.offsetHeight ?? 0;
       W.style.setProperty("--hdr", `${hdr}px`);
       const w0 = C.clientWidth, h0 = C.clientHeight, a = w0 / h0;
-      const w = Math.min(1800, Math.max(780, 900 * a)), h = w / a;
+      let w = Math.min(1800, Math.max(780, 900 * a));
+      const B = board.current;
+      // With a sale on, frame the street so the billboard has room: sky above the roof on tall screens, the brick wall on wide ones.
+      if (B && a < 1.2) w = Math.max(w, 1217 * a);
+      if (B && a >= 1.2) w = Math.max(w, 1520);
+      const h = w / a;
       vb = { x: 800 - w / 2, y: 872 - h, w, h };
       K = w0 / w;
       Sv.setAttribute("viewBox", `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
       place(DW, 748, 522, 104, 268);
       place(BW, 1136, 454, 48, 62);
+      if (B) {
+        const roof = a < 1.2, bx = roof ? 548 : Math.max(vb.x + 24, -140), bw = roof ? 504 : 444 - bx, by = roof ? vb.y + 18 : 112, bh = roof ? -172 - by : 190;
+        place(B, bx, by, bw, bh);
+        B.dataset.mount = roof ? "roof" : "wall";
+        B.style.setProperty("--leg", `${(roof ? -150 - (by + bh) : 0) * K}px`);
+        B.style.fontSize = `${Math.min(bw * K / 24, bh * K / 7)}px`;
+      }
       C.style.transformOrigin = `${(800 - vb.x) * K}px ${(656 - vb.y) * K}px`;
       maxZoom = Math.max(3, (1.4 * h0) / (268 * K));
       paintGrain(G);
@@ -211,6 +243,25 @@ export default function ShopFront({ pics }: { pics: Pic[] }) {
             </div>
             <div ref={bladeWrap} className={s.ovl} aria-hidden><svg className={s.blade} viewBox="0 0 48 62" dangerouslySetInnerHTML={{ __html: art.blade }} /></div>
             <svg className={s.bougain} viewBox="0 0 500 420" aria-hidden dangerouslySetInnerHTML={{ __html: art.bougain }} />
+            {hasBoard && (() => {
+              const b = banners[bi % banners.length], c = POSTER[b.theme] ?? POSTER.blush;
+              return (
+                <div ref={board} className={s.board} style={{ "--paper": c.paper, "--ink": c.ink, "--accent": c.accent } as React.CSSProperties}>
+                  <span className={s.legs} aria-hidden><i /><i /></span>
+                  <span className={s.lamps} aria-hidden><i /><i /><i /></span>
+                  <Link href={b.link || "/shop"} className={s.poster} key={b.id}>
+                    <span className={s.seams} aria-hidden />
+                    <span className={s.bTitle}>{b.title}</span>
+                    {b.subtitle && <span className={s.bSub}>{b.subtitle}</span>}
+                    <span className={s.bRow}>
+                      {b.code && <span className={s.bCode}>Code <b>{b.code}</b></span>}
+                      <span className={s.bShop}>Shop now →</span>
+                    </span>
+                    <span className={s.lit} aria-hidden />
+                  </Link>
+                </div>
+              );
+            })()}
           </div>
         </div>
         <canvas ref={grain} className={s.grain} aria-hidden />

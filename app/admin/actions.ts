@@ -8,6 +8,7 @@ import { secret } from "@/lib/secrets";
 import { hashPassword, verifyPassword, PASSWORD_MIN } from "@/lib/password";
 import { slugify, PRODUCT_TYPES, ORDER_STATUS, EXPENSE_CATEGORIES, CAKE_MESSAGE_MAX } from "@/lib/format";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
+import { trendingOrder, saveTrendingOrder, sortByOrder } from "@/lib/trending";
 import { allocate } from "@/lib/allocate";
 import { openBalances, stockAtBranch } from "@/lib/finance";
 import { DEFAULT_STALL } from "@/lib/stall";
@@ -87,6 +88,19 @@ export async function toggleProduct(id: string, field: "trending" | "active" | "
   await requireAdmin();
   const p = await db.product.findUniqueOrThrow({ where: { id } });
   await db.product.update({ where: { id }, data: { [field]: !p[field] } });
+  revalidatePath("/", "layout");
+}
+
+/** Moves a trending product one place up or down, or to the top, in the order the store shows them. */
+export async function moveTrending(id: string, to: "up" | "down" | "top") {
+  await requireAdmin();
+  const rows = await db.product.findMany({ where: { trending: true }, select: { id: true }, orderBy: { updatedAt: "desc" } });
+  const ids = sortByOrder(rows, await trendingOrder()).map((r) => r.id);
+  const i = ids.indexOf(id);
+  if (i < 0) return;
+  ids.splice(i, 1);
+  ids.splice(to === "top" ? 0 : Math.max(0, Math.min(ids.length, i + (to === "up" ? -1 : 1))), 0, id);
+  await saveTrendingOrder(ids);
   revalidatePath("/", "layout");
 }
 
