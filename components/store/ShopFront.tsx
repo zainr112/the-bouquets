@@ -115,7 +115,7 @@ export default function ShopFront({ pics, banners = [] }: { pics: Pic[]; banners
       hdr = (document.querySelector("header") as HTMLElement | null)?.offsetHeight ?? 0;
       W.style.setProperty("--hdr", `${hdr}px`);
       const w0 = C.clientWidth, h0 = C.clientHeight, a = w0 / h0;
-      const w = Math.min(1800, Math.max(780, 900 * a));
+      const w = Math.min(1800, Math.max(840, 900 * a));
       const B = board.current;
       const h = w / a;
       vb = { x: 800 - w / 2, y: 872 - h, w, h };
