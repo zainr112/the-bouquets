@@ -5,7 +5,10 @@ import { getSettings } from "./settings";
 import { SITE_URL } from "./site";
 import { normalizePhone } from "./marketing";
 
-/** Alerts come from this address. Its domain must have Cloudflare Email Routing turned on. */
+/**
+ * Alerts come from this address. Its domain must be verified in Brevo (Senders, domains & dedicated IPs → Domains).
+ * The domain's own mail (iCloud) is not touched: Brevo only needs a few TXT records, no MX change.
+ */
 export const ALERT_FROM = { email: "orders@thebouquets.store", name: "The Bouquets" };
 
 const rs = (n: number) => `Rs ${n.toLocaleString("en-US")}`;
@@ -16,16 +19,36 @@ export function alertAddresses(raw: string) {
   return [...new Set(raw.split(/[,;\s]+/).map((e) => e.trim().toLowerCase()).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)))].slice(0, 5);
 }
 
+/** Brevo's reply, turned into words the owner can act on. */
+function brevoError(status: number, body: string) {
+  if (status === 401) return "Brevo didn't accept the API key. Make a new key in Brevo and save it again in Cloudflare as BREVO_API_KEY.";
+  if (/sender/i.test(body)) return `Brevo hasn't verified ${ALERT_FROM.email} yet. Finish the domain check in Brevo (Senders, domains & dedicated IPs).`;
+  if (status === 403 || /not activated|suspended/i.test(body)) return "Brevo has not activated sending on your account yet. Check your Brevo dashboard or email.";
+  return `Brevo said: ${body.slice(0, 200) || status}`;
+}
+
 /**
- * Sends one email through the Worker's `EMAIL` binding. Never throws: returns the reason it failed.
- * Cloudflare only delivers to addresses verified under Email Routing → Destination addresses.
+ * Sends one email through Brevo's free plan (300 a day). Never throws: returns the reason it failed.
+ * Needs the Worker secret BREVO_API_KEY (Cloudflare → Workers → the-bouquets → Settings → Variables and Secrets).
  */
 export async function sendEmail(to: string, subject: string, html: string, text: string): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const { env } = getCloudflareContext();
-    if (!env.EMAIL) return { ok: false, error: "Email sending is not set up on this copy of the site." };
-    await env.EMAIL.send({ from: ALERT_FROM, to, subject, html, text });
-    if (process.env.NODE_ENV === "development") console.log(`[email] sent to ${to}: ${subject}`);
+    const key = (env as unknown as Record<string, string | undefined>).BREVO_API_KEY;
+    if (!key) {
+      if (process.env.NODE_ENV === "development") console.log(`[email] not sent (no BREVO_API_KEY) to ${to}: ${subject}`);
+      return { ok: false, error: "Email sending isn't connected yet: add your Brevo API key in Cloudflare as BREVO_API_KEY." };
+    }
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ sender: ALERT_FROM, to: [{ email: to }], subject, htmlContent: html, textContent: text, tags: ["order-alert"] }),
+    });
+    if (!res.ok) {
+      const error = brevoError(res.status, await res.text().catch(() => ""));
+      console.error("sendEmail", to, res.status, error);
+      return { ok: false, error };
+    }
     return { ok: true };
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);

@@ -40,7 +40,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <form action={sendTestAlert} className="card mt-5 flex max-w-3xl flex-wrap items-center justify-between gap-4 p-6">
         <div className="max-w-lg">
           <div className="font-display text-xl">Check the alerts work</div>
-          <p className="mt-1 text-sm text-forest-900/60">Save your email above first. Each address also needs a one-time check in Cloudflare (Email Routing, then Destination addresses) or the alert can&rsquo;t reach it.</p>
+          <p className="mt-1 text-sm text-forest-900/60">Save your email above first. Alerts are sent through Brevo from orders@thebouquets.store, so the Brevo key must be saved in Cloudflare and the domain checked in Brevo.</p>
           {test === "ok" && <p role="status" className="mt-2 text-sm font-medium text-forest-700">Sent! Check your inbox (and the spam folder, the first time).</p>}
           {test === "none" && <p role="alert" className="mt-2 text-sm font-medium text-wine-700">Add an email address above and save first.</p>}
           {test === "fail" && <p role="alert" className="mt-2 text-sm font-medium text-wine-700">It didn&rsquo;t send. {why}</p>}

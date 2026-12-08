@@ -36,10 +36,6 @@
   // next/image optimisation (the logo)
   "images": { "binding": "IMAGES" },
 
-  // Order alert emails, sent from orders@thebouquets.store through Cloudflare Email Routing.
-  // They reach only addresses verified under Email Routing → Destination addresses.
-  "send_email": [{ "name": "EMAIL" }],
-
   "observability": { "enabled": true },
 
   // Run the worker close to the database (APAC) when that's faster for a request
@@ -66,7 +62,7 @@
     "observability": { "enabled": true }
   }
 
-  // Secrets (not stored here): ADMIN_PASSWORD, SESSION_SECRET
+  // Secrets (not stored here): ADMIN_PASSWORD, SESSION_SECRET, BREVO_API_KEY (order alert emails)
   //   npx wrangler secret put ADMIN_PASSWORD
   //   npx wrangler secret put SESSION_SECRET
 }
