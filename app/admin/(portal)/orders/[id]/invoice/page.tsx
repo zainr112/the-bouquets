@@ -7,6 +7,8 @@ import { deleteOrder } from "@/app/admin/actions";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { rs, date, waLink } from "@/lib/format";
+import { SITE_URL } from "@/lib/site";
+import { WhatsAppIcon } from "@/components/store/icons";
 import Invoice from "@/components/admin/Invoice";
 import PrintButton from "@/components/admin/PrintButton";
 import SendInvoicePdf from "@/components/admin/SendInvoicePdf";
@@ -24,6 +26,7 @@ export default async function OrderInvoice({ params, searchParams }: {
   const method = o.paymentMethod === "BANK" ? "Bank transfer" : "Cash on delivery";
   const first = o.customerName.split(" ")[0] || "there";
 
+  // A short note that goes with the PDF when it is shared.
   const text = [
     `Assalam o Alaikum ${first},`,
     `Here is your invoice ${number} from The Bouquets.`,
@@ -32,11 +35,41 @@ export default async function OrderInvoice({ params, searchParams }: {
     `Thank you for ordering with The Bouquets.`,
   ].join("\n");
 
+  // The whole invoice as a WhatsApp message, opened straight in the customer's chat.
+  const invoiceMessage = [
+    `Assalam o Alaikum ${first} 🌸`,
+    `Here is your invoice from *The Bouquets*.`,
+    ``,
+    `*Invoice ${number}*`,
+    `Date: ${date(o.createdAt)}`,
+    `Delivery: ${o.deliveryDate ? date(o.deliveryDate) : "To be confirmed"}${o.area ? ` · ${o.area}` : ""}`,
+    ``,
+    ...o.items.flatMap((i) => [`• ${i.quantity} × ${i.name}: ${rs(i.price * i.quantity)}`, ...(i.message ? [`   On the cake: "${i.message}"`] : [])]),
+    ``,
+    `Subtotal: ${rs(o.subtotal)}`,
+    ...(o.discount ? [`${o.voucherCode ? `Voucher ${o.voucherCode}` : "Discount"}: −${rs(o.discount)}`] : []),
+    `Delivery: ${o.deliveryFee ? rs(o.deliveryFee) : "Free"}`,
+    `*${paid ? "Total paid" : "Total due"}: ${rs(o.total)}*`,
+    ...(o.cardMessage ? [``, `Card message: "${o.cardMessage}"`] : []),
+    ...(!paid && o.paymentMethod === "BANK" && s.bankDetails.trim()
+      ? [``, `*Please transfer to:*`, s.bankDetails.trim(), ``, `Send us a screenshot of the transfer here and we'll confirm your order. 💐`]
+      : paid ? [``, `Payment received, thank you! ✅`] : [``, `Please keep ${rs(o.total)} ready for the rider.`]),
+    ``,
+    `Track your order: ${SITE_URL}/order/${o.code}`,
+    ``,
+    `Thank you for choosing The Bouquets 💕`,
+  ].join("\n");
+
   return (
     <>
       <div className="no-print mb-6 flex flex-wrap items-center gap-2">
         <Link href={`/admin/orders/${o.id}`} className="text-sm text-forest-700">← Order {o.code}</Link>
         <div className="ml-auto flex flex-wrap gap-2">
+          {o.phone && (
+            <a href={waLink(o.phone, invoiceMessage)} target="_blank" rel="noreferrer" className="btn bg-[#25D366] text-forest-950 hover:bg-[#2ee073]">
+              <WhatsAppIcon className="h-4 w-4" /> Send on WhatsApp
+            </a>
+          )}
           {o.phone && (
             <SendInvoicePdf number={number} phone={o.phone} waUrl={waLink(o.phone, text)} text={text} />
           )}
