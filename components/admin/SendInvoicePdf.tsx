@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
-import { WhatsAppIcon } from "@/components/store/icons";
+import { Loader2, FileDown } from "lucide-react";
 
 /** On a phone the invoice is laid out narrow. Its layout follows its own width, so a copy set 820px wide off screen gets the full A4 layout. */
 function wideCopy(el: HTMLElement) {
@@ -77,8 +76,8 @@ export default function SendInvoicePdf({ number, phone, waUrl, text }: { number:
 
   return (
     <span className="relative inline-flex">
-      <button type="button" onClick={send} disabled={state === "making"} className="btn bg-[#25D366] text-forest-950 hover:bg-[#2ee073] disabled:opacity-70">
-        {state === "making" ? <Loader2 className="h-4 w-4 animate-spin" /> : <WhatsAppIcon className="h-4 w-4" />} Send PDF to customer
+      <button type="button" onClick={send} disabled={state === "making"} className="btn-ghost disabled:opacity-70">
+        {state === "making" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} Share PDF
       </button>
       {state === "downloaded" && (
         <span role="status" className="absolute right-0 top-full z-10 mt-2 w-72 rounded-md bg-forest-900 px-4 py-3 text-xs leading-relaxed text-cream-50 shadow-lg">
