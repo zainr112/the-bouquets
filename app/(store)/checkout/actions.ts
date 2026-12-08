@@ -4,6 +4,8 @@ import { getSettings, deliveryFee as feeOf, rewards } from "@/lib/settings";
 import { isCake, CAKE_MESSAGE_MAX } from "@/lib/format";
 import { cleanCode, evaluateVoucher, findVoucher, normalizePhone, saveContact, useVoucher, type VoucherResult } from "@/lib/marketing";
 import { findReferrer, isFirstOrder, referralCodeFor, rewardReferrer } from "@/lib/rewards";
+import { cleanEmail, subscribe } from "@/lib/newsletter";
+import { queueOrderAlert } from "@/lib/email";
 
 type Input = {
   items: { id: string; qty: number; message?: string }[];
@@ -11,6 +13,8 @@ type Input = {
   deliveryDate: string; cardMessage: string; notes: string;
   voucher?: string;
   secretSender?: boolean;
+  email?: string;
+  newsletter?: boolean;
 };
 
 /** A friend's refer-a-friend code, worked out like a voucher. */
@@ -39,6 +43,9 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
   const phone = input.phone?.replace(/[^0-9+]/g, "");
   if (!name || !phone || phone.length < 10 || !input.address?.trim()) return { ok: false, error: "Please fill in your name, a valid phone number and the delivery address." };
   if (!input.items?.length) return { ok: false, error: "Your bag is empty." };
+  const email = cleanEmail(input.email);
+  if (input.email?.trim() && !email) return { ok: false, error: "That email doesn't look right. Please check it, or leave it empty." };
+  if (input.newsletter && !email) return { ok: false, error: "Add your email to get our offers, or untick the box." };
 
   const s = await getSettings();
   const deliveryFee = feeOf(s);
@@ -73,16 +80,18 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
     if (!(await db.order.findUnique({ where: { code } }))) break;
   }
 
-  await db.order.create({
+  const order = await db.order.create({
     data: {
-      code, customerName: name.slice(0, 100), phone, address: input.address.trim().slice(0, 500), area: input.area.slice(0, 60),
+      code, customerName: name.slice(0, 100), phone, email, address: input.address.trim().slice(0, 500), area: input.area.slice(0, 60),
       deliveryDate: input.deliveryDate?.slice(0, 20) ?? "", cardMessage: input.cardMessage?.slice(0, 300) ?? "", notes: input.notes?.slice(0, 1000) ?? "",
       paymentMethod: "BANK",
       subtotal, voucherCode, discount, deliveryFee, referralCode, secretSender: !!input.secretSender, total: subtotal - discount + deliveryFee,
       items: { create: lines.map((l) => ({ productId: l.p!.id, name: l.p!.name, price: l.p!.price, quantity: l.qty, message: isCake(l.p!) ? l.message : "" })) },
     },
   });
+  queueOrderAlert(order.id);
   await saveContact(phone, name, "Website order");
+  if (input.newsletter && email) await subscribe(email, name, "Checkout");
   await referralCodeFor(phone, name);
   if (referrer) await rewardReferrer(referrer.phone, rewards(s).referral, `${name} used your friend code on order ${code}`);
   return { ok: true, code };

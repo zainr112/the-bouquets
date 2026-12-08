@@ -59,7 +59,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
           </div>
           <div className="card grid gap-5 p-6 sm:grid-cols-2">
             {[
-              ["Customer", o.customerName], ["Phone", o.phone], ["Address", o.address], ["Area", o.area || "Not set"],
+              ["Customer", o.customerName], ["Phone", o.phone], ...(o.email ? [["Email", o.email] as [string, string]] : []), ["Address", o.address], ["Area", o.area || "Not set"],
               ["Delivery date", o.deliveryDate ? date(o.deliveryDate) : "Not set"], ["Payment method", o.paymentMethod === "BANK" ? "Bank transfer" : "Cash on delivery"],
             ].map(([k, v]) => <div key={k}><div className="text-xs uppercase tracking-wider text-forest-900/45">{k}</div><div className="mt-1 whitespace-pre-wrap">{v}</div></div>)}
             {o.cardMessage && <div className="sm:col-span-2 rounded-xl bg-blush-200 p-4"><div className="text-xs uppercase tracking-wider text-forest-900/50">Card message</div><div className="mt-1 font-display text-xl italic">&ldquo;{o.cardMessage}&rdquo;</div></div>}

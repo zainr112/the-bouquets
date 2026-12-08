@@ -1,10 +1,11 @@
 import { getSettings } from "@/lib/settings";
 import { PageHead } from "@/components/admin/ui";
-import { saveSettings } from "../../actions";
+import { saveSettings, sendTestAlert } from "../../actions";
 import { requireOwner } from "@/lib/auth";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ test?: string; why?: string }> }) {
   await requireOwner();
+  const { test, why } = await searchParams;
   const s = await getSettings();
   const F = ({ k, label, hint, area }: { k: keyof typeof s; label: string; hint?: string; area?: boolean }) => (
     <div>
@@ -32,7 +33,19 @@ export default async function SettingsPage() {
         <F k="stampsNeeded" label="Phool stamps for a reward" hint="Every this many orders gets the reward. 0 turns stamps off." />
         <F k="stampReward" label="Stamp reward" hint="e.g. a free mini bouquet" />
         <F k="referralAmount" label="Refer a friend (Rs.)" hint="The friend gets this off their first order and the sharer gets a code for the same. 0 turns it off." />
+        <div id="alerts" className="sm:col-span-2 scroll-mt-24 border-t border-forest-900/10 pt-5 font-display text-2xl">Order alerts</div>
+        <div className="sm:col-span-2"><F k="orderAlertEmail" label="Email me new orders at" hint="Every website order is emailed here straight away. Add more than one address with commas. Leave empty to turn alerts off." /></div>
         <div className="sm:col-span-2"><button className="btn-primary">Save settings</button></div>
+      </form>
+      <form action={sendTestAlert} className="card mt-5 flex max-w-3xl flex-wrap items-center justify-between gap-4 p-6">
+        <div className="max-w-lg">
+          <div className="font-display text-xl">Check the alerts work</div>
+          <p className="mt-1 text-sm text-forest-900/60">Save your email above first. Each address also needs a one-time check in Cloudflare (Email Routing, then Destination addresses) or the alert can&rsquo;t reach it.</p>
+          {test === "ok" && <p role="status" className="mt-2 text-sm font-medium text-forest-700">Sent! Check your inbox (and the spam folder, the first time).</p>}
+          {test === "none" && <p role="alert" className="mt-2 text-sm font-medium text-wine-700">Add an email address above and save first.</p>}
+          {test === "fail" && <p role="alert" className="mt-2 text-sm font-medium text-wine-700">It didn&rsquo;t send. {why}</p>}
+        </div>
+        <button className="btn border border-forest-900/25 hover:border-forest-900/60">Send a test alert</button>
       </form>
     </>
   );

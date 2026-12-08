@@ -16,6 +16,8 @@ export const DEFAULT_SETTINGS = {
   stampReward: "a free mini bouquet",
   /** Refer a friend: rupees off for the friend's first order, and the same again for the person who shared the code. 0 turns it off. */
   referralAmount: "300",
+  /** Where new-order alert emails go. One or more addresses, separated by commas. Empty turns alerts off. */
+  orderAlertEmail: "",
 };
 export type Settings = typeof DEFAULT_SETTINGS;
 

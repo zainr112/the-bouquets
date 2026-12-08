@@ -71,9 +71,10 @@ export default async function Policies() {
       id: "privacy",
       title: "Privacy",
       points: [
-        "We collect only what we need for your order: your name, phone number, the recipient's details, the delivery address and your card message.",
+        "We collect only what we need for your order: your name, phone number, the recipient's details, the delivery address and your card message. Your email is optional.",
         "We use these to make and deliver your order and to talk to you on WhatsApp about it. We may send you occasional offers; tell us and we will stop.",
-        "We never sell or share your details, except with the person delivering your order.",
+        "If you join our newsletter, we email you new arrivals and offers a few times a month. Every email has a link to leave, and one click takes you off the list.",
+        "We never sell or share your details, except with the person delivering your order and the service we use to send our newsletter.",
         "If you post a photo or review with us, we may show it on our website or Instagram. Ask us any time and we will take it down.",
         "Your shopping bag is kept in your own browser. To see or delete what we hold about you, message us on WhatsApp.",
       ],

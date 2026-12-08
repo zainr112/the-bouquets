@@ -36,6 +36,10 @@
   // next/image optimisation (the logo)
   "images": { "binding": "IMAGES" },
 
+  // Order alert emails, sent from orders@thebouquets.store through Cloudflare Email Routing.
+  // They reach only addresses verified under Email Routing → Destination addresses.
+  "send_email": [{ "name": "EMAIL" }],
+
   "observability": { "enabled": true },
 
   // Run the worker close to the database (APAC) when that's faster for a request

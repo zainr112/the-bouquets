@@ -3,6 +3,7 @@ import Logo from "@/components/Logo";
 import { waLink } from "@/lib/format";
 import { Scallop } from "./Doodles";
 import { COLLECTIONS } from "@/lib/collections";
+import NewsletterSignup from "./NewsletterSignup";
 
 type Occ = { name: string; slug: string };
 
@@ -12,6 +13,9 @@ export default function Footer({ occasions, whatsapp, instagram }: { occasions: 
   return (
     <footer className="relative bg-forest-900 text-cream-100">
       <Scallop color="var(--color-forest-900)" className="absolute inset-x-0 -top-[10px] rotate-180" />
+      <div className="border-b border-cream-100/10">
+        <div className="container-x py-12 lg:py-14"><NewsletterSignup /></div>
+      </div>
       <div className="container-x grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1fr] lg:py-20">
         <div>
           <Logo tone="light" className="h-16" />

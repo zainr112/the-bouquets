@@ -16,6 +16,7 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
   const [error, setError] = useState("");
   const [area, setArea] = useState("");
   const [secret, setSecret] = useState(false);
+  const [news, setNews] = useState(false);
   const [code, setCode] = useState("");
   const [voucher, setVoucher] = useState<{ code: string; discount: number; label: string } | null>(null);
   const [vError, setVError] = useState("");
@@ -48,6 +49,7 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
         customerName: String(fd.get("name")), phone: String(fd.get("phone")), address: String(fd.get("address")),
         area, deliveryDate: String(fd.get("date")), cardMessage: String(fd.get("card")),
         notes: String(fd.get("notes")), voucher: voucher?.code ?? "", secretSender: secret,
+        email: String(fd.get("email") ?? ""), newsletter: news,
       });
       if (!res.ok) return setError(res.error);
       clear();
@@ -74,6 +76,11 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
             <div className="grid gap-4 sm:grid-cols-2">
               <div><label className="label" htmlFor="name">Full name</label><input id="name" name="name" required className="field" autoComplete="name" /></div>
               <div><label className="label" htmlFor="phone">Phone (WhatsApp)</label><input id="phone" name="phone" required className="field" placeholder="03xx xxxxxxx" inputMode="tel" autoComplete="tel" /></div>
+              <div className="sm:col-span-2"><label className="label" htmlFor="email">Email (optional)</label><input id="email" name="email" type="email" className="field" placeholder="you@example.com" autoComplete="email" /></div>
+              <label className="sm:col-span-2 flex cursor-pointer items-center gap-3 text-[14px] text-forest-900/80">
+                <input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} className="h-4 w-4 accent-forest-900" />
+                Email me new arrivals and offers 💌
+              </label>
             </div>
           </div>
           <div>

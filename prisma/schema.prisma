@@ -66,6 +66,8 @@ model Order {
   discount      Int         @default(0)
   /// Surprise mode: never tell the recipient who sent it.
   secretSender  Boolean     @default(false)
+  /// The customer's email, if they gave one at checkout.
+  email         String      @default("")
   /// A friend's referral code used on this order.
   referralCode  String      @default("")
   deliveryFee   Int         @default(0)
@@ -287,4 +289,16 @@ model User {
   sessionVersion Int      @default(0)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+/// Someone who joined the email newsletter.
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique // stored lower case
+  name      String   @default("")
+  source    String   @default("") // Website footer | Checkout | Added by hand
+  active    Boolean  @default(true) // false once they unsubscribe
+  /// Secret for their unsubscribe link.
+  token     String   @unique
+  createdAt DateTime @default(now())
 }

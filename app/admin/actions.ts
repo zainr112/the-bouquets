@@ -654,3 +654,44 @@ export async function deleteContact(id: string) {
   await db.contact.delete({ where: { id } });
   revalidatePath("/admin/customers");
 }
+
+// ───────── Order alert emails ─────────
+/** Sends a sample order alert to the addresses in Settings, so the owner can check it arrives. */
+export async function sendTestAlert() {
+  await requireOwner();
+  const { alertAddresses, orderAlert, sendEmail } = await import("@/lib/email");
+  const { getSettings } = await import("@/lib/settings");
+  const to = alertAddresses((await getSettings()).orderAlertEmail);
+  if (!to.length) redirect("/admin/settings?test=none#alerts");
+  const sample = orderAlert({
+    id: "test", code: "TB-TEST", customerName: "Test Customer", phone: "03001234567", email: "", address: "House 1, Street 2, Gulberg III", area: "Gulberg",
+    deliveryDate: "", cardMessage: "Happy birthday! 🌸", notes: "This is a test alert. No order was placed.", secretSender: false,
+    subtotal: 4899, discount: 490, voucherCode: "BESTIE10", referralCode: "", deliveryFee: 500, total: 4909,
+    items: [{ name: "Sunflower Smiles Bouquet", price: 4899, quantity: 1, message: "" }],
+  });
+  const failed: string[] = [];
+  for (const addr of to) {
+    const r = await sendEmail(addr, "Test: " + sample.subject, sample.html, sample.text);
+    if (!r.ok) failed.push(`${addr}: ${r.error}`);
+  }
+  redirect(`/admin/settings?test=${failed.length ? "fail&why=" + encodeURIComponent(failed.join(" | ").slice(0, 400)) : "ok"}#alerts`);
+}
+
+// ───────── Newsletter ─────────
+export async function addSubscriber(fd: FormData) {
+  await requireAdmin();
+  const { subscribe } = await import("@/lib/newsletter");
+  await subscribe(str(fd, "email"), str(fd, "name"), "Added by hand");
+  revalidatePath("/admin/newsletter");
+}
+export async function toggleSubscriber(id: string) {
+  await requireAdmin();
+  const s = await db.subscriber.findUniqueOrThrow({ where: { id } });
+  await db.subscriber.update({ where: { id }, data: { active: !s.active } });
+  revalidatePath("/admin/newsletter");
+}
+export async function deleteSubscriber(id: string) {
+  await requireOwner();
+  await db.subscriber.delete({ where: { id } });
+  revalidatePath("/admin/newsletter");
+}
