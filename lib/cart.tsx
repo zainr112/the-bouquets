@@ -1,7 +1,12 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { defaultFavourChoice, fitQty, isFavour, type FavourChoice } from "@/lib/format";
 
-export type CartItem = { id: string; slug: string; name: string; price: number; image: string | null; type: string; qty: number; message?: string };
+export type CartItem = { id: string; slug: string; name: string; price: number; image: string | null; type: string; qty: number; message?: string; options?: FavourChoice };
+
+/** One line in the bag: the same favour in two colours is two lines. */
+export const lineKey = (i: Pick<CartItem, "id" | "options">) =>
+  i.options ? `${i.id}|${i.options.colour}|${i.options.size}|${i.options.extra}` : i.id;
 
 type Ctx = {
   items: CartItem[];
@@ -35,21 +40,26 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (ready) localStorage.setItem(KEY, JSON.stringify(items));
   }, [items, ready]);
 
-  const add = useCallback((item: Omit<CartItem, "qty">, qty = 1) => {
+  const add = useCallback((given: Omit<CartItem, "qty">, n = 1) => {
+    // A favour added from a product card gets the choices its page opens on, and the minimum of 10.
+    const item = isFavour(given) && !given.options ? { ...given, options: defaultFavourChoice(given.slug) } : given;
+    const qty = fitQty(item, n);
     setItems((prev) => {
-      const found = prev.find((i) => i.id === item.id);
-      if (found) return prev.map((i) => (i.id === item.id ? { ...i, qty: i.qty + qty, message: item.message || i.message } : i));
+      const key = lineKey(item);
+      const found = prev.find((i) => lineKey(i) === key);
+      if (found) return prev.map((i) => (lineKey(i) === key ? { ...i, qty: fitQty(i, i.qty + qty), message: item.message || i.message } : i));
       return [...prev, { ...item, qty }];
     });
     setOpen(true);
   }, []);
+  // id here is a line's lineKey, which is the product id for anything without choices.
   const setQty = useCallback((id: string, qty: number) => {
-    setItems((prev) => (qty <= 0 ? prev.filter((i) => i.id !== id) : prev.map((i) => (i.id === id ? { ...i, qty } : i))));
+    setItems((prev) => (qty <= 0 ? prev.filter((i) => lineKey(i) !== id) : prev.map((i) => (lineKey(i) === id ? { ...i, qty: fitQty(i, qty) } : i))));
   }, []);
   const setMessage = useCallback((id: string, message: string) => {
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, message } : i)));
+    setItems((prev) => prev.map((i) => (lineKey(i) === id ? { ...i, message } : i)));
   }, []);
-  const remove = useCallback((id: string) => setItems((prev) => prev.filter((i) => i.id !== id)), []);
+  const remove = useCallback((id: string) => setItems((prev) => prev.filter((i) => lineKey(i) !== id)), []);
   const clear = useCallback(() => setItems([]), []);
 
   const value = useMemo(

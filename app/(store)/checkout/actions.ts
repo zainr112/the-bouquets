@@ -1,19 +1,27 @@
 "use server";
 import { db } from "@/lib/db";
 import { getSettings, deliveryFee as feeOf, rewards } from "@/lib/settings";
-import { noteFor, CAKE_MESSAGE_MAX } from "@/lib/format";
+import { noteFor, CAKE_MESSAGE_MAX, cleanFavourChoice, defaultFavourChoice, favourChoiceText, fitQty, isFavour, FAVOUR_MIN, FAVOUR_MAX } from "@/lib/format";
 import { cleanCode, evaluateVoucher, findVoucher, normalizePhone, saveContact, useVoucher, type VoucherResult } from "@/lib/marketing";
 import { findReferrer, isFirstOrder, referralCodeFor, rewardReferrer } from "@/lib/rewards";
 import { DELIVERY_WINDOWS, earliestDate, methodsFor, parseCutoff, payOptions, PAY_LABEL } from "@/lib/order-options";
 
 type Input = {
-  items: { id: string; qty: number; message?: string }[];
+  items: { id: string; qty: number; message?: string; options?: unknown }[];
   customerName: string; phone: string; address: string; area: string;
   deliveryDate: string; deliveryWindow?: string; cardMessage: string; notes: string;
   paymentMethod?: string;
   voucher?: string;
   secretSender?: boolean;
 };
+
+/** What the shop sees on an order line: a favour's colour, size and add-on, then the words to print. */
+function lineNote(l: { p: { type: string; name: string; slug: string } | undefined; message: string; options: ReturnType<typeof cleanFavourChoice> }) {
+  if (!l.p || !noteFor(l.p)) return "";
+  if (!isFavour(l.p)) return l.message;
+  const choice = l.options ?? defaultFavourChoice(l.p.slug);
+  return [favourChoiceText(choice), l.message].filter(Boolean).join(" · ");
+}
 
 /** A friend's refer-a-friend code, worked out like a voucher. */
 async function referralDiscount(code: string, subtotal: number) {
@@ -26,8 +34,8 @@ async function referralDiscount(code: string, subtotal: number) {
 
 /** Live check for the voucher box at checkout. The subtotal is worked out again from the database. */
 export async function checkVoucher(code: string, items: { id: string; qty: number }[]): Promise<VoucherResult> {
-  const products = await db.product.findMany({ where: { id: { in: items.map((i) => i.id) }, active: true }, select: { id: true, price: true } });
-  const subtotal = items.reduce((n, i) => n + (products.find((p) => p.id === i.id)?.price ?? 0) * Math.max(1, Math.min(50, Math.floor(i.qty))), 0);
+  const products = await db.product.findMany({ where: { id: { in: items.map((i) => i.id) }, active: true }, select: { id: true, price: true, type: true } });
+  const subtotal = items.reduce((n, i) => { const p = products.find((x) => x.id === i.id); return n + (p ? p.price * fitQty(p, i.qty) : 0); }, 0);
   const v = await findVoucher(code);
   if (!v) {
     const r = await referralDiscount(code, subtotal);
@@ -55,9 +63,13 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
 
   const products = await db.product.findMany({ where: { id: { in: input.items.map((i) => i.id) }, active: true, inStock: true } });
   const lines = input.items
-    .map((i) => ({ p: products.find((p) => p.id === i.id), qty: Math.max(1, Math.min(50, Math.floor(i.qty))), message: String(i.message ?? "").trim().slice(0, CAKE_MESSAGE_MAX) }))
-    .filter((l) => l.p);
+    .map((i) => ({ p: products.find((p) => p.id === i.id), asked: Math.floor(Number(i.qty) || 0), options: cleanFavourChoice(i.options), message: String(i.message ?? "").trim().slice(0, CAKE_MESSAGE_MAX) }))
+    .filter((l) => l.p)
+    .map((l) => ({ ...l, qty: fitQty(l.p!, l.asked) }));
   if (!lines.length) return { ok: false, error: "These items are no longer available." };
+  // Favours are made from 10 pieces up; never charge for more than the customer chose.
+  const short = lines.find((l) => isFavour(l.p!) && (l.asked < FAVOUR_MIN || l.asked > FAVOUR_MAX));
+  if (short) return { ok: false, error: `${short.p!.name} can be ordered from ${FAVOUR_MIN} to ${FAVOUR_MAX} pieces. Please change the quantity in your bag.` };
 
   const subtotal = lines.reduce((n, l) => n + l.p!.price * l.qty, 0);
 
@@ -99,7 +111,7 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
       notes: [`Delivery time: ${deliveryWindow}`, input.notes?.trim().slice(0, 1000) ?? ""].filter(Boolean).join("\n"),
       paymentMethod,
       subtotal, voucherCode, discount, deliveryFee, referralCode, secretSender: !!input.secretSender, total,
-      items: { create: lines.map((l) => ({ productId: l.p!.id, name: l.p!.name, price: l.p!.price, quantity: l.qty, message: noteFor(l.p!) ? l.message : "" })) },
+      items: { create: lines.map((l) => ({ productId: l.p!.id, name: l.p!.name, price: l.p!.price, quantity: l.qty, message: lineNote(l) })) },
     },
   });
   await saveContact(phone, name, "Website order");

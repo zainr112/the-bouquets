@@ -4,7 +4,7 @@ import { trendingProducts } from "@/lib/trending";
 import { getSettings, rewards } from "@/lib/settings";
 import { getStall } from "@/lib/stall";
 import { cardSelect } from "@/lib/queries";
-import { rs, waLink } from "@/lib/format";
+import { rs, waLink, FAVOUR_MIN } from "@/lib/format";
 import FlowerCart from "@/components/store/FlowerCart";
 import ShopFront from "@/components/store/ShopFront";
 import { liveBanners } from "@/lib/marketing";
@@ -30,7 +30,7 @@ function Heading({ eyebrow, title, italic, link }: { eyebrow: string; title: str
 
 export default async function Home() {
   const stall = await getStall();
-  const [trending, s, reviews, byType, hot, photos, shops, windowPics, banners] = await Promise.all([
+  const [trending, s, reviews, byType, hot, photos, shops, windowPics, banners, favours] = await Promise.all([
     stall.shelf.length
       ? db.product.findMany({ where: { active: true, id: { in: stall.shelf } }, select: cardSelect }).then((ps) => stall.shelf.map((id) => ps.find((p) => p.id === id)).filter((p) => !!p))
       : trendingProducts(4),
@@ -43,6 +43,7 @@ export default async function Home() {
     // Photos for the shop windows and shelves: trending first, then the newest.
     db.product.findMany({ where: { active: true, image: { not: null } }, select: { image: true, type: true }, orderBy: [{ trending: "desc" }, { updatedAt: "desc" }], take: 40 }),
     liveBanners(),
+    db.product.findMany({ where: { active: true, type: "FAVOURS" }, select: cardSelect, orderBy: [{ trending: "desc" }, { createdAt: "asc" }], take: 4 }),
   ]);
   const pics = windowPics.flatMap((p) => (p.image ? [{ image: p.image, type: p.type }] : []));
   // On the home page, show only what can be picked up today: branches with nothing on the shelf, and sold-out pieces, stay off.
@@ -55,7 +56,7 @@ export default async function Home() {
     { types: ["CAKE"], href: "/shop?type=CAKE", label: "Cakes", bg: "bg-butter-200", petal: "#fbf3d9", edge: "#b8913a", center: "#e3aaa8" },
     { types: ["BOX", "BASKET"], href: "/shop?type=BOX", label: "Gift boxes", bg: "bg-lilac-200", petal: "#f1edf7", edge: "#7d6a9c", center: "#f1cd6b" },
     { types: ["COMBO"], href: "/shop?type=COMBO", label: "Combos", bg: "bg-sage-200", petal: "#fdfcf9", edge: "#4b7a5c", center: "#e3aaa8" },
-    { types: ["FAVOURS"], href: "/shop?type=FAVOURS", label: "Wedding favours", bg: "bg-peach-200", petal: "#fdfcf9", edge: "#b0674a", center: "#f1cd6b" },
+    { types: ["FAVOURS"], href: "/shop?type=FAVOURS", label: "Favours", bg: "bg-peach-200", petal: "#fdfcf9", edge: "#b0674a", center: "#f1cd6b" },
   ].map((c) => {
     const rows = byType.filter((b) => c.types.includes(b.type));
     const prices = rows.map((r) => r._min.price).filter((p): p is number => p != null);
@@ -72,6 +73,29 @@ export default async function Home() {
         <section id="trending" className="scroll-mt-24 container-x pt-20 pb-4 md:pt-28">
           <Heading eyebrow="Trending" title="Loved right" italic="now" link={{ href: "/trending", label: "See all trending" }} />
           <ProductGrid products={hot} />
+        </section>
+      )}
+
+      {/* Favours: made for dholki, mayun, nikkah and weddings, shown on their own so shoppers know we do them */}
+      {favours.length > 0 && (
+        <section id="favours" className="scroll-mt-24 bg-blush-100">
+          <div className="container-x py-20 md:py-24">
+            <div className="mb-10 flex flex-col items-center text-center md:mb-12">
+              <span className="mb-4 rounded-full bg-wine-800 px-3 py-1 text-[11px] uppercase tracking-[0.18em] text-cream-50">New</span>
+              <p className="font-script text-[30px] leading-none text-rose-700 md:text-[36px]">for your big days</p>
+              <h2 className="mt-2 text-[36px] md:text-[52px]">We make <em className="font-normal text-wine-700">favours</em> too</h2>
+              <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-forest-900/70 md:text-[16px]">
+                Welcome cards and thank you gifts for your dholki, mayun, nikkah or wedding. Choose the colour, the size and what goes on
+                the card, from dry fruit to chocolate or bangles, and we print your names and date on every one. From {FAVOUR_MIN} pieces.
+              </p>
+              <div className="mt-7 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
+                <Link href="/shop?type=FAVOURS" className="btn-primary px-9 py-4">Shop favours</Link>
+                <a href={waLink(s.whatsapp, "Hi! I'd like favours for my event. How many: , event and date: , colours: ")} target="_blank" rel="noreferrer"
+                  className="btn-ghost px-9 py-4">Design yours on WhatsApp</a>
+              </div>
+            </div>
+            <ProductGrid products={favours} />
+          </div>
         </section>
       )}
 

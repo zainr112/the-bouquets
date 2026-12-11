@@ -2,11 +2,17 @@
 import { useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { useCart, type CartItem } from "@/lib/cart";
-import { noteFor, rs, CAKE_MESSAGE_MAX } from "@/lib/format";
+import { noteFor, rs, CAKE_MESSAGE_MAX, isFavour, qtyRange, fitQty, defaultFavourChoice, FAVOUR_OPTIONS, FAVOUR_LABELS, type FavourChoice } from "@/lib/format";
 
 export default function AddToCart({ product, disabled }: { product: Omit<CartItem, "qty">; disabled?: boolean }) {
   const { add } = useCart();
-  const [qty, setQty] = useState(1);
+  const favour = isFavour(product);
+  const range = qtyRange(product);
+  // Favours go up and down in tens, and the number can also be typed.
+  const step = favour ? 10 : 1;
+  const [qty, setQty] = useState(range.min);
+  const [typed, setTyped] = useState<string | null>(null);
+  const [choice, setChoice] = useState<FavourChoice>(() => defaultFavourChoice(product.slug));
   const [added, setAdded] = useState(false);
   const [message, setMessage] = useState("");
   const note = noteFor(product);
@@ -21,9 +27,27 @@ export default function AddToCart({ product, disabled }: { product: Omit<CartIte
     io.observe(el);
     return () => io.disconnect();
   }, [disabled]);
-  const addNow = () => { add({ ...product, message: note ? message.trim() : undefined }, qty); setAdded(true); setTimeout(() => setAdded(false), 1800); };
+  const addNow = () => {
+    const n = typed !== null ? fitQty(product, Number(typed)) : qty;
+    setQty(n); setTyped(null);
+    add({ ...product, message: note ? message.trim() : undefined, options: favour ? choice : undefined }, n);
+    setAdded(true); setTimeout(() => setAdded(false), 1800);
+  };
+  const bump = (d: number) => { setTyped(null); setQty((q) => fitQty(product, q + d)); };
   return (
     <div className="space-y-4">
+      {favour && (Object.keys(FAVOUR_OPTIONS) as (keyof FavourChoice)[]).map((k) => (
+        <fieldset key={k}>
+          <legend className="label">{FAVOUR_LABELS[k]}</legend>
+          <div className="flex flex-wrap gap-2">
+            {FAVOUR_OPTIONS[k].map((o) => (
+              <button key={o} type="button" aria-pressed={choice[k] === o} onClick={() => setChoice((c) => ({ ...c, [k]: o }))}
+                className={`rounded-full border px-3.5 py-2 text-[13px] transition ${choice[k] === o
+                  ? "border-forest-900 bg-forest-900 text-cream-50" : "border-forest-900/25 hover:border-forest-900/60"}`}>{o}</button>
+            ))}
+          </div>
+        </fieldset>
+      ))}
       {note && (
         <div>
           <label htmlFor="personal-message" className="label">{note.label} <span className="font-normal text-stone-500">(optional)</span></label>
@@ -37,9 +61,13 @@ export default function AddToCart({ product, disabled }: { product: Omit<CartIte
       )}
       <div ref={main} className="flex gap-3">
         <div className="flex items-center rounded-[3px] border border-forest-900/25">
-          <button className="px-4 py-4" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity"><Minus className="h-3.5 w-3.5" strokeWidth={1.5} /></button>
-          <span className="w-6 text-center tabular-nums">{qty}</span>
-          <button className="px-4 py-4" onClick={() => setQty((q) => q + 1)} aria-label="Increase quantity"><Plus className="h-3.5 w-3.5" strokeWidth={1.5} /></button>
+          <button className="px-4 py-4 disabled:opacity-30" disabled={qty <= range.min} onClick={() => bump(-step)} aria-label="Decrease quantity"><Minus className="h-3.5 w-3.5" strokeWidth={1.5} /></button>
+          {favour
+            ? <input aria-label="Quantity" inputMode="numeric" value={typed ?? String(qty)} className="w-12 bg-transparent text-center tabular-nums outline-none"
+                onChange={(e) => setTyped(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
+                onBlur={() => { if (typed !== null) setQty(fitQty(product, Number(typed))); setTyped(null); }} />
+            : <span className="w-6 text-center tabular-nums">{qty}</span>}
+          <button className="px-4 py-4" onClick={() => bump(step)} aria-label="Increase quantity"><Plus className="h-3.5 w-3.5" strokeWidth={1.5} /></button>
         </div>
         <button
           disabled={disabled}
@@ -49,6 +77,11 @@ export default function AddToCart({ product, disabled }: { product: Omit<CartIte
           {disabled ? "Sold out" : added ? "Added to bag" : "Add to bag"}
         </button>
       </div>
+      {favour && (
+        <p className="text-[13px] text-stone-500">
+          Minimum {range.min} pieces. {qty} × {rs(product.price)} = <span className="text-forest-900">{rs(product.price * qty)}</span>
+        </p>
+      )}
       {showBar && (
         <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-cream-50/95 px-4 pt-3 backdrop-blur lg:hidden"
           style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>

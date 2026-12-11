@@ -3,8 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Loader2, Tag, X } from "lucide-react";
-import { useCart } from "@/lib/cart";
-import { rs, LAHORE_AREAS, noteFor, CAKE_MESSAGE_MAX } from "@/lib/format";
+import { lineKey, useCart } from "@/lib/cart";
+import { rs, LAHORE_AREAS, noteFor, CAKE_MESSAGE_MAX, favourChoiceText } from "@/lib/format";
 import { DELIVERY_WINDOWS, PAY_LABEL, methodsFor, type PayMethod, type PayOptions } from "@/lib/order-options";
 import { Bloom } from "@/components/store/Doodles";
 import ProductImage from "@/components/store/ProductImage";
@@ -22,13 +22,13 @@ export default function Checkout({ fee, note, pay, earliest, promise }: { fee: n
   const [voucher, setVoucher] = useState<{ code: string; discount: number; label: string } | null>(null);
   const [vError, setVError] = useState("");
   const [checking, startCheck] = useTransition();
-  const lineKey = items.map((i) => `${i.id}:${i.qty}`).join(",");
+  const linesSig = items.map((i) => `${i.id}:${i.qty}`).join(",");
   const [appliedFor, setAppliedFor] = useState("");
   // If the bag changes after a code is applied, work the discount out again.
   useEffect(() => {
-    if (voucher && appliedFor !== lineKey) applyVoucher(voucher.code);
+    if (voucher && appliedFor !== linesSig) applyVoucher(voucher.code);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lineKey]);
+  }, [linesSig]);
   const discount = voucher?.discount ?? 0;
 
   function applyVoucher(c = code) {
@@ -36,7 +36,7 @@ export default function Checkout({ fee, note, pay, earliest, promise }: { fee: n
     if (!c.trim()) return;
     startCheck(async () => {
       const r = await checkVoucher(c, items.map((i) => ({ id: i.id, qty: i.qty })));
-      if (r.ok) { setVoucher({ code: r.code, discount: r.discount, label: r.label }); setAppliedFor(lineKey); setCode(""); }
+      if (r.ok) { setVoucher({ code: r.code, discount: r.discount, label: r.label }); setAppliedFor(linesSig); setCode(""); }
       else { setVoucher(null); setVError(r.error); }
     });
   }
@@ -55,7 +55,7 @@ export default function Checkout({ fee, note, pay, earliest, promise }: { fee: n
     setError("");
     start(async () => {
       const res = await placeOrder({
-        items: items.map((i) => ({ id: i.id, qty: i.qty, message: i.message ?? "" })),
+        items: items.map((i) => ({ id: i.id, qty: i.qty, message: i.message ?? "", options: i.options })),
         customerName: String(fd.get("name")), phone: String(fd.get("phone")), address: String(fd.get("address")),
         area, deliveryDate: String(fd.get("date")), deliveryWindow: String(fd.get("window") ?? ""), cardMessage: String(fd.get("card")),
         notes: String(fd.get("notes")), voucher: voucher?.code ?? "", secretSender: secret, paymentMethod: chosen,
@@ -143,20 +143,20 @@ export default function Checkout({ fee, note, pay, earliest, promise }: { fee: n
             <h2 className="mb-4 font-display text-[26px]">Order summary</h2>
             <ul className="divide-y divide-line">
               {items.map((i) => (
-                <li key={i.id} className="py-3">
+                <li key={lineKey(i)} className="py-3">
                   <div className="flex items-center gap-4">
                     <div className="relative h-16 w-14 shrink-0 overflow-hidden bg-cream-200">
                       <ProductImage image={i.image} type={i.type} name={i.name} />
                     </div>
-                    <div className="flex-1 text-[14px]"><div>{i.name}</div><div className="text-stone-500">Qty {i.qty}</div></div>
+                    <div className="flex-1 text-[14px]"><div>{i.name}</div>{i.options && <div className="text-[13px] text-forest-900/70">{favourChoiceText(i.options)}</div>}<div className="text-stone-500">Qty {i.qty}</div></div>
                     <div className="text-[14px] tabular-nums">{rs(i.price * i.qty)}</div>
                   </div>
                   {(() => {
                     const note = noteFor(i);
                     return note && (
                       <div className="mt-3">
-                        <label htmlFor={`msg-${i.id}`} className="text-[12px] text-stone-500">{note.label} (optional)</label>
-                        <input id={`msg-${i.id}`} value={i.message ?? ""} maxLength={CAKE_MESSAGE_MAX} onChange={(e) => setMessage(i.id, e.target.value)}
+                        <label htmlFor={`msg-${lineKey(i)}`} className="text-[12px] text-stone-500">{note.label} (optional)</label>
+                        <input id={`msg-${lineKey(i)}`} value={i.message ?? ""} maxLength={CAKE_MESSAGE_MAX} onChange={(e) => setMessage(lineKey(i), e.target.value)}
                           placeholder={note.placeholder} className="field mt-1 py-2" />
                       </div>
                     );

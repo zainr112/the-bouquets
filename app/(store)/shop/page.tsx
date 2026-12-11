@@ -25,7 +25,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   if (cat) return {
     title: `${cat.label} in Lahore`,
     description: cat.type === "FAVOURS"
-      ? "Personalised wedding favours in Lahore, with the couple's names and date on every one. Made by hand by The Bouquets."
+      ? "Personalised favours for weddings, dholki, mayun and nikkah in Lahore: welcome cards with dry fruit, chocolate or bangles, with your names and date. From 10 pieces."
       : `Order ${cat.label.toLowerCase()} from The Bouquets. Made to order and delivered with care anywhere in Lahore.`,
     alternates: { canonical: CATEGORY_LANDING[cat.type] ?? `/shop?type=${cat.type}` },
   };
@@ -69,7 +69,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<SP>
         const cat = CATEGORIES.find((c) => c.type === sp.type);
         return cat
           ? <PageIntro eyebrow="Category" title={cat.label} text={cat.type === "FAVOURS"
-            ? "Thank you gifts for your guests, made by hand with your names and wedding date on every one."
+            ? "Welcome cards and thank you gifts for your dholki, mayun, nikkah or wedding. Pick the colour, size and what goes on the card, with your names and date printed on every one. From 10 pieces."
             : "Every one made to order and delivered with care across Lahore."} />
           : <PageIntro eyebrow="Shop" title="The collection" text="Bouquets, cakes, gift baskets and boxes, made to order and delivered across Lahore." />;
       })()}
