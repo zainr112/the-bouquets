@@ -15,7 +15,7 @@ const occasions = [
   { name: "Mother's Day", slug: "mothers-day", tagline: "Soft blooms for the softest heart.", accent: "#F3D9C9" },
   { name: "Valentine's", slug: "valentines", tagline: "Say it in red, say it in roses.", accent: "#E49A9F" },
   { name: "Eid", slug: "eid", tagline: "Eidi, but make it bloom.", accent: "#D9C89B" },
-  { name: "Nikkah & Weddings", slug: "nikkah-weddings", tagline: "Pretty things for the biggest day.", accent: "#EEE3D0" },
+  { name: "Weddings", slug: "weddings", tagline: "Pretty things for the biggest day.", accent: "#EEE3D0" },
   { name: "Congratulations", slug: "congratulations", tagline: "New job, new home, new chapter.", accent: "#CFD9B7" },
   { name: "Get Well Soon", slug: "get-well-soon", tagline: "A little sunshine for the bedside.", accent: "#F3E1A6" },
   { name: "Just Because", slug: "just-because", tagline: "No reason needed. Ever.", accent: "#D8CFE6" },

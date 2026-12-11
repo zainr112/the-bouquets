@@ -11,6 +11,29 @@ export const CAKE_MESSAGE_MAX = 40;
 export function isCake(p: { type?: string | null; name: string }) {
   return p.type === "CAKE" || /cake/i.test(p.name);
 }
+export function isFavour(p: { type?: string | null }) {
+  return p.type === "FAVOURS";
+}
+
+/** The personal touch a customer can add to a product: words on a cake, or names and a date on wedding favours. */
+export type PersonalNote = { label: string; placeholder: string; hint: string; tag: string };
+export function noteFor(p: { type?: string | null; name: string }): PersonalNote | null {
+  if (isFavour(p)) return {
+    label: "Names and date on the favours",
+    placeholder: "e.g. Ayesha & Ali, 14.02.2027",
+    hint: "Printed on every tag. Message us on WhatsApp for colours or other changes.",
+    tag: "On the favours",
+  };
+  if (isCake(p)) return {
+    label: "Message on the cake",
+    placeholder: "e.g. Happy Birthday Ayesha",
+    hint: "Piped by hand on top. You can change it at checkout.",
+    tag: "On the cake",
+  };
+  return null;
+}
+/** The label shown before a saved message on an order line. */
+export const noteTag = (p: { type?: string | null; name: string }) => noteFor(p)?.tag ?? "Message";
 
 export const PRODUCT_TYPES: Record<string, string> = {
   BOUQUET: "Bouquet",
@@ -19,6 +42,7 @@ export const PRODUCT_TYPES: Record<string, string> = {
   BASKET: "Gift Basket",
   BOX: "Gift Box",
   COMBO: "Combo",
+  FAVOURS: "Wedding Favour",
 };
 
 /** Plural names for the store menu, in menu order. */
@@ -29,6 +53,7 @@ export const CATEGORIES: { type: string; label: string }[] = [
   { type: "BOX", label: "Gift boxes" },
   { type: "BASKET", label: "Gift baskets" },
   { type: "COMBO", label: "Combos & balloons" },
+  { type: "FAVOURS", label: "Wedding favours" },
 ];
 
 export const ORDER_STATUS: Record<string, string> = {

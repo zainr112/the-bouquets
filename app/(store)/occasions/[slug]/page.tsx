@@ -1,8 +1,11 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { cardSelect } from "@/lib/queries";
 import { ProductGrid } from "@/components/store/ProductCard";
+
+/** Occasions that were renamed, so old links and Google results still land on the right page. */
+const RENAMED: Record<string, string> = { "nikkah-weddings": "weddings" };
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const o = await db.occasion.findUnique({ where: { slug: (await params).slug } });
@@ -17,7 +20,12 @@ export default async function OccasionPage({ params }: { params: Promise<{ slug:
     db.occasion.findUnique({ where: { slug }, include: { products: { where: { active: true }, select: cardSelect, orderBy: [{ trending: "desc" }, { createdAt: "desc" }] } } }),
     db.occasion.findMany({ orderBy: { name: "asc" }, select: { name: true, slug: true } }),
   ]);
-  if (!o) notFound();
+  if (!o) {
+    // Only send an old address on once the new one exists, so nothing breaks before the occasion is renamed.
+    const moved = RENAMED[slug];
+    if (moved && all.some((x) => x.slug === moved)) permanentRedirect(`/occasions/${moved}`);
+    notFound();
+  }
   return (
     <>
       <section className="border-b border-line">

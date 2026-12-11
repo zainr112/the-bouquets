@@ -6,7 +6,7 @@ import ConfirmButton from "@/components/admin/ConfirmButton";
 import { deleteOrder } from "@/app/admin/actions";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
-import { rs, date, waLink } from "@/lib/format";
+import { rs, date, waLink, noteTag } from "@/lib/format";
 import { SITE_URL } from "@/lib/site";
 import { WhatsAppIcon } from "@/components/store/icons";
 import Invoice from "@/components/admin/Invoice";
@@ -19,7 +19,7 @@ export default async function OrderInvoice({ params, searchParams }: {
   searchParams: Promise<{ saved?: string; delivered?: string }>;
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const [o, s, me] = await Promise.all([db.order.findUnique({ where: { id }, include: { items: true } }), getSettings(), requireUser()]);
+  const [o, s, me] = await Promise.all([db.order.findUnique({ where: { id }, include: { items: { include: { product: { select: { type: true } } } } } }), getSettings(), requireUser()]);
   if (!o) notFound();
 
   const number = `INV-${o.code}`;
@@ -47,7 +47,7 @@ export default async function OrderInvoice({ params, searchParams }: {
     `Date: ${date(o.createdAt)}`,
     `Delivery: ${o.deliveryDate ? date(o.deliveryDate) : "To be confirmed"}${o.area ? ` · ${o.area}` : ""}`,
     ``,
-    ...o.items.flatMap((i) => [`• ${i.quantity} × ${i.name}: ${rs(i.price * i.quantity)}`, ...(i.message ? [`   On the cake: "${i.message}"`] : [])]),
+    ...o.items.flatMap((i) => [`• ${i.quantity} × ${i.name}: ${rs(i.price * i.quantity)}`, ...(i.message ? [`   ${noteTag({ name: i.name, type: i.product?.type })}: "${i.message}"`] : [])]),
     ``,
     `Subtotal: ${rs(o.subtotal)}`,
     ...(o.discount ? [`${o.voucherCode ? `Voucher ${o.voucherCode}` : "Discount"}: −${rs(o.discount)}`] : []),
@@ -99,7 +99,7 @@ export default async function OrderInvoice({ params, searchParams }: {
           {(o.address || o.area) && <div className="whitespace-pre-wrap text-neutral-600">{[o.address, o.area].filter(Boolean).join(", ")}</div>}
         </>}
         meta={[["Invoice date", date(o.createdAt)], ["Delivery", o.deliveryDate ? date(o.deliveryDate) : "To be confirmed"]]}
-        items={o.items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, unit: i.price, detail: i.message ? `On the cake: "${i.message}"` : undefined }))}
+        items={o.items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, unit: i.price, detail: i.message ? `${noteTag({ name: i.name, type: i.product?.type })}: "${i.message}"` : undefined }))}
         totals={[["Subtotal", rs(o.subtotal)], ...(o.discount ? [[o.voucherCode ? `Voucher ${o.voucherCode}` : "Discount", `−${rs(o.discount)}`] as [string, string]] : []), [`Delivery${o.area ? ` (${o.area})` : ""}`, o.deliveryFee ? rs(o.deliveryFee) : "Free"], ["Payment method", method]]}
         totalLabel={paid ? "Total paid" : "Total due"}
         total={o.total}

@@ -2,14 +2,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { useCart, type CartItem } from "@/lib/cart";
-import { isCake, rs, CAKE_MESSAGE_MAX } from "@/lib/format";
+import { noteFor, rs, CAKE_MESSAGE_MAX } from "@/lib/format";
 
 export default function AddToCart({ product, disabled }: { product: Omit<CartItem, "qty">; disabled?: boolean }) {
   const { add } = useCart();
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [message, setMessage] = useState("");
-  const cake = isCake(product);
+  const note = noteFor(product);
   // On phones the Add to bag button scrolls away under the description, so a bar with the price and the button
   // stays at the bottom of the screen whenever the main button is out of sight.
   const main = useRef<HTMLDivElement>(null);
@@ -21,16 +21,16 @@ export default function AddToCart({ product, disabled }: { product: Omit<CartIte
     io.observe(el);
     return () => io.disconnect();
   }, [disabled]);
-  const addNow = () => { add({ ...product, message: cake ? message.trim() : undefined }, qty); setAdded(true); setTimeout(() => setAdded(false), 1800); };
+  const addNow = () => { add({ ...product, message: note ? message.trim() : undefined }, qty); setAdded(true); setTimeout(() => setAdded(false), 1800); };
   return (
     <div className="space-y-4">
-      {cake && (
+      {note && (
         <div>
-          <label htmlFor="cake-message" className="label">Message on the cake <span className="font-normal text-stone-500">(optional)</span></label>
-          <input id="cake-message" value={message} maxLength={CAKE_MESSAGE_MAX} onChange={(e) => setMessage(e.target.value)}
-            placeholder="e.g. Happy Birthday Ayesha" className="field" />
-          <p className="mt-1.5 flex justify-between text-[12px] text-stone-500">
-            <span>Piped by hand on top. You can change it at checkout.</span>
+          <label htmlFor="personal-message" className="label">{note.label} <span className="font-normal text-stone-500">(optional)</span></label>
+          <input id="personal-message" value={message} maxLength={CAKE_MESSAGE_MAX} onChange={(e) => setMessage(e.target.value)}
+            placeholder={note.placeholder} className="field" />
+          <p className="mt-1.5 flex justify-between gap-3 text-[12px] text-stone-500">
+            <span>{note.hint}</span>
             <span className="tabular-nums">{message.length}/{CAKE_MESSAGE_MAX}</span>
           </p>
         </div>

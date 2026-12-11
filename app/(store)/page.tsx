@@ -55,6 +55,7 @@ export default async function Home() {
     { types: ["CAKE"], href: "/shop?type=CAKE", label: "Cakes", bg: "bg-butter-200", petal: "#fbf3d9", edge: "#b8913a", center: "#e3aaa8" },
     { types: ["BOX", "BASKET"], href: "/shop?type=BOX", label: "Gift boxes", bg: "bg-lilac-200", petal: "#f1edf7", edge: "#7d6a9c", center: "#f1cd6b" },
     { types: ["COMBO"], href: "/shop?type=COMBO", label: "Combos", bg: "bg-sage-200", petal: "#fdfcf9", edge: "#4b7a5c", center: "#e3aaa8" },
+    { types: ["FAVOURS"], href: "/shop?type=FAVOURS", label: "Wedding favours", bg: "bg-peach-200", petal: "#fdfcf9", edge: "#b0674a", center: "#f1cd6b" },
   ].map((c) => {
     const rows = byType.filter((b) => c.types.includes(b.type));
     const prices = rows.map((r) => r._min.price).filter((p): p is number => p != null);
@@ -78,9 +79,11 @@ export default async function Home() {
       {categories.length > 0 && (
         <section className="container-x pt-20 pb-16 md:pt-28 md:pb-24">
           <Heading eyebrow="The collection" title="Shop by" italic="category" />
-          <div className="grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-4">
-            {categories.map((c) => (
-              <Link key={c.label} href={c.href} className={`group relative flex aspect-[4/5] flex-col lg:aspect-square items-center justify-center px-4 text-center ${c.bg}`}>
+          <div className={`grid grid-cols-2 gap-3 md:gap-5 ${categories.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
+            {categories.map((c, n) => (
+              <Link key={c.label} href={c.href} className={`group relative flex flex-col lg:aspect-square items-center justify-center px-4 text-center ${c.bg} ${
+                // an odd tile left over on its own row of two spans the full width
+                categories.length % 2 && n === categories.length - 1 ? "col-span-2 aspect-[2/1] lg:col-span-1" : "aspect-[4/5]"}`}>
                 <span className="pointer-events-none absolute inset-2.5 border border-white/70" aria-hidden />
                 <Bloom className="h-14 w-14 transition duration-700 group-hover:rotate-[72deg] md:h-20 md:w-20" petal={c.petal} stroke={c.edge} center={c.center} />
                 <span className="mt-5 font-display text-[26px] leading-none md:text-[34px]">{c.label}</span>
