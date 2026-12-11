@@ -19,7 +19,13 @@ export default function ShopStock({ shops, compact = false }: { shops: ShopShelf
                 {any ? "In stock today" : "Restocking soon"}
               </span>
             </div>
-            {!compact && s.address && <div className="mt-2 text-[13px] text-forest-900/60">{s.address}</div>}
+            {s.address && (
+              <div className={`mt-2 text-forest-900/60 ${compact ? "text-[12px]" : "text-[13px]"}`}>
+                {s.address}{" "}
+                <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.name} ${s.branch} ${s.address}`)}`} target="_blank" rel="noreferrer"
+                  className="whitespace-nowrap underline underline-offset-2 hover:text-forest-900">Map</a>
+              </div>
+            )}
             <ul className="mt-3 flex flex-wrap gap-1.5">
               {s.items.map((i) => (
                 <li key={i.name} className={`rounded-full border px-2.5 py-1 text-[12px] ${i.available ? "border-forest-900/25 text-forest-900" : "border-transparent bg-cream-100 text-stone-400 line-through"}`}>

@@ -51,9 +51,22 @@ export const EXPENSE_CATEGORIES: Record<string, string> = {
 
 export const LAHORE_AREAS = [
   "DHA", "Gulberg", "Model Town", "Johar Town", "Bahria Town", "Cantt", "Garden Town",
-  "Faisal Town", "Wapda Town", "Valencia", "Lake City", "Askari", "Iqbal Town",
+  "Faisal Town", "Wapda Town", "Valencia", "Lake City", "Askari",
   "Township", "Shadman", "Allama Iqbal Town", "Samanabad", "State Life", "Other",
 ];
+
+/** Widths the /uploads route can resize product photos to (see app/uploads/[file]/route.ts). */
+export const PHOTO_WIDTHS = [400, 800, 1200] as const;
+
+/** A resized copy of an uploaded photo; any other image is returned as it is. */
+export function sized(src: string, width: (typeof PHOTO_WIDTHS)[number]) {
+  return src.startsWith("/uploads/") && !src.includes("?") ? `${src}?w=${width}` : src;
+}
+
+/** A srcSet of the resized copies, for an <img> that the browser can fit to the screen. */
+export function photoSrcSet(src: string) {
+  return src.startsWith("/uploads/") && !src.includes("?") ? PHOTO_WIDTHS.map((w) => `${src}?w=${w} ${w}w`).join(", ") : undefined;
+}
 
 export function waLink(number: string, text: string) {
   const n = number.replace(/[^0-9]/g, "").replace(/^0/, "92");

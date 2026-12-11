@@ -12,6 +12,7 @@ import { WhatsAppIcon } from "@/components/store/icons";
 import Invoice from "@/components/admin/Invoice";
 import PrintButton from "@/components/admin/PrintButton";
 import SendInvoicePdf from "@/components/admin/SendInvoicePdf";
+import { PAY_LABEL } from "@/lib/order-options";
 
 export default async function OrderInvoice({ params, searchParams }: {
   params: Promise<{ id: string }>;
@@ -23,7 +24,9 @@ export default async function OrderInvoice({ params, searchParams }: {
 
   const number = `INV-${o.code}`;
   const paid = o.paymentStatus === "PAID";
-  const method = o.paymentMethod === "BANK" ? "Bank transfer" : "Cash on delivery";
+  const method = (PAY_LABEL[o.paymentMethod] ?? o.paymentMethod);
+  // Where an unpaid customer sends the money; empty for cash on delivery.
+  const payTo = (o.paymentMethod === "BANK" ? s.bankDetails : o.paymentMethod === "JAZZCASH" ? s.jazzcash : o.paymentMethod === "EASYPAISA" ? s.easypaisa : "").trim();
   const first = o.customerName.split(" ")[0] || "there";
 
   // A short note that goes with the PDF when it is shared.
@@ -51,8 +54,8 @@ export default async function OrderInvoice({ params, searchParams }: {
     `Delivery: ${o.deliveryFee ? rs(o.deliveryFee) : "Free"}`,
     `*${paid ? "Total paid" : "Total due"}: ${rs(o.total)}*`,
     ...(o.cardMessage ? [``, `Card message: "${o.cardMessage}"`] : []),
-    ...(!paid && o.paymentMethod === "BANK" && s.bankDetails.trim()
-      ? [``, `*Please transfer to:*`, s.bankDetails.trim(), ``, `Send us a screenshot of the transfer here and we'll confirm your order. 💐`]
+    ...(!paid && payTo
+      ? [``, `*Please ${o.paymentMethod === "BANK" ? "transfer" : `send by ${PAY_LABEL[o.paymentMethod]}`} to:*`, payTo, ``, `Send us a screenshot of the payment here and we'll confirm your order. 💐`]
       : paid ? [``, `Payment received, thank you! ✅`] : [``, `Please keep ${rs(o.total)} ready for the rider.`]),
     ``,
     `Track your order: ${SITE_URL}/order/${o.code}`,

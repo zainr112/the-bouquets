@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { X, Copy, Check } from "lucide-react";
 import { Bloom, BowDoodle } from "@/components/store/Doodles";
+import { cameFromInstagram, forVisitor } from "@/components/store/audience";
 
 export type BannerData = { id: string; title: string; subtitle: string; code: string; link: string; theme: string };
 
@@ -58,16 +59,21 @@ export default function SaleBanner({ banners }: { banners: BannerData[] }) {
   const path = usePathname();
   const [i, setI] = useState(0);
   const [hidden, setHidden] = useState(true);
-  const key = banners.map((b) => b.id).join(",");
+  const [fromIg, setFromIg] = useState(false);
+  useEffect(() => { setFromIg(cameFromInstagram()); }, []);
+  // An Instagram offer shows only to people who came from Instagram (see audience.ts).
+  const shown = forVisitor(banners, fromIg);
+  const key = shown.map((b) => b.id).join(",");
   useEffect(() => { setHidden(sessionStorage.getItem("tb-banner-hidden") === key); }, [key]);
   useEffect(() => {
-    if (banners.length < 2) return;
-    const t = setInterval(() => setI((n) => (n + 1) % banners.length), 6000);
+    if (shown.length < 2) return;
+    const t = setInterval(() => setI((n) => (n + 1) % shown.length), 6000);
     return () => clearInterval(t);
-  }, [banners.length]);
+  }, [shown.length]);
   // On the home page the sale is a billboard on the shop front instead (see ShopFront).
-  if (!banners.length || hidden || path === "/") return null;
-  const b = banners[i % banners.length];
+  // At checkout the banner stays out of the way of the order form.
+  if (!shown.length || hidden || path === "/" || path?.startsWith("/checkout")) return null;
+  const b = shown[i % shown.length];
   return (
     <div className="tb-banner" key={b.id}>
       <BannerCard b={b} onClose={() => { sessionStorage.setItem("tb-banner-hidden", key); setHidden(true); }} />

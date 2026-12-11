@@ -6,8 +6,10 @@ import Footer from "@/components/store/Footer";
 import CartDrawer from "@/components/store/CartDrawer";
 import Delight from "@/components/store/Delight";
 import SaleBanner from "@/components/store/SaleBanner";
+import WhatsAppButton from "@/components/store/WhatsAppButton";
 import { liveBanners } from "@/lib/marketing";
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, jsonLd } from "@/lib/site";
+import { PAY_LABEL, methodsFor, parseCutoff, payLine, payOptions, promiseLine } from "@/lib/order-options";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     liveBanners(),
   ]);
   const rating = Number(s.googleRating), reviews = Number(s.googleReviewCount);
+  const pay = payOptions(s);
   const business = {
     "@context": "https://schema.org",
     "@type": "Florist",
@@ -29,7 +32,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     image: `${SITE_URL}/icon.png`,
     telephone: s.whatsapp,
     currenciesAccepted: "PKR",
-    paymentAccepted: "Bank transfer",
+    paymentAccepted: methodsFor(pay).map((m) => PAY_LABEL[m]).join(", "),
     address: { "@type": "PostalAddress", addressLocality: "Lahore", addressRegion: "Punjab", addressCountry: "PK", streetAddress: s.businessAddress },
     areaServed: { "@type": "City", name: "Lahore" },
     sameAs: [s.instagram && `https://instagram.com/${s.instagram.replace(/^@/, "")}`, s.googleReviewsUrl].filter(Boolean),
@@ -44,8 +47,9 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <SaleBanner banners={banners.map(({ id, title, subtitle, code, link, theme }) => ({ id, title, subtitle, code, link, theme }))} />
         <main className="flex-1">{children}</main>
         <Footer occasions={occasions} whatsapp={s.whatsapp} instagram={s.instagram} />
-        <CartDrawer fee={deliveryFee(s)} />
+        <CartDrawer fee={deliveryFee(s)} pay={payLine(pay)} promise={promiseLine(parseCutoff(s.sameDayCutoff))} />
         <Delight />
+        <WhatsAppButton whatsapp={s.whatsapp} />
       </div>
     </CartProvider>
   );

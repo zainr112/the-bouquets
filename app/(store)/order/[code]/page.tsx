@@ -5,6 +5,7 @@ import { getSettings, rewards } from "@/lib/settings";
 import { orderNumberFor, referralCodeFor, rewardsFor, stampCard } from "@/lib/rewards";
 import RewardsCard from "@/components/store/RewardsCard";
 import { rs, waLink } from "@/lib/format";
+import { PAY_LABEL } from "@/lib/order-options";
 import { Celebrate } from "@/components/store/Delight";
 import { Sprig } from "@/components/store/Doodles";
 
@@ -20,7 +21,13 @@ export default async function OrderPlaced({ params }: { params: Promise<{ code: 
     r.referral ? referralCodeFor(o.phone, o.customerName) : Promise.resolve(""),
     rewardsFor(o.phone),
   ]);
-  const msg = `Hi! I just placed order ${o.code} (${rs(o.total)}) on the website. Name: ${o.customerName}. Sharing the bank transfer screenshot.`;
+  // How this order is paid: cash on delivery needs no transfer; the others show where to send the money.
+  const cod = o.paymentMethod === "COD";
+  const method = PAY_LABEL[o.paymentMethod] ?? "Bank transfer";
+  const payTo = o.paymentMethod === "JAZZCASH" ? s.jazzcash : o.paymentMethod === "EASYPAISA" ? s.easypaisa : s.bankDetails;
+  const msg = cod
+    ? `Hi! I just placed order ${o.code} (${rs(o.total)}) on the website, cash on delivery. Name: ${o.customerName}.`
+    : `Hi! I just placed order ${o.code} (${rs(o.total)}) on the website. Name: ${o.customerName}. Sharing the ${method} payment screenshot.`;
   return (
     <section className="container-x max-w-2xl py-16 md:py-24">
       <Celebrate />
@@ -29,15 +36,31 @@ export default async function OrderPlaced({ params }: { params: Promise<{ code: 
         <div className="eyebrow mb-4 text-stone-500">Order {o.code}</div>
         <h1 className="text-[40px] md:text-[56px]">Thank you, {o.customerName.split(" ")[0]}</h1>
         <p className="mt-1 font-script text-[30px] leading-none text-rose-700">we can&rsquo;t wait to make it</p>
-        <p className="mx-auto mt-4 max-w-md text-[16px] text-forest-900/65">We have received your order. To confirm it, please complete the bank transfer below and send us the screenshot on WhatsApp.</p>
+        <p className="mx-auto mt-4 max-w-md text-[16px] text-forest-900/65">{cod
+          ? "We have received your order. Please message us on WhatsApp so we can confirm it. You pay in cash when it arrives."
+          : `We have received your order. To confirm it, please complete the ${method === "Bank transfer" ? "bank transfer" : `${method} payment`} below and send us the screenshot on WhatsApp.`}</p>
       </div>
 
+      {cod ? (
       <div className="mt-12 border border-line bg-white">
-        <div className="border-b border-line px-6 py-4 eyebrow text-stone-500">Step 1 · Bank transfer</div>
+        <div className="border-b border-line px-6 py-4 eyebrow text-stone-500">Cash on delivery</div>
         <div className="px-6 py-5">
-          <pre className="whitespace-pre-wrap font-sans text-[15px] leading-relaxed">{s.bankDetails}</pre>
+          <div className="flex items-baseline justify-between">
+            <span className="text-[14px] text-stone-500">Amount to pay on delivery</span>
+            <span className="font-display text-[28px]">{rs(o.total)}</span>
+          </div>
+        </div>
+        <div className="border-t border-line px-6 pb-6 pt-4">
+          <a href={waLink(s.whatsapp, msg)} target="_blank" rel="noreferrer" className="btn-primary w-full py-4">Confirm on WhatsApp</a>
+        </div>
+      </div>
+      ) : (
+      <div className="mt-12 border border-line bg-white">
+        <div className="border-b border-line px-6 py-4 eyebrow text-stone-500">Step 1 · {method}</div>
+        <div className="px-6 py-5">
+          <pre className="whitespace-pre-wrap font-sans text-[15px] leading-relaxed">{payTo}</pre>
           <div className="mt-4 flex items-baseline justify-between border-t border-line pt-4">
-            <span className="text-[14px] text-stone-500">Amount to transfer</span>
+            <span className="text-[14px] text-stone-500">Amount to pay</span>
             <span className="font-display text-[28px]">{rs(o.total)}</span>
           </div>
           <p className="mt-2 text-[13px] text-stone-500">Please use <span className="text-forest-900">{o.code}</span> as the payment reference.</p>
@@ -47,6 +70,7 @@ export default async function OrderPlaced({ params }: { params: Promise<{ code: 
           <a href={waLink(s.whatsapp, msg)} target="_blank" rel="noreferrer" className="btn-primary w-full py-4">Send on WhatsApp</a>
         </div>
       </div>
+      )}
 
       {o.secretSender && (
         <p className="mt-8 bg-blush-100 px-6 py-4 text-[14px] text-forest-900/80">🤫 <b>Surprise mode is on.</b> We won&rsquo;t tell them who sent it. The card will say &ldquo;From someone who adores you 🌸&rdquo;.</p>

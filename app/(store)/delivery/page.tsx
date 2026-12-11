@@ -1,5 +1,6 @@
 import { deliveryFee, getSettings, DELIVERY_NOTE } from "@/lib/settings";
 import { rs } from "@/lib/format";
+import { parseCutoff, payLine, payOptions, promiseLine } from "@/lib/order-options";
 import { Bloom } from "@/components/store/Doodles";
 import PageIntro from "@/components/store/PageIntro";
 import ShopStock from "@/components/store/ShopStock";
@@ -15,17 +16,18 @@ export default async function Delivery() {
   const [s, stores] = await Promise.all([getSettings(), shopShelves()]);
   const stocked = stores.some((b) => b.items.length);
   const fee = deliveryFee(s);
+  const promise = promiseLine(parseCutoff(s.sameDayCutoff)), pays = payLine(payOptions(s));
   const faqs: [string, string][] = [
     ["Where do you deliver?", `Anywhere within Lahore, for a flat ${rs(fee)}. Your flowers ride with us, held upright and handled like glass, so they arrive fresh.`],
-    ["When will my order arrive?", "Delivery timing depends on the order. Once you place it, we confirm the delivery date and time with you on WhatsApp."],
-    ["How do I pay?", "By bank transfer. Account details are shown after you place your order; send us a screenshot of the transfer on WhatsApp and we will confirm."],
+    ["When will my order arrive?", `${promise ? `${promise} ` : ""}You choose the delivery date and the time of day at checkout, and we confirm the exact time with you on WhatsApp.`],
+    ["How do I pay?", `${pays} Payment details are shown after you place your order; for a transfer, send us the screenshot on WhatsApp and we will confirm.`],
     ["Can I add my own gifts?", "Yes. Chocolates, perfume, a soft toy or cash for a money bouquet. Send them to us and we will build the arrangement around them."],
     ...(stores.length ? [["Can I buy in person?", `A selection of ready-made pieces is available at ${stores.map((b) => `${b.name} ${b.branch}`).join(", ")}.`] as [string, string]] : []),
   ];
 
   return (
     <>
-      <PageIntro eyebrow="Delivery & FAQ" title="Delivery across" italic="Lahore" text={`One charge, ${rs(fee)}, anywhere in Lahore. Payment is by bank transfer.`} />
+      <PageIntro eyebrow="Delivery & FAQ" title="Delivery across" italic="Lahore" text={`One charge, ${rs(fee)}, anywhere in Lahore.${promise ? ` ${promise}` : ""} ${pays}`} />
 
       <section className="container-x section-y grid gap-14 lg:grid-cols-[1.2fr_1fr] lg:gap-20">
         <div>

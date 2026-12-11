@@ -121,7 +121,6 @@ export default function CustomBuilder({ occasions, whatsapp, areas }: { occasion
               <select className="field" value={area} onChange={(e) => setArea(e.target.value)}>
                 <option value="">Select area</option>
                 {areas.map((a) => <option key={a}>{a}</option>)}
-                <option>Other</option>
               </select>
             </div>
             <div><label className="label">Who is it for?</label><input className="field" placeholder="e.g. My mother, Ayesha" value={recipient} onChange={(e) => setRecipient(e.target.value)} /></div>

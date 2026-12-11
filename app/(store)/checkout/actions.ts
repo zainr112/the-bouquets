@@ -4,11 +4,13 @@ import { getSettings, deliveryFee as feeOf, rewards } from "@/lib/settings";
 import { isCake, CAKE_MESSAGE_MAX } from "@/lib/format";
 import { cleanCode, evaluateVoucher, findVoucher, normalizePhone, saveContact, useVoucher, type VoucherResult } from "@/lib/marketing";
 import { findReferrer, isFirstOrder, referralCodeFor, rewardReferrer } from "@/lib/rewards";
+import { DELIVERY_WINDOWS, earliestDate, methodsFor, parseCutoff, payOptions, PAY_LABEL } from "@/lib/order-options";
 
 type Input = {
   items: { id: string; qty: number; message?: string }[];
   customerName: string; phone: string; address: string; area: string;
-  deliveryDate: string; cardMessage: string; notes: string;
+  deliveryDate: string; deliveryWindow?: string; cardMessage: string; notes: string;
+  paymentMethod?: string;
   voucher?: string;
   secretSender?: boolean;
 };
@@ -43,6 +45,14 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
   const s = await getSettings();
   const deliveryFee = feeOf(s);
 
+  // A delivery date is required, from today (or tomorrow once the same-day cutoff has passed, in Lahore time).
+  const deliveryDate = String(input.deliveryDate ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate)) return { ok: false, error: "Please choose a delivery date." };
+  const earliest = earliestDate(parseCutoff(s.sameDayCutoff));
+  if (deliveryDate < earliest) return { ok: false, error: "That delivery date has passed for same-day orders. Please choose a later date." };
+  const deliveryWindow = (DELIVERY_WINDOWS as readonly string[]).includes(input.deliveryWindow ?? "") ? input.deliveryWindow! : "";
+  if (!deliveryWindow) return { ok: false, error: "Please choose a time of day for the delivery." };
+
   const products = await db.product.findMany({ where: { id: { in: input.items.map((i) => i.id) }, active: true, inStock: true } });
   const lines = input.items
     .map((i) => ({ p: products.find((p) => p.id === i.id), qty: Math.max(1, Math.min(50, Math.floor(i.qty))), message: String(i.message ?? "").trim().slice(0, CAKE_MESSAGE_MAX) }))
@@ -53,6 +63,7 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
 
   let discount = 0, voucherCode = "", referralCode = "";
   let referrer: { phone: string } | null = null;
+  let toUse: NonNullable<Awaited<ReturnType<typeof findVoucher>>> | null = null;
   const ref = input.voucher?.trim() && !(await findVoucher(input.voucher)) ? await referralDiscount(input.voucher, subtotal) : null;
   if (ref) {
     if (ref.referrer.phone === normalizePhone(phone)) return { ok: false, error: "That's your own friend code. Share it with friends instead! Remove it to place the order." };
@@ -63,9 +74,16 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
     if (v?.forPhone && v.forPhone !== normalizePhone(phone)) return { ok: false, error: "This reward code belongs to another customer. Remove it to place the order without it." };
     const r = evaluateVoucher(v, subtotal);
     if (!r.ok || !v) return { ok: false, error: r.ok ? "That code isn't valid." : r.error + " Remove it to place the order without it." };
-    if (!(await useVoucher(v))) return { ok: false, error: "That code has just been fully used. Remove it to place the order without it." };
-    discount = r.discount; voucherCode = r.code;
+    discount = r.discount; voucherCode = r.code; toUse = v;
   }
+
+  // Only the methods switched on in Settings; cash on delivery only up to its limit.
+  const total = subtotal - discount + deliveryFee;
+  const allowed = methodsFor(payOptions(s), total);
+  const paymentMethod = allowed.find((m) => m === input.paymentMethod) ?? "BANK";
+  if (input.paymentMethod && input.paymentMethod !== paymentMethod) return { ok: false, error: `${PAY_LABEL[input.paymentMethod] ?? "That payment method"} isn't available for this order. Please choose another way to pay.` };
+  // Use up the voucher only once nothing else can stop the order.
+  if (toUse && !(await useVoucher(toUse))) return { ok: false, error: "That code has just been fully used. Remove it to place the order without it." };
 
   let code = "";
   for (let i = 0; i < 10; i++) {
@@ -76,9 +94,11 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
   await db.order.create({
     data: {
       code, customerName: name.slice(0, 100), phone, address: input.address.trim().slice(0, 500), area: input.area.slice(0, 60),
-      deliveryDate: input.deliveryDate?.slice(0, 20) ?? "", cardMessage: input.cardMessage?.slice(0, 300) ?? "", notes: input.notes?.slice(0, 1000) ?? "",
-      paymentMethod: "BANK",
-      subtotal, voucherCode, discount, deliveryFee, referralCode, secretSender: !!input.secretSender, total: subtotal - discount + deliveryFee,
+      // The time of day has no column of its own, so it leads the notes the shop sees on the order.
+      deliveryDate, cardMessage: input.cardMessage?.slice(0, 300) ?? "",
+      notes: [`Delivery time: ${deliveryWindow}`, input.notes?.trim().slice(0, 1000) ?? ""].filter(Boolean).join("\n"),
+      paymentMethod,
+      subtotal, voucherCode, discount, deliveryFee, referralCode, secretSender: !!input.secretSender, total,
       items: { create: lines.map((l) => ({ productId: l.p!.id, name: l.p!.name, price: l.p!.price, quantity: l.qty, message: isCake(l.p!) ? l.message : "" })) },
     },
   });

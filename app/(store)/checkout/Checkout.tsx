@@ -4,18 +4,20 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Loader2, Tag, X } from "lucide-react";
 import { useCart } from "@/lib/cart";
-import { rs, todayISO, LAHORE_AREAS, isCake, CAKE_MESSAGE_MAX } from "@/lib/format";
+import { rs, LAHORE_AREAS, isCake, CAKE_MESSAGE_MAX } from "@/lib/format";
+import { DELIVERY_WINDOWS, PAY_LABEL, methodsFor, type PayMethod, type PayOptions } from "@/lib/order-options";
 import { Bloom } from "@/components/store/Doodles";
 import ProductImage from "@/components/store/ProductImage";
 import { placeOrder, checkVoucher } from "./actions";
 
-export default function Checkout({ fee, note }: { fee: number; note: string }) {
+export default function Checkout({ fee, note, pay, earliest, promise }: { fee: number; note: string; pay: PayOptions; earliest: string; promise: string }) {
   const { items, subtotal, clear, setMessage } = useCart();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [area, setArea] = useState("");
   const [secret, setSecret] = useState(false);
+  const [method, setMethod] = useState<PayMethod>("BANK");
   const [code, setCode] = useState("");
   const [voucher, setVoucher] = useState<{ code: string; discount: number; label: string } | null>(null);
   const [vError, setVError] = useState("");
@@ -38,7 +40,16 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
       else { setVoucher(null); setVError(r.error); }
     });
   }
-  const today = todayISO();
+  const total = subtotal - discount + fee;
+  const methods = methodsFor(pay, total);
+  // If the total grows past the cash on delivery limit, fall back to bank transfer.
+  const chosen: PayMethod = methods.includes(method) ? method : "BANK";
+  const payHelp: Record<PayMethod, string> = {
+    BANK: "Account details are shown after you place the order. Your order is confirmed once we receive the transfer.",
+    JAZZCASH: "The JazzCash number is shown after you place the order. Your order is confirmed once we receive the payment.",
+    EASYPAISA: "The Easypaisa number is shown after you place the order. Your order is confirmed once we receive the payment.",
+    COD: "Pay in cash when your order arrives. We confirm the order with you on WhatsApp first.",
+  };
 
   function submit(fd: FormData) {
     setError("");
@@ -46,8 +57,8 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
       const res = await placeOrder({
         items: items.map((i) => ({ id: i.id, qty: i.qty, message: i.message ?? "" })),
         customerName: String(fd.get("name")), phone: String(fd.get("phone")), address: String(fd.get("address")),
-        area, deliveryDate: String(fd.get("date")), cardMessage: String(fd.get("card")),
-        notes: String(fd.get("notes")), voucher: voucher?.code ?? "", secretSender: secret,
+        area, deliveryDate: String(fd.get("date")), deliveryWindow: String(fd.get("window") ?? ""), cardMessage: String(fd.get("card")),
+        notes: String(fd.get("notes")), voucher: voucher?.code ?? "", secretSender: secret, paymentMethod: chosen,
       });
       if (!res.ok) return setError(res.error);
       clear();
@@ -88,8 +99,15 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
                 <p className="mt-1.5 text-[12px] text-stone-500">Delivery is {rs(fee)} anywhere in Lahore.</p>
               </div>
               <div className="sm:col-span-2"><label className="label" htmlFor="address">Delivery address</label><textarea id="address" name="address" required className="field min-h-20" placeholder="House, street, block and landmark. Add the recipient's name and phone if different." /></div>
-              <div><label className="label" htmlFor="date">Preferred date (optional)</label><input id="date" type="date" name="date" min={today} className="field" /></div>
-              <div><label className="label" htmlFor="card">Card message (optional)</label><input id="card" name="card" className="field" placeholder="Handwritten on our card" /></div>
+              <div><label className="label" htmlFor="date">Delivery date</label><input id="date" type="date" name="date" min={earliest} required className="field" /></div>
+              <div>
+                <label className="label" htmlFor="window">Time of day</label>
+                <select id="window" name="window" required defaultValue="" className="field">
+                  <option value="" disabled>Choose a time</option>
+                  {DELIVERY_WINDOWS.map((w) => <option key={w} value={w}>{w}</option>)}
+                </select>
+              </div>
+              <div className="sm:col-span-2"><label className="label" htmlFor="card">Card message (optional)</label><input id="card" name="card" className="field" placeholder="Handwritten on our card" /></div>
               <label className={`sm:col-span-2 flex cursor-pointer items-start gap-3 border p-4 transition ${secret ? "border-rose-700 bg-blush-100" : "border-forest-900/15 bg-white hover:border-forest-900/40"}`}>
                 <input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} className="mt-1 h-4 w-4 accent-rose-700" />
                 <span>
@@ -97,18 +115,25 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
                   <span className="block text-[13px] leading-relaxed text-forest-900/65">We keep your name a secret. The card will say &ldquo;From someone who adores you 🌸&rdquo;{secret ? " under your message" : ""}, and we won&rsquo;t tell them who sent it.</span>
                 </span>
               </label>
-              <div className="sm:col-span-2"><label className="label" htmlFor="notes">Notes (optional)</label><textarea id="notes" name="notes" className="field min-h-20" placeholder="Preferred time, surprise instructions" /></div>
+              <div className="sm:col-span-2"><label className="label" htmlFor="notes">Notes (optional)</label><textarea id="notes" name="notes" className="field min-h-20" placeholder="An exact time, surprise instructions" /></div>
             </div>
-            <p className="mt-3 text-[13px] text-stone-500">Delivery time depends on the order. We will confirm it with you on WhatsApp.</p>
+            <p className="mt-3 text-[13px] text-stone-500">{promise ? `${promise} ` : ""}We confirm the delivery time with you on WhatsApp.</p>
           </div>
           <div>
             <h2 className={h2}><span className="text-[16px] text-stone-500">03</span>Payment</h2>
-            <div className="border border-forest-900 bg-white p-5">
-              <div className="flex items-center gap-3">
-                <span className="grid h-4 w-4 place-items-center rounded-full border border-forest-900"><span className="h-2 w-2 rounded-full bg-forest-900" /></span>
-                <span className="font-medium">Bank transfer</span>
-              </div>
-              <p className="mt-1.5 pl-7 text-[14px] text-forest-900/65">Account details are shown after you place the order. Your order is confirmed once we receive the transfer.</p>
+            <div className="space-y-2" role="radiogroup" aria-label="Payment method">
+              {methods.map((m) => (
+                <label key={m} className={`block cursor-pointer border bg-white p-5 transition ${chosen === m ? "border-forest-900" : "border-forest-900/15 hover:border-forest-900/40"}`}>
+                  <span className="flex items-center gap-3">
+                    <input type="radio" name="pay" value={m} checked={chosen === m} onChange={() => setMethod(m)} className="h-4 w-4 accent-forest-900" />
+                    <span className="font-medium">{PAY_LABEL[m]}</span>
+                  </span>
+                  {chosen === m && <span className="mt-1.5 block pl-7 text-[14px] text-forest-900/65">{payHelp[m]}</span>}
+                </label>
+              ))}
+              {pay.codMax > 0 && !methods.includes("COD") && (
+                <p className="text-[13px] text-stone-500">Cash on delivery is available for orders up to {rs(pay.codMax)}.</p>
+              )}
             </div>
           </div>
         </div>
@@ -148,7 +173,7 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
                 </div>
               )}
               <div className="flex justify-between"><dt>Delivery, handled with care</dt><dd className="tabular-nums">{fee ? rs(fee) : "Free"}</dd></div>
-              <div className="flex justify-between border-t border-line pt-3 text-[17px] font-medium"><dt>Total</dt><dd className="tabular-nums">{rs(subtotal - discount + fee)}</dd></div>
+              <div className="flex justify-between border-t border-line pt-3 text-[17px] font-medium"><dt>Total</dt><dd className="tabular-nums">{rs(total)}</dd></div>
             </dl>
             {!voucher && (
               <div className="mt-4">
@@ -172,7 +197,7 @@ export default function Checkout({ fee, note }: { fee: number; note: string }) {
             <button disabled={pending} className="btn-primary mt-6 w-full py-4">
               {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Place order"}
             </button>
-            <p className="mt-3 text-center text-[12px] text-stone-500">Payment by bank transfer. We confirm every order on WhatsApp. By ordering you agree to our <Link href="/policies" className="underline underline-offset-2">policies</Link>.</p>
+            <p className="mt-3 text-center text-[12px] text-stone-500">Payment by {chosen === "BANK" || chosen === "COD" ? PAY_LABEL[chosen].toLowerCase() : PAY_LABEL[chosen]}. We confirm every order on WhatsApp. By ordering you agree to our <Link href="/policies" className="underline underline-offset-2">policies</Link>.</p>
           </div>
         </aside>
       </form>

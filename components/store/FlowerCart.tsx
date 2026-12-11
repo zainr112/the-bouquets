@@ -5,6 +5,7 @@ import { SEASONS, type Season } from "@/lib/seasons";
 import { Caveat, Gulzar, Mirza } from "next/font/google";
 import { useCart } from "@/lib/cart";
 import ProductImage from "./ProductImage";
+import { sized } from "@/lib/format";
 import type { CardProduct } from "./ProductCard";
 import type { StallConfig } from "@/lib/stall";
 import s from "./FlowerCart.module.css";
@@ -99,7 +100,7 @@ function CartItem({ p, label }: { p: CardProduct; label: string }) {
         <span className={s.ph}>
           {p.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.image} alt={p.name} loading="lazy" />
+            <img src={sized(p.image, 400)} alt={p.name} loading="lazy" />
           ) : (
             <ProductImage image={null} type={p.type} name={p.name} />
           )}
