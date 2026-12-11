@@ -45,7 +45,8 @@ export default async function Home() {
     liveBanners(),
   ]);
   const pics = windowPics.flatMap((p) => (p.image ? [{ image: p.image, type: p.type }] : []));
-  const shopsWithStock = shops.filter((x) => x.items.length);
+  // On the home page, show only what can be picked up today: branches with nothing on the shelf, and sold-out pieces, stay off.
+  const shopsWithStock = shops.map((x) => ({ ...x, items: x.items.filter((i) => i.available) })).filter((x) => x.items.length);
   const showReviews = reviews.length > 0 || photos.length > 0 || !!s.googleReviewsUrl;
   const perks = rewards(s);
 
@@ -63,7 +64,7 @@ export default async function Home() {
   return (
     <>
       {/* Landing: the vintage shop front you walk into */}
-      <ShopFront pics={pics} notice={s.announcement} banners={banners.map(({ id, title, subtitle, code, link, theme }) => ({ id, title, subtitle, code, link, theme }))} />
+      <ShopFront pics={pics} notice={s.announcement} whatsapp={s.whatsapp} banners={banners.map(({ id, title, subtitle, code, link, theme }) => ({ id, title, subtitle, code, link, theme }))} />
 
       {/* Trending, right after the landing section */}
       {hot.length > 0 && (

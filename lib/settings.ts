@@ -16,6 +16,13 @@ export const DEFAULT_SETTINGS = {
   stampReward: "a free mini bouquet",
   /** Refer a friend: rupees off for the friend's first order, and the same again for the person who shared the code. 0 turns it off. */
   referralAmount: "300",
+  /** Cash on delivery for orders up to this many rupees. 0 or empty turns it off. */
+  codMax: "0",
+  /** JazzCash and Easypaisa: the number and account name customers pay to. Empty hides the method. */
+  jazzcash: "",
+  easypaisa: "",
+  /** Same-day delivery cutoff in Lahore time, e.g. 16:00. Empty shows no promise and lets customers pick today. */
+  sameDayCutoff: "",
 };
 export type Settings = typeof DEFAULT_SETTINGS;
 

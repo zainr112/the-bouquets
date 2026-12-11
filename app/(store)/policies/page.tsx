@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getSettings, deliveryFee } from "@/lib/settings";
 import { rs, waLink } from "@/lib/format";
 import PageIntro from "@/components/store/PageIntro";
+import { payLine, payOptions } from "@/lib/order-options";
 
 export const metadata = {
   title: "Policies: returns, refunds, delivery and privacy",
@@ -51,8 +52,8 @@ export default async function Policies() {
       id: "payment",
       title: "Payment",
       points: [
-        "We accept bank transfer. Account details are shown after you place your order.",
-        "Your order is confirmed once the transfer reaches us. Send us a screenshot on WhatsApp to speed this up.",
+        `${payLine(payOptions(s))} Payment details are shown after you place your order.`,
+        "Your order is confirmed once the payment reaches us. Send us a screenshot on WhatsApp to speed this up." + (payOptions(s).codMax > 0 ? " For cash on delivery, we confirm the order with you on WhatsApp first." : ""),
         "Prices are in Pakistani rupees and include everything except delivery, which is shown at checkout.",
         "Vouchers and friend codes are applied at checkout, one per order, and cannot be exchanged for cash.",
       ],

@@ -1,10 +1,13 @@
 /* Drawing of the vintage shop front on the home page. Pure string building, no randomness
    at run time (seeded), so the server and the browser draw exactly the same picture. */
+import { sized } from "@/lib/format";
+
 export type Pic = { image: string; type: string };
 type Stop = [number, string, number?];
 
 export function shopArt(P: Pic[]) {
-  const pic = (x: Pic) => x.image.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  // The shop windows and shelves show small photos, so use the 400-pixel copy (see the /uploads route).
+  const pic = (x: Pic) => sized(x.image, 400).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const by = (...t: string[]) => P.filter((p) => t.includes(p.type));
   const bq = by("BOUQUET", "FLOWERS"),
     ck = by("CAKE", "BOX");

@@ -41,7 +41,7 @@ export const COLLECTIONS: Collection[] = [
     faqs: [
       ["Can you make a custom bouquet?", "Yes. Use Make your own to pick flowers, wrap and ribbon, or send us a picture on WhatsApp and we will match it as closely as the season allows."],
       ["Can I add chocolates or a gift to a bouquet?", "Yes. We can add chocolates, a soft toy, perfume or cash. You can also send us your own items to include."],
-      ["How do I pay?", "By bank transfer. Your order is confirmed once we receive it."],
+      ["How do I pay?", "By bank transfer, or any other way shown at checkout. We confirm every order with you on WhatsApp."],
     ],
   },
   {

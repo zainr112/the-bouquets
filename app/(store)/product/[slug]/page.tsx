@@ -8,6 +8,7 @@ import ProductImage from "@/components/store/ProductImage";
 import AddToCart from "@/components/store/AddToCart";
 import { ProductGrid } from "@/components/store/ProductCard";
 import { SITE_URL, SITE_NAME, jsonLd } from "@/lib/site";
+import { parseCutoff, payLine, payOptions, promiseLine } from "@/lib/order-options";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const p = await db.product.findUnique({ where: { slug: (await params).slug } });
@@ -35,6 +36,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   ]);
   const onSale = p.comparePrice && p.comparePrice > p.price;
   const fee = deliveryFee(s);
+  const pay = payOptions(s), promise = promiseLine(parseCutoff(s.sameDayCutoff));
 
   const productLd = {
     "@context": "https://schema.org",
@@ -80,7 +82,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       <section className="container-x grid gap-8 pt-6 pb-20 md:pt-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
         <div>
           <div className="aspect-[4/5] overflow-hidden bg-cream-200 lg:sticky lg:top-28">
-            <ProductImage image={p.image} type={p.type} name={p.name} />
+            <ProductImage image={p.image} type={p.type} name={p.name} sizes="(max-width: 1024px) 100vw, 55vw" eager />
           </div>
         </div>
         <div className="lg:py-4">
@@ -102,6 +104,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               ))}
             </div>
           )}
+          {promise && <p className="mt-6 text-[14px] text-forest-800">{promise}</p>}
           <div className="mt-9 space-y-3">
             <AddToCart product={{ id: p.id, slug: p.slug, name: p.name, price: p.price, image: p.image, type: p.type }} disabled={!p.inStock} />
             <a href={waLink(s.whatsapp, `Hi! I'd like to customise "${p.name}" (${rs(p.price)}). What I have in mind: `)} target="_blank" rel="noreferrer"
@@ -109,8 +112,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </div>
           <div className="mt-10 border-t border-line">
             {[
-              ["Delivery", `Delivered anywhere in Lahore for ${rs(fee)}, held upright and handled like glass so it arrives just as we wrapped it. We confirm the delivery time with you on WhatsApp.`],
-              ["Payment", "Bank transfer. Account details are shown once you place your order."],
+              ["Delivery", `${promise ? `${promise} ` : ""}Delivered anywhere in Lahore for ${rs(fee)}, held upright and handled like glass so it arrives just as we wrapped it. You pick the date and time of day at checkout, and we confirm it on WhatsApp.`],
+              ["Payment", `${payLine(pay)} Payment details are shown once you place your order.`],
               ["Freshness", "Made to order. Flowers may vary slightly by season while keeping the same style and value."],
             ].map(([t, d], i) => (
               <details key={t} className="group border-b border-line" open={i === 0}>

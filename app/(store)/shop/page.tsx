@@ -7,10 +7,20 @@ import { CATEGORY_LANDING } from "@/lib/collections";
 import PageIntro from "@/components/store/PageIntro";
 import { ProductGrid } from "@/components/store/ProductCard";
 
-type SP = { type?: string; occasion?: string; sort?: string };
+type SP = { type?: string; occasion?: string; sort?: string; q?: string; price?: string };
+
+/** Price bands for the filter, in rupees: [from, up to]. */
+const PRICES: Record<string, { label: string; min?: number; max?: number }> = {
+  "0-2000": { label: "Under Rs. 2,000", max: 1999 },
+  "2000-5000": { label: "Rs. 2,000 to 5,000", min: 2000, max: 5000 },
+  "5000-10000": { label: "Rs. 5,000 to 10,000", min: 5001, max: 10000 },
+  "10000-": { label: "Over Rs. 10,000", min: 10001 },
+};
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }) {
-  const { type } = await searchParams;
+  const { type, q, price } = await searchParams;
+  // Search results and price bands are for shoppers, not for Google: keep them out of the index.
+  if (q?.trim() || price) return { title: q?.trim() ? `Search: ${q.trim().slice(0, 60)}` : "Shop", robots: { index: false, follow: true }, alternates: { canonical: "/shop" } };
   const cat = CATEGORIES.find((c) => c.type === type);
   if (cat) return {
     title: `${cat.label} in Lahore`,
@@ -33,6 +43,10 @@ export default async function Shop({ searchParams }: { searchParams: Promise<SP>
   const where: Prisma.ProductWhereInput = { active: true };
   if (sp.type && PRODUCT_TYPES[sp.type]) where.type = sp.type;
   if (sp.occasion) where.occasions = { some: { slug: sp.occasion } };
+  const q = sp.q?.trim().slice(0, 60) ?? "";
+  if (q) where.OR = [{ name: { contains: q } }, { description: { contains: q } }];
+  const band = sp.price ? PRICES[sp.price] : undefined;
+  if (band) where.price = { ...(band.min != null ? { gte: band.min } : {}), ...(band.max != null ? { lte: band.max } : {}) };
   const [products, occasions] = await Promise.all([
     db.product.findMany({ where, select: cardSelect, orderBy: SORTS[sp.sort ?? "new"] ?? SORTS.new }),
     db.occasion.findMany({ orderBy: { name: "asc" } }),
@@ -65,9 +79,17 @@ export default async function Shop({ searchParams }: { searchParams: Promise<SP>
             <label htmlFor="occ" className="sr-only">Occasion</label>
             <form action="/shop" className="flex flex-1 flex-wrap items-center gap-3">
               {sp.type && <input type="hidden" name="type" value={sp.type} />}
+              <label htmlFor="q" className="sr-only">Search the shop</label>
+              <input id="q" type="search" name="q" defaultValue={q} placeholder="Search, e.g. red roses" maxLength={60}
+                className="w-full rounded-[3px] border border-forest-900/20 bg-white px-3 py-2 text-base sm:w-56 sm:text-[13px]" />
               <select id="occ" name="occasion" defaultValue={sp.occasion ?? ""} className="rounded-[3px] border border-forest-900/20 bg-white px-3 py-2 text-base sm:text-[13px]">
                 <option value="">Any occasion</option>
                 {occasions.map((o) => <option key={o.slug} value={o.slug}>{o.name}</option>)}
+              </select>
+              <label htmlFor="price" className="sr-only">Price</label>
+              <select id="price" name="price" defaultValue={band ? sp.price : ""} className="rounded-[3px] border border-forest-900/20 bg-white px-3 py-2 text-base sm:text-[13px]">
+                <option value="">Any price</option>
+                {Object.entries(PRICES).map(([k, b]) => <option key={k} value={k}>{b.label}</option>)}
               </select>
               <select name="sort" defaultValue={sp.sort ?? ""} className="rounded-[3px] border border-forest-900/20 bg-white px-3 py-2 text-base sm:text-[13px]">
                 <option value="">Newest</option>
@@ -79,7 +101,13 @@ export default async function Shop({ searchParams }: { searchParams: Promise<SP>
             <span className="hidden text-stone-500 sm:block">{products.length} {products.length === 1 ? "item" : "items"}</span>
           </div>
         </div>
-        <ProductGrid products={products} />
+        {products.length ? <ProductGrid products={products} /> : (
+          <div className="py-16 text-center">
+            <p className="font-display text-[26px]">{q ? <>Nothing matches &ldquo;{q}&rdquo;</> : "Nothing matches these filters"}</p>
+            <p className="mt-2 text-[14px] text-stone-500">Try another word or price, or tell us what you have in mind on WhatsApp and we&rsquo;ll make it.</p>
+            <Link href="/shop" className="btn-ghost mt-6 px-6 py-3">See everything</Link>
+          </div>
+        )}
       </section>
     </>
   );

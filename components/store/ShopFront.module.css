@@ -1,6 +1,13 @@
 /* The vintage shop front that opens the home page. Everything that moves uses transform or opacity only. */
 .walk { position: relative; --hdr: 64px; }
 .pin { position: relative; height: calc(100vh - var(--hdr)); height: calc(100svh - var(--hdr)); overflow: hidden; contain: paint; background: #e9e2d4; }
+/* Phones: the street is shorter so the strip with the shop's line and its two buttons fits on the first screen too. */
+.phoneBar { display: none; }
+@media (max-width: 767px) {
+  .walk { --bar: 140px; }
+  .pin { height: calc(100vh - var(--hdr) - var(--bar)); height: calc(100svh - var(--hdr) - var(--bar)); min-height: 360px; }
+  .phoneBar { display: block; box-sizing: border-box; min-height: var(--bar); padding: 14px 20px 16px; text-align: center; background: #fdfcf9; border-bottom: 1px solid rgba(27, 42, 34, .1); }
+}
 .intro { position: absolute; inset: 0; animation: arrive 1.6s cubic-bezier(.2, .7, .2, 1) both; }
 @keyframes arrive { from { opacity: 0; transform: scale(1.05); } to { opacity: 1; transform: none; } }
 .cam { position: absolute; inset: 0; will-change: transform; transform-origin: 50% 60%; }

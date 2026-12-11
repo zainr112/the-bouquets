@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { BannerData } from "./SaleBanner";
+import { cameFromInstagram, forVisitor } from "./audience";
+import { waLink } from "@/lib/format";
 import { Caveat, Mirza } from "next/font/google";
 import { shopArt, type Pic } from "./shopfront-art";
 import s from "./ShopFront.module.css";
@@ -76,7 +78,7 @@ const POSTER: Record<string, { paper: string; ink: string; accent: string }> = {
   forest: { paper: "#24392d", ink: "#f6efe0", accent: "#e8c983" },
 };
 
-export default function ShopFront({ pics, banners = [], notice = "" }: { pics: Pic[]; banners?: BannerData[]; notice?: string }) {
+export default function ShopFront({ pics, banners: all = [], notice = "", whatsapp = "" }: { pics: Pic[]; banners?: BannerData[]; notice?: string; whatsapp?: string }) {
   const art = useMemo(() => shopArt(pics), [pics]);
   const [time, setTime] = useState<Time>("morning");
   const walk = useRef<HTMLElement>(null), cam = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
@@ -86,7 +88,14 @@ export default function ShopFront({ pics, banners = [], notice = "" }: { pics: P
   const board = useRef<HTMLDivElement>(null);
   const flex = useRef<HTMLDivElement>(null);
   const [bi, setBi] = useState(0);
+  // An Instagram offer goes on the billboard only for people who came from Instagram (see audience.ts).
+  const [fromIg, setFromIg] = useState(false);
+  useEffect(() => { setFromIg(cameFromInstagram()); }, []);
+  const banners = forVisitor(all, fromIg);
   const hasBoard = banners.length > 0;
+  const layoutRef = useRef<() => void>(() => {});
+  // The billboard can appear after the first layout (an Instagram visitor), so place it again when it does.
+  useEffect(() => { layoutRef.current(); }, [hasBoard]);
   useEffect(() => {
     if (banners.length < 2) return;
     const t = setInterval(() => setBi((n) => (n + 1) % banners.length), 6000);
@@ -206,6 +215,7 @@ export default function ShopFront({ pics, banners = [], notice = "" }: { pics: P
     const onKey = (e: KeyboardEvent) => { if (["ArrowDown", "PageDown", " ", "Spacebar"].includes(e.key) && !(e.target as HTMLElement)?.closest?.("input,textarea,select,button,[role=button]")) takeOver(e); };
     const onScroll = () => { if (window.scrollY < 4) armed = true; };
 
+    layoutRef.current = layout;
     layout();
     armed = shopInView();
     tone();
@@ -292,6 +302,16 @@ export default function ShopFront({ pics, banners = [], notice = "" }: { pics: P
         <div ref={hint} className={s.hint} aria-hidden>
           <span className={s.pill}>Scroll or tap the door to <b>step inside</b></span>
           <span className={s.chev} />
+        </div>
+      </div>
+      {/* Phones: say what the shop is and give the two ways to order on the first screen, under a shorter street scene. */}
+      <div className={s.phoneBar}>
+        <p className="font-display text-[22px] leading-tight text-forest-900">Fresh flowers and cakes, delivered across Lahore</p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Link href="/shop" className="btn-primary py-3 text-[13px]">Shop now</Link>
+          {whatsapp
+            ? <a href={waLink(whatsapp, "Hi The Bouquets! I'd like to place an order.")} target="_blank" rel="noreferrer" className="btn-ghost py-3 text-[13px]">Order on WhatsApp</a>
+            : <Link href="/make-your-own" className="btn-ghost py-3 text-[13px]">Make your own</Link>}
         </div>
       </div>
       <div ref={veil} className={s.veil} aria-hidden>
