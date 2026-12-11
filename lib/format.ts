@@ -29,34 +29,45 @@ export const fitQty = (p: { type?: string | null }, n: number) => {
 };
 
 /** The choices a customer makes on a favour. Prices are the same whichever they pick. */
-export type FavourChoice = { colour: string; size: string; extra: string };
+export type FavourChoice = { event: string; design: string; colour: string; size: string; extra: string };
+/** In the order they are asked on the product page. */
 export const FAVOUR_OPTIONS: Record<keyof FavourChoice, readonly string[]> = {
-  colour: ["Blush pink", "Gold & cream", "Bottle green", "Lilac & white", "Red & maroon", "Yellow (mayun)"],
+  event: ["Dholki", "Mayun", "Mehndi", "Nikkah", "Baraat", "Walima", "Bridal shower", "Engagement", "Birthday", "Baby shower", "Aqiqah", "Other"],
+  design: ["As in the photo", "Floral", "Traditional", "Simple & elegant", "Cute & playful", "My own design (send it on WhatsApp)"],
+  colour: ["Blush pink", "Gold & cream", "Bottle green", "Lilac & white", "Red & maroon", "Yellow (mayun)", "Other (tell us on WhatsApp)"],
   size: ["Small card (4 x 6 in)", "Large card (5 x 7 in)"],
   extra: ["Card only", "Dry fruit sachet", "Heart chocolate", "Glass bangles (choorian)", "Toffees"],
 };
-export const FAVOUR_LABELS: Record<keyof FavourChoice, string> = { colour: "Colour", size: "Size", extra: "On the card" };
+export const FAVOUR_LABELS: Record<keyof FavourChoice, string> = { event: "Event", design: "Design", colour: "Colour", size: "Size", extra: "Product on the card" };
 /** What each of the shop's own favours comes with, so the page opens on what its photo shows. */
 const FAVOUR_DEFAULTS: Record<string, Partial<FavourChoice>> = {
-  "bridal-game-card": { colour: "Blush pink", size: "Small card (4 x 6 in)", extra: "Card only" },
-  "dholki-dry-fruit-card": { colour: "Gold & cream", size: "Small card (4 x 6 in)", extra: "Dry fruit sachet" },
-  "nikkah-chocolate-card": { colour: "Lilac & white", size: "Small card (4 x 6 in)", extra: "Heart chocolate" },
-  "choorian-bangle-card": { colour: "Bottle green", size: "Small card (4 x 6 in)", extra: "Glass bangles (choorian)" },
+  "bridal-game-card": { event: "Bridal shower", colour: "Blush pink", size: "Small card (4 x 6 in)", extra: "Card only" },
+  "dholki-dry-fruit-card": { event: "Dholki", colour: "Gold & cream", size: "Small card (4 x 6 in)", extra: "Dry fruit sachet" },
+  "nikkah-chocolate-card": { event: "Nikkah", colour: "Lilac & white", size: "Small card (4 x 6 in)", extra: "Heart chocolate" },
+  "choorian-bangle-card": { event: "Mayun", colour: "Bottle green", size: "Small card (4 x 6 in)", extra: "Glass bangles (choorian)" },
 };
 export function defaultFavourChoice(slug: string): FavourChoice {
   const d = FAVOUR_DEFAULTS[slug] ?? {};
-  return { colour: d.colour ?? FAVOUR_OPTIONS.colour[0], size: d.size ?? FAVOUR_OPTIONS.size[0], extra: d.extra ?? FAVOUR_OPTIONS.extra[0] };
+  const keys = Object.keys(FAVOUR_OPTIONS) as (keyof FavourChoice)[];
+  return Object.fromEntries(keys.map((k) => [k, d[k] ?? FAVOUR_OPTIONS[k][0]])) as FavourChoice;
 }
-/** Keeps only choices from the lists above, so an order never holds made-up text. */
-export function cleanFavourChoice(c: unknown): FavourChoice | null {
+/** Keeps only choices from the lists above, so an order never holds made-up text.
+ *  A choice that is missing (a bag saved before Event and Design were added) takes the product's default. */
+export function cleanFavourChoice(c: unknown, slug = ""): FavourChoice | null {
   if (!c || typeof c !== "object") return null;
   const o = c as Record<string, unknown>;
-  const pick = (k: keyof FavourChoice) => FAVOUR_OPTIONS[k].includes(String(o[k])) ? String(o[k]) : null;
-  const colour = pick("colour"), size = pick("size"), extra = pick("extra");
-  return colour && size && extra ? { colour, size, extra } : null;
+  const d = defaultFavourChoice(slug);
+  const out = {} as FavourChoice;
+  for (const k of Object.keys(FAVOUR_OPTIONS) as (keyof FavourChoice)[]) {
+    if (o[k] === undefined) out[k] = d[k];
+    else if (FAVOUR_OPTIONS[k].includes(String(o[k]))) out[k] = String(o[k]);
+    else return null;
+  }
+  return out;
 }
-/** "Blush pink · Small card (4 x 6 in) · Card only" */
-export const favourChoiceText = (c: FavourChoice) => [c.colour, c.size, c.extra].join(" · ");
+/** "Nikkah · As in the photo · Blush pink · Small card (4 x 6 in) · Card only" */
+export const favourChoiceText = (c: FavourChoice) =>
+  (Object.keys(FAVOUR_OPTIONS) as (keyof FavourChoice)[]).map((k) => c[k]).filter(Boolean).join(" · ");
 
 /** The personal touch a customer can add to a product: words on a cake, or names and a date on favours. */
 export type PersonalNote = { label: string; placeholder: string; hint: string; tag: string };
