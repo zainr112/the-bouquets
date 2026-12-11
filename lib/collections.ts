@@ -171,4 +171,13 @@ export const COLLECTIONS: Collection[] = [
   },
 ];
 
+/** Shop categories that have their own Lahore landing page. /shop?type=… points search engines there. */
+export const CATEGORY_LANDING: Record<string, string> = {
+  BOUQUET: "/lahore/bouquets",
+  CAKE: "/lahore/cakes",
+  BASKET: "/lahore/gift-baskets",
+  BOX: "/lahore/gift-boxes",
+  COMBO: "/lahore/cake-and-flowers",
+};
+
 export const collectionBySlug = (slug: string) => COLLECTIONS.find((c) => c.slug === slug);

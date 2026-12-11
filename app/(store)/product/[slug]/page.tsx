@@ -53,6 +53,24 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       url: `${SITE_URL}/product/${p.slug}`,
       seller: { "@id": `${SITE_URL}/#business` },
       areaServed: { "@type": "City", name: "Lahore" },
+      shippingDetails: {
+        "@type": "OfferShippingDetails",
+        shippingRate: { "@type": "MonetaryAmount", value: fee, currency: "PKR" },
+        shippingDestination: { "@type": "DefinedRegion", addressCountry: "PK" },
+        deliveryTime: {
+          "@type": "ShippingDeliveryTime",
+          // TODO(Zain): days to make the order, and days on the road. Same or next day assumed.
+          handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+          transitTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+        },
+      },
+      // Made to order and perishable: no change-of-mind returns (damaged orders are put right, see /policies).
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: "PK",
+        returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+        merchantReturnLink: `${SITE_URL}/policies#returns`,
+      },
     },
   };
 

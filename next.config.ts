@@ -6,6 +6,11 @@ const SHOP_HOST = "thebouquets.store";
 const ADMIN_HOST = `admin.${SHOP_HOST}`;
 
 const nextConfig: NextConfig = {
+  // Next streams page metadata (title, canonical, description) into <body> for
+  // Googlebot. Google only honours a canonical tag in <head>, so send the full
+  // head to Googlebot as well as to the default list of HTML-only bots.
+  htmlLimitedBots:
+    /Googlebot|Google-InspectionTool|[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i,
   async redirects() {
     return [
       // admin.thebouquets.store → straight into the portal

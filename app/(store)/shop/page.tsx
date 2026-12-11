@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { cardSelect } from "@/lib/queries";
 import { PRODUCT_TYPES, CATEGORIES } from "@/lib/format";
+import { CATEGORY_LANDING } from "@/lib/collections";
 import PageIntro from "@/components/store/PageIntro";
 import { ProductGrid } from "@/components/store/ProductCard";
 
@@ -14,7 +15,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   if (cat) return {
     title: `${cat.label} in Lahore`,
     description: `Order ${cat.label.toLowerCase()} from The Bouquets. Made to order and delivered with care anywhere in Lahore.`,
-    alternates: { canonical: `/shop?type=${cat.type}` },
+    alternates: { canonical: CATEGORY_LANDING[cat.type] ?? `/shop?type=${cat.type}` },
   };
   return {
     title: "Shop flowers, cakes & gift boxes in Lahore",
