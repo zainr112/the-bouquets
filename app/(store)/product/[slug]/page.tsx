@@ -107,7 +107,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           {promise && <p className="mt-6 text-[14px] text-forest-800">{promise}</p>}
           <div className="mt-9 space-y-3">
             <AddToCart product={{ id: p.id, slug: p.slug, name: p.name, price: p.price, image: p.image, type: p.type }} disabled={!p.inStock} />
-            <a href={waLink(s.whatsapp, `Hi! I'd like to customise "${p.name}" (${rs(p.price)}). What I have in mind: `)} target="_blank" rel="noreferrer"
+            <a href={waLink(s.whatsapp, p.type === "FAVOURS"
+              ? `Hi! I'd like wedding favours like "${p.name}" (${rs(p.price)}). Number of guests: , wedding date: , colours: `
+              : `Hi! I'd like to customise "${p.name}" (${rs(p.price)}). What I have in mind: `)} target="_blank" rel="noreferrer"
               className="btn-ghost w-full py-4">Customise on WhatsApp</a>
           </div>
           <div className="mt-10 border-t border-line">

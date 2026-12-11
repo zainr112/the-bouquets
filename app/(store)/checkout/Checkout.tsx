@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Loader2, Tag, X } from "lucide-react";
 import { useCart } from "@/lib/cart";
-import { rs, LAHORE_AREAS, isCake, CAKE_MESSAGE_MAX } from "@/lib/format";
+import { rs, LAHORE_AREAS, noteFor, CAKE_MESSAGE_MAX } from "@/lib/format";
 import { DELIVERY_WINDOWS, PAY_LABEL, methodsFor, type PayMethod, type PayOptions } from "@/lib/order-options";
 import { Bloom } from "@/components/store/Doodles";
 import ProductImage from "@/components/store/ProductImage";
@@ -151,13 +151,16 @@ export default function Checkout({ fee, note, pay, earliest, promise }: { fee: n
                     <div className="flex-1 text-[14px]"><div>{i.name}</div><div className="text-stone-500">Qty {i.qty}</div></div>
                     <div className="text-[14px] tabular-nums">{rs(i.price * i.qty)}</div>
                   </div>
-                  {isCake(i) && (
-                    <div className="mt-3">
-                      <label htmlFor={`msg-${i.id}`} className="text-[12px] text-stone-500">Message on the cake (optional)</label>
-                      <input id={`msg-${i.id}`} value={i.message ?? ""} maxLength={CAKE_MESSAGE_MAX} onChange={(e) => setMessage(i.id, e.target.value)}
-                        placeholder="e.g. Happy Anniversary" className="field mt-1 py-2" />
-                    </div>
-                  )}
+                  {(() => {
+                    const note = noteFor(i);
+                    return note && (
+                      <div className="mt-3">
+                        <label htmlFor={`msg-${i.id}`} className="text-[12px] text-stone-500">{note.label} (optional)</label>
+                        <input id={`msg-${i.id}`} value={i.message ?? ""} maxLength={CAKE_MESSAGE_MAX} onChange={(e) => setMessage(i.id, e.target.value)}
+                          placeholder={note.placeholder} className="field mt-1 py-2" />
+                      </div>
+                    );
+                  })()}
                 </li>
               ))}
             </ul>

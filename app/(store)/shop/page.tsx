@@ -24,7 +24,9 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const cat = CATEGORIES.find((c) => c.type === type);
   if (cat) return {
     title: `${cat.label} in Lahore`,
-    description: `Order ${cat.label.toLowerCase()} from The Bouquets. Made to order and delivered with care anywhere in Lahore.`,
+    description: cat.type === "FAVOURS"
+      ? "Personalised wedding favours in Lahore, with the couple's names and date on every one. Made by hand by The Bouquets."
+      : `Order ${cat.label.toLowerCase()} from The Bouquets. Made to order and delivered with care anywhere in Lahore.`,
     alternates: { canonical: CATEGORY_LANDING[cat.type] ?? `/shop?type=${cat.type}` },
   };
   return {
@@ -66,7 +68,9 @@ export default async function Shop({ searchParams }: { searchParams: Promise<SP>
       {(() => {
         const cat = CATEGORIES.find((c) => c.type === sp.type);
         return cat
-          ? <PageIntro eyebrow="Category" title={cat.label} text={`Every one made to order and delivered with care across Lahore.`} />
+          ? <PageIntro eyebrow="Category" title={cat.label} text={cat.type === "FAVOURS"
+            ? "Thank you gifts for your guests, made by hand with your names and wedding date on every one."
+            : "Every one made to order and delivered with care across Lahore."} />
           : <PageIntro eyebrow="Shop" title="The collection" text="Bouquets, cakes, gift baskets and boxes, made to order and delivered across Lahore." />;
       })()}
       <section className="container-x pb-24">

@@ -299,19 +299,22 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
             <i key={i} className={s.petal} style={{ left: `${left}%`, animationDuration: `${dur}s`, animationDelay: `-${delay}s`, scale: String(sc) }} />
           ))}
         </div>
-        <div ref={hint} className={s.hint} aria-hidden>
-          <span className={s.pill}>Scroll or tap the door to <b>step inside</b></span>
-          <span className={s.chev} />
+        <div ref={hint} className={s.hint}>
+          <span className={s.hintRow}>
+            <span className={s.pill} aria-hidden>Scroll or tap the door to <b>step inside</b></span>
+            <Link href="/shop" className={s.deskShop}>Shop now →</Link>
+          </span>
+          <span className={s.chev} aria-hidden />
         </div>
       </div>
       {/* Phones: say what the shop is and give the two ways to order on the first screen, under a shorter street scene. */}
       <div className={s.phoneBar}>
-        <p className="font-display text-[22px] leading-tight text-forest-900">Fresh flowers and cakes, delivered across Lahore</p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <Link href="/shop" className="btn-primary py-3 text-[13px]">Shop now</Link>
+        <p className={s.barTitle}>Fresh flowers and cakes, <em>delivered</em> across Lahore</p>
+        <div className={s.barBtns}>
+          <Link href="/shop" className={`${s.barBtn} ${s.gold}`}>Shop now</Link>
           {whatsapp
-            ? <a href={waLink(whatsapp, "Hi The Bouquets! I'd like to place an order.")} target="_blank" rel="noreferrer" className="btn-ghost py-3 text-[13px]">Order on WhatsApp</a>
-            : <Link href="/make-your-own" className="btn-ghost py-3 text-[13px]">Make your own</Link>}
+            ? <a href={waLink(whatsapp, "Hi The Bouquets! I'd like to place an order.")} target="_blank" rel="noreferrer" className={`${s.barBtn} ${s.line}`}>Order on WhatsApp</a>
+            : <Link href="/make-your-own" className={`${s.barBtn} ${s.line}`}>Make your own</Link>}
         </div>
       </div>
       <div ref={veil} className={s.veil} aria-hidden>

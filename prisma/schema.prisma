@@ -31,7 +31,7 @@ model Product {
   name         String
   slug         String        @unique
   description  String        @default("")
-  type         String        @default("BOUQUET") // BOUQUET | CAKE | BASKET | BOX | FLOWERS | COMBO
+  type         String        @default("BOUQUET") // BOUQUET | CAKE | BASKET | BOX | FLOWERS | COMBO | FAVOURS
   price        Int // PKR
   comparePrice Int?
   image        String?
@@ -84,7 +84,7 @@ model OrderItem {
   name      String
   price     Int
   quantity  Int
-  /** Writing on the cake, if the customer asked for any. */
+  /** Writing on the cake, or names and date on wedding favours, if the customer asked for any. */
   message   String   @default("")
 }
 

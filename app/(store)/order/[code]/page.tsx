@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { getSettings, rewards } from "@/lib/settings";
 import { orderNumberFor, referralCodeFor, rewardsFor, stampCard } from "@/lib/rewards";
 import RewardsCard from "@/components/store/RewardsCard";
-import { rs, waLink } from "@/lib/format";
+import { rs, waLink, noteTag } from "@/lib/format";
 import { PAY_LABEL } from "@/lib/order-options";
 import { Celebrate } from "@/components/store/Delight";
 import { Sprig } from "@/components/store/Doodles";
@@ -13,7 +13,7 @@ export const metadata = { title: "Order placed", robots: { index: false, follow:
 
 export default async function OrderPlaced({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  const [o, s] = await Promise.all([db.order.findUnique({ where: { code }, include: { items: true } }), getSettings()]);
+  const [o, s] = await Promise.all([db.order.findUnique({ where: { code }, include: { items: { include: { product: { select: { type: true } } } } } }), getSettings()]);
   if (!o) notFound();
   const r = rewards(s);
   const [nth, friendCode, thanks] = await Promise.all([
@@ -82,7 +82,7 @@ export default async function OrderPlaced({ params }: { params: Promise<{ code: 
       <div className="mt-8 border border-line bg-white px-6 py-5">
         <div className="eyebrow mb-3 text-stone-500">Order summary</div>
         <ul className="text-[14px]">
-          {o.items.map((i) => <li key={i.id} className="flex justify-between border-b border-line py-3"><span>{i.name} × {i.quantity}{i.message && <span className="block text-[13px] italic text-rose-700">On the cake: &ldquo;{i.message}&rdquo;</span>}</span><span className="tabular-nums">{rs(i.price * i.quantity)}</span></li>)}
+          {o.items.map((i) => <li key={i.id} className="flex justify-between border-b border-line py-3"><span>{i.name} × {i.quantity}{i.message && <span className="block text-[13px] italic text-rose-700">{noteTag({ name: i.name, type: i.product?.type })}: &ldquo;{i.message}&rdquo;</span>}</span><span className="tabular-nums">{rs(i.price * i.quantity)}</span></li>)}
           {o.discount > 0 && <li className="flex justify-between border-b border-line py-3 text-forest-600"><span>{o.referralCode ? `Friend code ${o.referralCode}` : `Voucher ${o.voucherCode}`}</span><span className="tabular-nums">−{rs(o.discount)}</span></li>}
           <li className="flex justify-between border-b border-line py-3"><span>Delivery{o.area ? ` (${o.area})` : ""}</span><span className="tabular-nums">{o.deliveryFee ? rs(o.deliveryFee) : "Free"}</span></li>
           <li className="flex justify-between pt-4 text-[16px] font-medium"><span>Total</span><span className="tabular-nums">{rs(o.total)}</span></li>

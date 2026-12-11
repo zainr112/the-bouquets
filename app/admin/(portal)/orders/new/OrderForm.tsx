@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { PenLine, Plus, Search, Trash2 } from "lucide-react";
-import { rs, PRODUCT_TYPES, LAHORE_AREAS, isCake, CAKE_MESSAGE_MAX } from "@/lib/format";
+import { rs, PRODUCT_TYPES, LAHORE_AREAS, noteFor, CAKE_MESSAGE_MAX } from "@/lib/format";
 import { createManualOrder, editOrder, previewVoucher } from "@/app/admin/actions";
 
 type Product = { id: string; name: string; price: number; type: string };
@@ -76,9 +76,12 @@ export default function OrderForm({ products, defaultFee, initial }: { products:
                   <div className="col-span-2 md:col-span-1">
                     <input value={l.name} onChange={(e) => set(l.key, { name: e.target.value })} placeholder="e.g. Custom money bouquet" className="field" aria-label="Item name" />
                     {l.productId && <div className="mt-1 px-1 text-[11px] text-forest-900/45">Saved product</div>}
-                    {isCake({ name: l.name, type: products.find((p) => p.id === l.productId)?.type }) && (
-                      <input value={l.message} maxLength={CAKE_MESSAGE_MAX} onChange={(e) => set(l.key, { message: e.target.value })} placeholder="Message on the cake (optional)" className="field mt-2 py-2" aria-label="Message on the cake" />
-                    )}
+                    {(() => {
+                      const note = noteFor({ name: l.name, type: products.find((p) => p.id === l.productId)?.type });
+                      return note && (
+                        <input value={l.message} maxLength={CAKE_MESSAGE_MAX} onChange={(e) => set(l.key, { message: e.target.value })} placeholder={`${note.label} (optional)`} className="field mt-2 py-2" aria-label={note.label} />
+                      );
+                    })()}
                   </div>
                   <input type="number" min={1} value={l.quantity} onChange={(e) => set(l.key, { quantity: Number(e.target.value) })} className="field" aria-label="Quantity" />
                   <input type="number" min={0} value={l.price} onChange={(e) => set(l.key, { price: Number(e.target.value) })} className="field" aria-label="Price" />

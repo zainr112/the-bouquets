@@ -2,11 +2,24 @@
 .walk { position: relative; --hdr: 64px; }
 .pin { position: relative; height: calc(100vh - var(--hdr)); height: calc(100svh - var(--hdr)); overflow: hidden; contain: paint; background: #e9e2d4; }
 /* Phones: the street is shorter so the strip with the shop's line and its two buttons fits on the first screen too. */
+/* Phones get a strip under the street with the two ways to order. It is painted in the shop's own green and gold,
+   like the boards on the front, and the street fades into it instead of stopping at a hard edge. */
 .phoneBar { display: none; }
+.barTitle { margin: 0; font-family: var(--font-paint), var(--font-display), serif; font-weight: 600; font-size: 21px; line-height: 1.2; color: #f6efe0; }
+.barTitle em { font-style: italic; color: #e8c983; }
+.barBtns { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.barBtn { display: flex; align-items: center; justify-content: center; padding: 12px 10px; border-radius: 3px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; transition: background .2s, border-color .2s; }
+.gold { background: #e8c983; color: #1b2a22; }
+.gold:hover { background: #f1d99f; }
+.line { border: 1px solid rgba(246, 239, 224, .45); color: #f6efe0; }
+.line:hover { border-color: #f6efe0; }
 @media (max-width: 767px) {
   .walk { --bar: 140px; }
   .pin { height: calc(100vh - var(--hdr) - var(--bar)); height: calc(100svh - var(--hdr) - var(--bar)); min-height: 360px; }
-  .phoneBar { display: block; box-sizing: border-box; min-height: var(--bar); padding: 14px 20px 16px; text-align: center; background: #fdfcf9; border-bottom: 1px solid rgba(27, 42, 34, .1); }
+  .phoneBar { display: block; position: relative; box-sizing: border-box; min-height: var(--bar); padding: 12px 20px 16px; text-align: center; background: linear-gradient(180deg, #24392d, #1b2a22); }
+  .phoneBar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 22px; background: linear-gradient(to bottom, rgba(36, 57, 45, 0), #24392d); pointer-events: none; }
+  .hint { bottom: 30px; }
+  .deskShop { display: none !important; }
 }
 .intro { position: absolute; inset: 0; animation: arrive 1.6s cubic-bezier(.2, .7, .2, 1) both; }
 @keyframes arrive { from { opacity: 0; transform: scale(1.05); } to { opacity: 1; transform: none; } }
@@ -69,6 +82,10 @@
 .hint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 6; display: flex; transition: opacity .3s; flex-direction: column; align-items: center; gap: 8px; color: #fff; font-size: 13px; letter-spacing: .06em; pointer-events: none; }
 .pill { background: rgba(27, 42, 34, .88); color: #fdfcf9; padding: 10px 18px; border-radius: 999px; white-space: nowrap; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .5); }
 .pill b { font-weight: 500; color: #f6d79a; }
+/* Wider screens: a Shop now button beside the hint, for anyone who would rather skip the walk in. */
+.hintRow { display: flex; align-items: center; gap: 10px; }
+.deskShop { pointer-events: auto; background: #e8c983; color: #1b2a22; padding: 10px 20px; border-radius: 999px; white-space: nowrap; font-weight: 500; letter-spacing: .06em; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .5); transition: background .2s, transform .2s; }
+.deskShop:hover { background: #f1d99f; transform: translateY(-1px); }
 .chev { width: 14px; height: 14px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); animation: bob 1.6s ease-in-out infinite; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
 @keyframes bob { 50% { translate: 0 6px; } }
 @media (max-width: 700px) { .hint { font-size: 12px; } }

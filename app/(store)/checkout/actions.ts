@@ -1,7 +1,7 @@
 "use server";
 import { db } from "@/lib/db";
 import { getSettings, deliveryFee as feeOf, rewards } from "@/lib/settings";
-import { isCake, CAKE_MESSAGE_MAX } from "@/lib/format";
+import { noteFor, CAKE_MESSAGE_MAX } from "@/lib/format";
 import { cleanCode, evaluateVoucher, findVoucher, normalizePhone, saveContact, useVoucher, type VoucherResult } from "@/lib/marketing";
 import { findReferrer, isFirstOrder, referralCodeFor, rewardReferrer } from "@/lib/rewards";
 import { DELIVERY_WINDOWS, earliestDate, methodsFor, parseCutoff, payOptions, PAY_LABEL } from "@/lib/order-options";
@@ -99,7 +99,7 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
       notes: [`Delivery time: ${deliveryWindow}`, input.notes?.trim().slice(0, 1000) ?? ""].filter(Boolean).join("\n"),
       paymentMethod,
       subtotal, voucherCode, discount, deliveryFee, referralCode, secretSender: !!input.secretSender, total,
-      items: { create: lines.map((l) => ({ productId: l.p!.id, name: l.p!.name, price: l.p!.price, quantity: l.qty, message: isCake(l.p!) ? l.message : "" })) },
+      items: { create: lines.map((l) => ({ productId: l.p!.id, name: l.p!.name, price: l.p!.price, quantity: l.qty, message: noteFor(l.p!) ? l.message : "" })) },
     },
   });
   await saveContact(phone, name, "Website order");
