@@ -13,7 +13,6 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   keywords: SITE_KEYWORDS,
   applicationName: SITE_NAME,
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website", locale: "en_PK", url: SITE_URL, siteName: SITE_NAME,
     title: "The Bouquets | Flowers, Cakes & Gifts Delivered in Lahore", description: SITE_DESCRIPTION,

@@ -15,6 +15,8 @@ import Reviews from "@/components/store/Reviews";
 import { Bloom, Sprig } from "@/components/store/Doodles";
 import { ProductGrid } from "@/components/store/ProductCard";
 
+export const metadata = { alternates: { canonical: "/" } };
+
 function Heading({ eyebrow, title, italic, link }: { eyebrow: string; title: string; italic?: string; link?: { href: string; label: string } }) {
   return (
     <div className="mb-10 flex flex-col items-center text-center md:mb-14">
