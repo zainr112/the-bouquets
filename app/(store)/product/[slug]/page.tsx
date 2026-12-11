@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { deliveryFee, getSettings } from "@/lib/settings";
 import { cardSelect } from "@/lib/queries";
-import { rs, PRODUCT_TYPES, waLink } from "@/lib/format";
+import { rs, PRODUCT_TYPES, waLink, FAVOUR_MIN } from "@/lib/format";
 import ProductImage from "@/components/store/ProductImage";
 import AddToCart from "@/components/store/AddToCart";
 import { ProductGrid } from "@/components/store/ProductCard";
@@ -92,7 +92,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </nav>
           <h1 className="text-[38px] md:text-[52px]">{p.name}</h1>
           <div className="mt-4 flex items-baseline gap-3 text-[20px]">
-            <span>{rs(p.price)}</span>
+            <span>{rs(p.price)}{p.type === "FAVOURS" && <span className="text-[15px] text-stone-500"> each, minimum {FAVOUR_MIN}</span>}</span>
             {onSale && <span className="text-[16px] text-stone-500 line-through">{rs(p.comparePrice!)}</span>}
           </div>
           <p className="mt-7 max-w-lg text-[16px] leading-relaxed text-forest-900/75">{p.description}</p>
@@ -108,7 +108,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <div className="mt-9 space-y-3">
             <AddToCart product={{ id: p.id, slug: p.slug, name: p.name, price: p.price, image: p.image, type: p.type }} disabled={!p.inStock} />
             <a href={waLink(s.whatsapp, p.type === "FAVOURS"
-              ? `Hi! I'd like wedding favours like "${p.name}" (${rs(p.price)}). Number of guests: , wedding date: , colours: `
+              ? `Hi! I'd like favours like "${p.name}" (${rs(p.price)} each). How many: , event and date: , colours: `
               : `Hi! I'd like to customise "${p.name}" (${rs(p.price)}). What I have in mind: `)} target="_blank" rel="noreferrer"
               className="btn-ghost w-full py-4">Customise on WhatsApp</a>
           </div>

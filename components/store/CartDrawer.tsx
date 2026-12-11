@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { Minus, Plus, X } from "lucide-react";
-import { useCart } from "@/lib/cart";
-import { rs, noteTag } from "@/lib/format";
+import { lineKey, useCart } from "@/lib/cart";
+import { rs, noteTag, isFavour, favourChoiceText, qtyRange } from "@/lib/format";
 import ProductImage from "./ProductImage";
 import { BouquetMark } from "./BouquetLoader";
 
@@ -42,22 +42,23 @@ export default function CartDrawer({ fee, pay = "", promise = "" }: { fee: numbe
           <>
             <ul className="flex-1 divide-y divide-line overflow-y-auto px-6">
               {items.map((i) => (
-                <li key={i.id} className="flex gap-4 py-5">
+                <li key={lineKey(i)} className="flex gap-4 py-5">
                   <div className="h-[104px] w-[84px] shrink-0 overflow-hidden bg-cream-200">
                     <ProductImage image={i.image} type={i.type} name={i.name} />
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <div className="flex items-start justify-between gap-3">
                       <Link href={`/product/${i.slug}`} onClick={() => setOpen(false)} className="font-display text-[19px] leading-tight">{i.name}</Link>
-                      <button onClick={() => remove(i.id)} className="shrink-0 text-[12px] text-stone-500 underline underline-offset-2 hover:text-forest-900">Remove</button>
+                      <button onClick={() => remove(lineKey(i))} className="shrink-0 text-[12px] text-stone-500 underline underline-offset-2 hover:text-forest-900">Remove</button>
                     </div>
-                    <span className="mt-1 text-[14px] text-stone-500">{rs(i.price)}</span>
+                    <span className="mt-1 text-[14px] text-stone-500">{rs(i.price)}{isFavour(i) && " each"}</span>
+                    {i.options && <span className="mt-1 text-[13px] text-forest-900/70">{favourChoiceText(i.options)}</span>}
                     {i.message && <span className="mt-1 text-[13px] italic text-rose-700">{noteTag(i)}: &ldquo;{i.message}&rdquo;</span>}
                     <div className="mt-auto flex items-center justify-between">
                       <div className="flex items-center border border-forest-900/20">
-                        <button className="grid h-9 w-9 place-items-center" onClick={() => setQty(i.id, i.qty - 1)} aria-label="Decrease quantity"><Minus className="h-3 w-3" /></button>
-                        <span className="w-7 text-center text-sm">{i.qty}</span>
-                        <button className="grid h-9 w-9 place-items-center" onClick={() => setQty(i.id, i.qty + 1)} aria-label="Increase quantity"><Plus className="h-3 w-3" /></button>
+                        <button className="grid h-9 w-9 place-items-center disabled:opacity-30" disabled={i.qty <= qtyRange(i).min} onClick={() => setQty(lineKey(i), i.qty - 1)} aria-label="Decrease quantity"><Minus className="h-3 w-3" /></button>
+                        <span className="min-w-7 px-1 text-center text-sm tabular-nums">{i.qty}</span>
+                        <button className="grid h-9 w-9 place-items-center" onClick={() => setQty(lineKey(i), i.qty + 1)} aria-label="Increase quantity"><Plus className="h-3 w-3" /></button>
                       </div>
                       <span className="text-[15px]">{rs(i.qty * i.price)}</span>
                     </div>

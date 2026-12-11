@@ -11,6 +11,7 @@ type Occ = { name: string; slug: string; tagline: string };
 
 const LINKS = [
   { href: "/shop", label: "Shop all" },
+  { href: "/shop?type=FAVOURS", label: "Favours" },
   { href: "/make-your-own", label: "Custom orders" },
 ];
 
@@ -68,6 +69,9 @@ export default function Header({ occasions, announcement, whatsapp }: { occasion
             <Drop label="Occasions" open={occOpen} set={setOccOpen}>
               {occasions.map((o) => <Link key={o.slug} href={`/occasions/${o.slug}`} className={dropItem}>{o.name}</Link>)}
             </Drop>
+            <Link href="/shop?type=FAVOURS" className="tb-navlink flex items-center gap-1.5 py-5">
+              Favours <span className="rounded-full bg-wine-800 px-1.5 py-0.5 text-[9px] leading-none tracking-[0.12em] text-cream-50">NEW</span>
+            </Link>
             <Link href="/make-your-own" className="tb-navlink py-5">Custom orders</Link>
             <a href={waLink(whatsapp, "Hi The Bouquets! ")} target="_blank" rel="noreferrer" className="tb-navlink py-5">WhatsApp</a>
           </nav>
