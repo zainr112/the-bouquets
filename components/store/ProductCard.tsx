@@ -12,7 +12,7 @@ export type CardProduct = {
 export default function ProductCard({ p }: { p: CardProduct; index?: number }) {
   const { add } = useCart();
   const onSale = !!p.comparePrice && p.comparePrice > p.price;
-  // Favours need a colour, size and quantity first, so their button opens the product page.
+  // Favours need an event, design, colour and quantity first, so their button opens the product page.
   const favour = isFavour(p);
   return (
     <div className="group flex flex-col">

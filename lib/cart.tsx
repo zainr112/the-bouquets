@@ -6,7 +6,7 @@ export type CartItem = { id: string; slug: string; name: string; price: number; 
 
 /** One line in the bag: the same favour in two colours is two lines. */
 export const lineKey = (i: Pick<CartItem, "id" | "options">) =>
-  i.options ? `${i.id}|${i.options.colour}|${i.options.size}|${i.options.extra}` : i.id;
+  i.options ? [i.id, i.options.event, i.options.design, i.options.colour, i.options.size, i.options.extra].join("|") : i.id;
 
 type Ctx = {
   items: CartItem[];

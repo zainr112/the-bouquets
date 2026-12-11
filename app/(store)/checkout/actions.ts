@@ -15,7 +15,7 @@ type Input = {
   secretSender?: boolean;
 };
 
-/** What the shop sees on an order line: a favour's colour, size and add-on, then the words to print. */
+/** What the shop sees on an order line: a favour's event, design, colour, size and add-on, then the words to print. */
 function lineNote(l: { p: { type: string; name: string; slug: string } | undefined; message: string; options: ReturnType<typeof cleanFavourChoice> }) {
   if (!l.p || !noteFor(l.p)) return "";
   if (!isFavour(l.p)) return l.message;
@@ -63,7 +63,7 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
 
   const products = await db.product.findMany({ where: { id: { in: input.items.map((i) => i.id) }, active: true, inStock: true } });
   const lines = input.items
-    .map((i) => ({ p: products.find((p) => p.id === i.id), asked: Math.floor(Number(i.qty) || 0), options: cleanFavourChoice(i.options), message: String(i.message ?? "").trim().slice(0, CAKE_MESSAGE_MAX) }))
+    .map((i) => ({ p: products.find((p) => p.id === i.id), asked: Math.floor(Number(i.qty) || 0), options: cleanFavourChoice(i.options, products.find((p) => p.id === i.id)?.slug), message: String(i.message ?? "").trim().slice(0, CAKE_MESSAGE_MAX) }))
     .filter((l) => l.p)
     .map((l) => ({ ...l, qty: fitQty(l.p!, l.asked) }));
   if (!lines.length) return { ok: false, error: "These items are no longer available." };
