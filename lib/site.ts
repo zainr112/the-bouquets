@@ -1,6 +1,8 @@
 /** The public address of the shop. Search engines are pointed here, never at admin.thebouquets.store. */
 export const SITE_URL = "https://thebouquets.store";
 export const SITE_NAME = "The Bouquets";
+/** Other ways people write the shop's name, so a search for any of them finds it. */
+export const SITE_ALT_NAMES = ["The Bouquets Lahore", "TheBouquets", "thebouquets.store"];
 export const SITE_DESCRIPTION =
   "Fresh flower bouquets, cakes, gift baskets and gift boxes in Lahore. Hand-made to order for birthdays, anniversaries and every occasion, and delivered anywhere in Lahore.";
 export const SITE_KEYWORDS = [
