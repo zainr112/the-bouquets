@@ -8,7 +8,7 @@ import Delight from "@/components/store/Delight";
 import SaleBanner from "@/components/store/SaleBanner";
 import WhatsAppButton from "@/components/store/WhatsAppButton";
 import { liveBanners } from "@/lib/marketing";
-import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, jsonLd } from "@/lib/site";
+import { SITE_URL, SITE_NAME, SITE_ALT_NAMES, SITE_DESCRIPTION, jsonLd } from "@/lib/site";
 import { PAY_LABEL, methodsFor, parseCutoff, payLine, payOptions, promiseLine } from "@/lib/order-options";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +26,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     "@type": "Florist",
     "@id": `${SITE_URL}/#business`,
     name: SITE_NAME,
+    alternateName: SITE_ALT_NAMES,
     description: SITE_DESCRIPTION,
     url: SITE_URL,
     logo: `${SITE_URL}/icon.png`,
@@ -38,7 +39,11 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     sameAs: [s.instagram && `https://instagram.com/${s.instagram.replace(/^@/, "")}`, s.googleReviewsUrl].filter(Boolean),
     ...(rating > 0 && reviews > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: rating, reviewCount: reviews, bestRating: 5 } } : {}),
   };
-  const site = { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: SITE_URL };
+  // Google takes the site name shown in results from here; alternateName covers how people write it.
+  const site = {
+    "@context": "https://schema.org", "@type": "WebSite", "@id": `${SITE_URL}/#website`,
+    name: SITE_NAME, alternateName: SITE_ALT_NAMES, url: `${SITE_URL}/`, publisher: { "@id": `${SITE_URL}/#business` },
+  };
   return (
     <CartProvider>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd([business, site])} />
