@@ -101,7 +101,8 @@ export default function Delight() {
   useEffect(() => {
     let seen = true;
     try { seen = !!sessionStorage.getItem(WELCOME_KEY); } catch {}
-    if (seen) return;
+    // Not on phones: the first screen there ends in the Shop now buttons, and the note covered them.
+    if (seen || window.matchMedia("(max-width: 767px)").matches) return;
     const show = setTimeout(() => {
       try { sessionStorage.setItem(WELCOME_KEY, "1"); } catch {}
       setWelcome(true);
