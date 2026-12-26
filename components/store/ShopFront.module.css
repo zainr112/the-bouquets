@@ -133,6 +133,30 @@
 .bCode { border: 1px dashed currentColor; border-radius: 1em; padding: .15em .7em; }
 .bCode b { letter-spacing: .2em; }
 .bShop { text-decoration: underline; text-underline-offset: .3em; }
+/* Make it pop: marquee bulbs chase round the frame, a gold shine sweeps across, sparkles by the title, and the code pulses. */
+.marquee { position: absolute; inset: .17em; pointer-events: none; }
+.marquee i { position: absolute; width: .5em; height: .5em; margin: -.25em 0 0 -.25em; border-radius: 50%;
+  background: radial-gradient(circle at 36% 32%, #fff 0 16%, #fff1c4 30%, #ffc94d 72%);
+  box-shadow: 0 0 .3em .1em rgba(255, 210, 110, .95), 0 0 .9em .25em rgba(255, 185, 80, .5);
+  will-change: opacity; animation: chase 1s steps(1, end) infinite; }
+.marquee i:nth-child(3n + 2) { background: radial-gradient(circle at 36% 32%, #fff 0 16%, #ffd3e2 30%, #ff7aa8 72%); box-shadow: 0 0 .3em .1em rgba(255, 140, 180, .95), 0 0 .9em .25em rgba(255, 110, 160, .45); }
+.marquee i.odd { animation-delay: -.5s; }
+@keyframes chase { 0% { opacity: 1; } 50% { opacity: .3; } }
+.sheen { position: absolute; top: -20%; bottom: -20%; left: 0; width: 30%; pointer-events: none; will-change: transform;
+  background: linear-gradient(100deg, transparent, rgba(255, 240, 200, .3) 45%, rgba(255, 255, 255, .5) 50%, rgba(255, 240, 200, .3) 55%, transparent);
+  transform: translateX(-130%) skewX(-18deg); animation: sheen 4.5s ease-in-out 1.2s infinite; }
+@keyframes sheen { 0% { transform: translateX(-130%) skewX(-18deg); } 35%, 100% { transform: translateX(430%) skewX(-18deg); } }
+.spark { display: inline-block; font-style: normal; font-size: .55em; vertical-align: .5em; margin: 0 .4em; color: #fff1c4; text-shadow: 0 0 .5em rgba(255, 210, 120, 1);
+  will-change: transform, opacity; animation: spark2 1.6s ease-in-out infinite; }
+.spark2 { animation-delay: -.8s; }
+@keyframes spark2 { 0%, 100% { opacity: .4; transform: scale(.7) rotate(0); } 50% { opacity: 1; transform: scale(1.25) rotate(45deg); } }
+/* the sale board glows and reads brightly, even when the street is dark */
+.board:has(.marquee) .poster { box-shadow: 0 0 1.6em .2em rgba(255, 200, 110, .35), 0 .5em .8em -.3em rgba(25, 15, 5, .45), inset 0 0 0 .32em var(--accent), inset 0 0 0 .44em var(--paper), inset 0 0 0 .5em color-mix(in srgb, var(--accent) 50%, transparent); }
+.board:has(.marquee) .lit { opacity: .2 !important; }
+.board:has(.marquee) .bTitle { color: color-mix(in srgb, var(--accent) 70%, #fff); text-shadow: 0 0 .35em color-mix(in srgb, var(--accent) 60%, transparent); }
+.bCode { animation: codePulse 2.2s ease-in-out infinite; background: var(--accent); color: var(--paper); border-color: transparent; font-weight: 600; }
+@keyframes codePulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } 50% { transform: scale(1.07); box-shadow: 0 0 .8em .15em color-mix(in srgb, var(--accent) 60%, transparent); } }
+
 .lit { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s; background: linear-gradient(rgba(40, 20, 50, .18), rgba(40, 20, 50, .18)); }
 .walk[data-time="evening"] .lit { opacity: .6; }
 .walk[data-time="night"] .lit { opacity: 1; background: radial-gradient(ellipse at 50% 120%, rgba(255, 214, 150, .3), transparent 60%), linear-gradient(rgba(12, 17, 44, .42), rgba(12, 17, 44, .42)); }
@@ -174,6 +198,7 @@
 .walk[data-festive] .lit { opacity: .35 !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cloud, .blade, .bougain, .petal, .chev, .intro, .poster, .folds, .nArrow, .twinkle { animation: none; }
+  .cloud, .blade, .bougain, .petal, .chev, .intro, .poster, .folds, .nArrow, .twinkle, .marquee i, .sheen, .spark, .bCode { animation: none; }
+  .sheen { display: none; }
   .petals, .fireworks { display: none; }
 }

@@ -70,6 +70,17 @@ function paintGrain(c: HTMLCanvasElement) {
 /** The home page opens on a vintage flower shop on a Lahore lane. One tap on the door, or the first scroll down, plays the
  *  whole entry as a fixed-length animation (the door opens, you glide in, "come in"), then the page lands on the products. */
 /** Print colours for each banner theme, on the flex banner over the shop sign. */
+/** Marquee bulbs around the sale banner's frame, as share-of-side positions: 16 along the top and bottom, 3 down each side. */
+const BULBS: { l: string; t: string }[] = (() => {
+  const out: { l: string; t: string }[] = [];
+  const at = (x: number, y: number) => out.push({ l: `${x}%`, t: `${y}%` });
+  for (let i = 0; i < 16; i++) at(3 + (94 * i) / 15, 0);
+  for (let i = 1; i <= 3; i++) at(100, (100 * i) / 4);
+  for (let i = 15; i >= 0; i--) at(3 + (94 * i) / 15, 100);
+  for (let i = 3; i >= 1; i--) at(0, (100 * i) / 4);
+  return out;
+})();
+
 const POSTER: Record<string, { paper: string; ink: string; accent: string }> = {
   blush: { paper: "#f6dcd8", ink: "#3a1d24", accent: "#8a2a3b" },
   butter: { paper: "#f8e9b8", ink: "#3a2c12", accent: "#8a5a12" },
@@ -295,7 +306,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
                   <span className={s.ropes} aria-hidden><i /><i /><i /><i /></span>
                   <Link href={b.link || "/shop"} prefetch className={s.poster} key={b.id}>
                     <span className={s.folds} aria-hidden />
-                    <span className={s.bTitle}>{b.title}</span>
+                    <span className={s.bTitle}><i className={s.spark} aria-hidden>✦</i>{b.title}<i className={`${s.spark} ${s.spark2}`} aria-hidden>✦</i></span>
                     {b.subtitle && <span className={s.bSub}>{b.subtitle}</span>}
                     <span className={s.bRow}>
                       {b.code && <span className={s.bCode}>Code <b>{b.code}</b></span>}
@@ -303,6 +314,10 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
                     </span>
                     <span className={s.eyelets} aria-hidden><i /><i /><i /><i /></span>
                     <span className={s.lit} aria-hidden />
+                    <span className={s.sheen} aria-hidden />
+                    <span className={s.marquee} aria-hidden>
+                      {BULBS.map((p, i) => <i key={i} className={i % 2 ? s.odd : undefined} style={{ left: p.l, top: p.t }} />)}
+                    </span>
                   </Link>
                 </div>
               );
