@@ -4,12 +4,13 @@ import Link from "next/link";
 import type { BannerData } from "./SaleBanner";
 import { cameFromInstagram, forVisitor } from "./audience";
 import { waLink } from "@/lib/format";
-import { Caveat, Mirza } from "next/font/google";
+import { Anton, Caveat, Mirza } from "next/font/google";
 import { shopArt, type Pic } from "./shopfront-art";
 import { newYearArt, FIREWORKS } from "./newyear-art";
 import s from "./ShopFront.module.css";
 
 const paint = Mirza({ subsets: ["arabic", "latin"], weight: ["600", "700"], variable: "--font-paint", display: "swap" });
+const flexFont = Anton({ subsets: ["latin"], weight: "400", variable: "--font-flex", display: "swap" });
 const hand = Caveat({ subsets: ["latin"], weight: ["700"], variable: "--font-hand", display: "swap" });
 
 type Time = "morning" | "evening" | "night";
@@ -69,7 +70,6 @@ function paintGrain(c: HTMLCanvasElement) {
 
 /** The home page opens on a vintage flower shop on a Lahore lane. One tap on the door, or the first scroll down, plays the
  *  whole entry as a fixed-length animation (the door opens, you glide in, "come in"), then the page lands on the products. */
-/** Print colours for each banner theme, on the flex banner over the shop sign. */
 /** Marquee bulbs around the sale banner's frame, as share-of-side positions: 16 along the top and bottom, 3 down each side. */
 const BULBS: { l: string; t: string }[] = (() => {
   const out: { l: string; t: string }[] = [];
@@ -81,6 +81,7 @@ const BULBS: { l: string; t: string }[] = (() => {
   return out;
 })();
 
+/** Print colours for each banner theme, on the flex banner over the shop sign. */
 const POSTER: Record<string, { paper: string; ink: string; accent: string }> = {
   blush: { paper: "#f6dcd8", ink: "#3a1d24", accent: "#8a2a3b" },
   butter: { paper: "#f8e9b8", ink: "#3a2c12", accent: "#8a5a12" },
@@ -88,6 +89,7 @@ const POSTER: Record<string, { paper: string; ink: string; accent: string }> = {
   sage: { paper: "#dbe6d6", ink: "#1f3326", accent: "#2f5a3e" },
   peach: { paper: "#f9dccb", ink: "#3d2216", accent: "#a14a26" },
   forest: { paper: "#24392d", ink: "#f6efe0", accent: "#e8c983" },
+  flex: { paper: "#e6007e", ink: "#ffffff", accent: "#ffe600" },
 };
 
 export default function ShopFront({ pics, banners: all = [], notice = "", whatsapp = "", festive = false, year = 2027 }: {
@@ -267,7 +269,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
   }, []);
 
   return (
-    <section ref={walk} className={`${s.walk} ${paint.variable} ${hand.variable}`} data-time={time} data-festive={festive ? "" : undefined} aria-label="The Bouquets shop front">
+    <section ref={walk} className={`${s.walk} ${paint.variable} ${hand.variable} ${flexFont.variable}`} data-time={time} data-festive={festive ? "" : undefined} aria-label="The Bouquets shop front">
       <h1 className="sr-only">The Bouquets: flowers, cakes and gifts, made by hand in Lahore</h1>
       <div className={s.pin}>
         <div className={s.intro}>
@@ -301,8 +303,9 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
             )}
             {hasBoard && (() => {
               const b = banners[bi % banners.length], c = POSTER[b.theme] ?? POSTER.blush;
+              const flex = b.theme === "flex", pct = flex ? /(\d{1,2})\s*%/.exec(`${b.title} ${b.subtitle}`)?.[1] : undefined;
               return (
-                <div ref={board} className={s.board} style={{ "--paper": c.paper, "--ink": c.ink, "--accent": c.accent } as React.CSSProperties}>
+                <div ref={board} className={s.board} data-flex={flex ? "" : undefined} style={{ "--paper": c.paper, "--ink": c.ink, "--accent": c.accent } as React.CSSProperties}>
                   <span className={s.ropes} aria-hidden><i /><i /><i /><i /></span>
                   <Link href={b.link || "/shop"} prefetch className={s.poster} key={b.id}>
                     <span className={s.folds} aria-hidden />
@@ -319,6 +322,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
                       {BULBS.map((p, i) => <i key={i} className={i % 2 ? s.odd : undefined} style={{ left: p.l, top: p.t }} />)}
                     </span>
                   </Link>
+                  {pct && <span className={s.burst} aria-hidden><b>{pct}%</b><i>OFF</i></span>}
                 </div>
               );
             })()}

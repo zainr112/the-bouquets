@@ -8,12 +8,14 @@ import { cameFromInstagram, forVisitor } from "@/components/store/audience";
 
 export type BannerData = { id: string; title: string; subtitle: string; code: string; link: string; theme: string };
 
-export const BANNER_THEMES: Record<string, { label: string; bg: string; text: string; petal: string; center: string; stroke: string; chip: string }> = {
+export const BANNER_THEMES: Record<string, { label: string; bg: string; text: string; petal: string; center: string; stroke: string; chip: string; heading?: string }> = {
   blush: { label: "Blush pink", bg: "bg-blush-200", text: "text-forest-900", petal: "#fbefec", center: "#e7b75f", stroke: "#c98482", chip: "border-rose-800/40 bg-white/70" },
   butter: { label: "Butter yellow", bg: "bg-butter-200", text: "text-forest-900", petal: "#fff9e6", center: "#e7a85f", stroke: "#c9a24a", chip: "border-forest-900/30 bg-white/70" },
   lilac: { label: "Lilac", bg: "bg-lilac-200", text: "text-forest-900", petal: "#f6f2fb", center: "#e7b75f", stroke: "#9d8bbf", chip: "border-forest-900/30 bg-white/70" },
   sage: { label: "Sage green", bg: "bg-sage-200", text: "text-forest-900", petal: "#fbefec", center: "#e7b75f", stroke: "#7c9a83", chip: "border-forest-900/30 bg-white/70" },
   peach: { label: "Peach", bg: "bg-peach-200", text: "text-forest-900", petal: "#fdf1ea", center: "#e7b75f", stroke: "#cf8a6d", chip: "border-forest-900/30 bg-white/70" },
+  flex: { label: "Local flex (bright pink and yellow, for sales)", bg: "bg-[linear-gradient(100deg,#c8006a,#ff1f5a_50%,#ff6a00)]", text: "text-white", petal: "#ffe600", center: "#ff1f5a", stroke: "#6d0034",
+    chip: "border-[#6d0034]/40 bg-[#ffe600] text-[#b0004f] font-semibold", heading: "font-sans font-black uppercase italic tracking-tight [text-shadow:2px_2px_0_#6d0034]" },
   forest: { label: "Deep green", bg: "bg-forest-800", text: "text-cream-50", petal: "#f3dcd8", center: "#e7b75f", stroke: "#e9c3c0", chip: "border-cream-50/40 bg-cream-50/10" },
 };
 
@@ -29,7 +31,7 @@ export function BannerCard({ b, onClose, preview = false }: { b: BannerData; onC
     <div className="container-x relative flex flex-wrap items-center justify-center gap-x-5 gap-y-2 py-3.5 pr-10 text-center md:py-4">
       <Bloom className="tb-banner-bloom hidden h-8 w-8 shrink-0 sm:block" petal={t.petal} center={t.center} stroke={t.stroke} />
       <div className="min-w-0">
-        <span className="font-display text-[22px] leading-tight md:text-[26px]">{b.title}</span>
+        <span className={`${t.heading ?? "font-display"} text-[22px] leading-tight md:text-[26px]`}>{b.title}</span>
         {b.subtitle && <span className="block text-[14px] opacity-80 sm:ml-2 sm:inline md:text-[15px]">{b.subtitle}</span>}
       </div>
       {b.code && (

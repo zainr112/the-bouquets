@@ -157,6 +157,29 @@
 .bCode { animation: codePulse 2.2s ease-in-out infinite; background: var(--accent); color: var(--paper); border-color: transparent; font-weight: 600; }
 @keyframes codePulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } 50% { transform: scale(1.07); box-shadow: 0 0 .8em .15em color-mix(in srgb, var(--accent) 60%, transparent); } }
 
+/* "Local flex": the loud printed vinyl of a Pakistani shop front. Hot pink to orange with sunburst rays, a yellow
+   border, chunky white lettering with an outline and a drop shadow, a yellow strip, and a starburst sticker with the discount. */
+.board[data-flex] .poster { color: #fff;
+  background: repeating-conic-gradient(from -90deg at 50% 135%, rgba(255, 255, 255, .13) 0 5deg, rgba(255, 255, 255, 0) 5deg 10deg),
+    radial-gradient(ellipse at 50% 130%, rgba(255, 230, 0, .45), transparent 55%), linear-gradient(100deg, #c8006a, #ff1f5a 50%, #ff6a00);
+  box-shadow: 0 .5em .9em -.3em rgba(40, 0, 20, .55), 0 0 1.4em .2em rgba(255, 60, 140, .35), inset 0 0 0 .3em #ffe600, inset 0 0 0 .42em #a3004f, inset 0 0 0 .48em #ffe600; }
+.board[data-flex] .lit { opacity: .08 !important; }
+.board[data-flex] .bTitle { font-family: var(--font-flex), Impact, sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .02em; font-size: 2.05em; line-height: 1;
+  color: #fff; -webkit-text-stroke: .035em #6d0034; paint-order: stroke fill; text-shadow: .05em .06em 0 #ffe600, .09em .11em 0 #6d0034; }
+.board[data-flex] .bSub { margin-top: .35em; padding: .12em .8em; background: #ffe600; color: #b0004f; font-weight: 700; opacity: 1; transform: skewX(-10deg); box-shadow: .12em .12em 0 #6d0034; }
+.board[data-flex] .bRow { margin-top: .5em; }
+.board[data-flex] .bCode { background: #fff; color: #c8006a; border: 2px dashed #c8006a; box-shadow: .1em .1em 0 #6d0034; }
+.board[data-flex] .bShop { color: #fff; font-weight: 700; text-decoration-color: #ffe600; }
+.board[data-flex] .spark { color: #ffe600; text-shadow: 0 0 .4em rgba(255, 255, 255, .9); }
+.board[data-flex] .marquee i:nth-child(3n + 1) { background: radial-gradient(circle at 36% 32%, #fff 0 16%, #e6fbff 30%, #3fd4ff 72%); box-shadow: 0 0 .3em .1em rgba(90, 210, 255, .95), 0 0 .9em .25em rgba(60, 200, 255, .45); }
+.burst { position: absolute; right: -1.5em; top: -1.4em; width: 3.6em; height: 3.6em; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #d4005f; background: #ffe600; filter: drop-shadow(.08em .1em 0 #6d0034);
+  clip-path: polygon(50% 0%, 59% 13%, 75% 7%, 77% 23%, 93% 25%, 87% 41%, 100% 50%, 87% 59%, 93% 75%, 77% 77%, 75% 93%, 59% 87%, 50% 100%, 41% 87%, 25% 93%, 23% 77%, 7% 75%, 13% 59%, 0% 50%, 13% 41%, 7% 25%, 23% 23%, 25% 7%, 41% 13%);
+  will-change: transform; animation: burstWobble 2.6s ease-in-out infinite; }
+.burst b { font-family: var(--font-flex), Impact, sans-serif; font-weight: 400; font-size: 1.15em; line-height: .95; }
+.burst i { font-style: normal; font-family: var(--font-flex), Impact, sans-serif; font-size: .62em; letter-spacing: .08em; line-height: 1; }
+@keyframes burstWobble { 0%, 100% { transform: rotate(-12deg) scale(1); } 50% { transform: rotate(8deg) scale(1.1); } }
+
 .lit { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s; background: linear-gradient(rgba(40, 20, 50, .18), rgba(40, 20, 50, .18)); }
 .walk[data-time="evening"] .lit { opacity: .6; }
 .walk[data-time="night"] .lit { opacity: 1; background: radial-gradient(ellipse at 50% 120%, rgba(255, 214, 150, .3), transparent 60%), linear-gradient(rgba(12, 17, 44, .42), rgba(12, 17, 44, .42)); }
@@ -198,7 +221,7 @@
 .walk[data-festive] .lit { opacity: .35 !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cloud, .blade, .bougain, .petal, .chev, .intro, .poster, .folds, .nArrow, .twinkle, .marquee i, .sheen, .spark, .bCode { animation: none; }
+  .cloud, .blade, .bougain, .petal, .chev, .intro, .poster, .folds, .nArrow, .twinkle, .marquee i, .sheen, .spark, .bCode, .burst { animation: none; }
   .sheen { display: none; }
   .petals, .fireworks { display: none; }
 }
