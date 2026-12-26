@@ -67,9 +67,9 @@ export function newYearArt(year: number) {
 
 /** Where the fireworks burst, as a share of the view, with their colour and when they go off (seconds into a 4.8s loop). */
 export const FIREWORKS: { x: number; y: number; c: string; d: number; r: number }[] = [
-  { x: 20, y: 14, c: "#ffd36b", d: 0, r: 17 },
-  { x: 76, y: 10, c: "#ff7aa8", d: 1.2, r: 15 },
-  { x: 50, y: 7, c: "#7fb2ff", d: 2.4, r: 19 },
-  { x: 86, y: 26, c: "#8fe3a1", d: 3.0, r: 13 },
-  { x: 12, y: 30, c: "#fff1c4", d: 3.8, r: 14 },
+  { x: 20, y: 14, c: "#ffd36b", d: 0, r: 12 },
+  { x: 76, y: 10, c: "#ff7aa8", d: 1.2, r: 10 },
+  { x: 50, y: 7, c: "#7fb2ff", d: 2.4, r: 13 },
+  { x: 86, y: 26, c: "#8fe3a1", d: 3.0, r: 9 },
+  { x: 12, y: 30, c: "#fff1c4", d: 3.8, r: 10 },
 ];
