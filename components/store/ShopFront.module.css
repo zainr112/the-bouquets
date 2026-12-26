@@ -25,7 +25,8 @@
 .intro { position: absolute; inset: 0; animation: arrive .9s ease-out both; }
 @keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
 /* Scrolled out of sight: everything in the street holds still (the entry itself uses Web Animations and is not affected). */
-.walk[data-idle] *, .walk[data-idle] *::before, .walk[data-idle] *::after { animation-play-state: paused !important; }
+/* Only the parts that move are named: a catch-all would make the browser restyle every shape in the street at once. */
+.walk[data-idle] :is(.cloud, .blade, .bougain, .petal, .chev, .poster, .folds, .nArrow, .twinkle, .marquee i, .sheen, .spark, .bCode, .burst, .ring, .fw b) { animation-play-state: paused; }
 .cam { position: absolute; inset: 0; will-change: transform; transform-origin: 50% 60%; }
 
 .sky { position: absolute; inset: 0; transition: opacity 1.2s; }
@@ -154,8 +155,10 @@
 .board:has(.marquee) .poster { box-shadow: 0 0 1.6em .2em rgba(255, 200, 110, .35), 0 .5em .8em -.3em rgba(25, 15, 5, .45), inset 0 0 0 .32em var(--accent), inset 0 0 0 .44em var(--paper), inset 0 0 0 .5em color-mix(in srgb, var(--accent) 50%, transparent); }
 .board:has(.marquee) .lit { opacity: .2 !important; }
 .board:has(.marquee) .bTitle { color: color-mix(in srgb, var(--accent) 70%, #fff); text-shadow: 0 0 .35em color-mix(in srgb, var(--accent) 60%, transparent); }
-.bCode { animation: codePulse 2.2s ease-in-out infinite; background: var(--accent); color: var(--paper); border-color: transparent; font-weight: 600; }
-@keyframes codePulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } 50% { transform: scale(1.07); box-shadow: 0 0 .8em .15em color-mix(in srgb, var(--accent) 60%, transparent); } }
+/* The pulse only scales (a glow that changes size would repaint the whole banner every frame on phones). */
+.bCode { animation: codePulse 2.2s ease-in-out infinite; background: var(--accent); color: var(--paper); border-color: transparent; font-weight: 600;
+  will-change: transform; box-shadow: 0 0 .6em .05em color-mix(in srgb, var(--accent) 45%, transparent); }
+@keyframes codePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
 
 /* "Local flex": the loud printed vinyl of a Pakistani shop front. Hot pink to orange with sunburst rays, a yellow
    border, chunky white lettering with an outline and a drop shadow, a yellow strip, and a starburst sticker with the discount. */
@@ -173,9 +176,12 @@
 .board[data-flex] .spark { color: #ffe600; text-shadow: 0 0 .4em rgba(255, 255, 255, .9); }
 .board[data-flex] .marquee i:nth-child(3n + 1) { background: radial-gradient(circle at 36% 32%, #fff 0 16%, #e6fbff 30%, #3fd4ff 72%); box-shadow: 0 0 .3em .1em rgba(90, 210, 255, .95), 0 0 .9em .25em rgba(60, 200, 255, .45); }
 .burst { position: absolute; right: -1.5em; top: -1.4em; width: 3.6em; height: 3.6em; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  color: #d4005f; background: #ffe600; filter: drop-shadow(.08em .1em 0 #6d0034);
-  clip-path: polygon(50% 0%, 59% 13%, 75% 7%, 77% 23%, 93% 25%, 87% 41%, 100% 50%, 87% 59%, 93% 75%, 77% 77%, 75% 93%, 59% 87%, 50% 100%, 41% 87%, 25% 93%, 23% 77%, 7% 75%, 13% 59%, 0% 50%, 13% 41%, 7% 25%, 23% 23%, 25% 7%, 41% 13%);
   will-change: transform; animation: burstWobble 2.6s ease-in-out infinite; }
+/* the star and its shadow are drawn once inside; only the outer box wobbles */
+.burstIn { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #d4005f; background: #ffe600; box-shadow: inset -.08em -.1em 0 rgba(109, 0, 52, .5);
+  clip-path: polygon(50% 0%, 59% 13%, 75% 7%, 77% 23%, 93% 25%, 87% 41%, 100% 50%, 87% 59%, 93% 75%, 77% 77%, 75% 93%, 59% 87%, 50% 100%, 41% 87%, 25% 93%, 23% 77%, 7% 75%, 13% 59%, 0% 50%, 13% 41%, 7% 25%, 23% 23%, 25% 7%, 41% 13%);
+}
 .burst b { font-family: var(--font-flex), Impact, sans-serif; font-weight: 400; font-size: 1.15em; line-height: .95; }
 .burst i { font-style: normal; font-family: var(--font-flex), Impact, sans-serif; font-size: .62em; letter-spacing: .08em; line-height: 1; }
 @keyframes burstWobble { 0%, 100% { transform: rotate(-12deg) scale(1); } 50% { transform: rotate(8deg) scale(1.1); } }
@@ -204,19 +210,15 @@
 .fw b { position: absolute; left: -1.5px; top: 0; width: 3px; height: 14px; border-radius: 2px; background: linear-gradient(var(--c), transparent); opacity: 0;
   animation: rise 4.8s cubic-bezier(.3, .6, .4, 1) var(--d) infinite; }
 @keyframes rise { 0% { opacity: 0; transform: translateY(45vh); } 2% { opacity: 1; } 15% { opacity: 1; transform: translateY(0); } 16%, 100% { opacity: 0; transform: translateY(0); } }
-.fw i { position: absolute; left: -1.5px; top: -9px; width: 3px; height: 18px; border-radius: 3px; background: linear-gradient(#fff, var(--c) 30%, transparent); opacity: 0;
-  animation: spark 4.8s cubic-bezier(.12, .75, .3, 1) var(--d) infinite; }
-@keyframes spark {
-  0%, 15% { opacity: 0; transform: translateY(0) rotate(var(--a)) translateY(0) scaleY(.3); }
-  17% { opacity: 1; }
-  45% { opacity: 1; transform: translateY(0) rotate(var(--a)) translateY(calc(var(--r) * -1)) scaleY(1); }
-  72% { opacity: 0; transform: translateY(4vmin) rotate(var(--a)) translateY(calc(var(--r) * -1.12)) scaleY(.5); }
-  100% { opacity: 0; transform: translateY(4vmin) rotate(var(--a)) translateY(calc(var(--r) * -1.12)) scaleY(.5); }
+/* The burst is one picture that grows, drifts down a little and fades: a single composited layer per firework. */
+.ring { position: absolute; left: calc(var(--r) * -.85); top: calc(var(--r) * -.85); width: calc(var(--r) * 1.7); height: calc(var(--r) * 1.7); overflow: visible; opacity: 0;
+  will-change: transform, opacity; animation: ring 4.8s cubic-bezier(.12, .75, .3, 1) var(--d) infinite; }
+@keyframes ring {
+  0%, 15% { opacity: 0; transform: translateY(0) scale(.15); }
+  18% { opacity: 1; }
+  45% { opacity: 1; transform: translateY(0) scale(1); }
+  72%, 100% { opacity: 0; transform: translateY(4vmin) scale(1.08); }
 }
-/* the flash where it bursts */
-.fw em { position: absolute; left: calc(var(--r) * -.9); top: calc(var(--r) * -.9); width: calc(var(--r) * 1.8); height: calc(var(--r) * 1.8); border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--c) 55%, transparent), transparent 65%); opacity: 0; animation: flash 4.8s ease-out var(--d) infinite; }
-@keyframes flash { 0%, 15% { opacity: 0; transform: scale(.2); } 18% { opacity: .9; } 40% { opacity: 0; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
 /* At night the sale banner keeps enough light to read. */
 .walk[data-festive] .lit { opacity: .35 !important; }
 

@@ -81,6 +81,16 @@ const BULBS: { l: string; t: string }[] = (() => {
   return out;
 })();
 
+/** One firework burst drawn once as a picture (18 sparks and a soft flash), so it moves as a single layer. */
+const RING = (c: string) => {
+  let out = ``;
+  for (let k = 0; k < 18; k++) {
+    const a = (k / 18) * Math.PI * 2, x1 = Math.cos(a) * 16, y1 = Math.sin(a) * 16, x2 = Math.cos(a) * 42, y2 = Math.sin(a) * 42;
+    out += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/><circle cx="${(x2 * 1.08).toFixed(1)}" cy="${(y2 * 1.08).toFixed(1)}" r="1.5" fill="#fff"/>`;
+  }
+  return out;
+};
+
 /** Print colours for each banner theme, on the flex banner over the shop sign. */
 const POSTER: Record<string, { paper: string; ink: string; accent: string }> = {
   blush: { paper: "#f6dcd8", ink: "#3a1d24", accent: "#8a2a3b" },
@@ -322,7 +332,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
                       {BULBS.map((p, i) => <i key={i} className={i % 2 ? s.odd : undefined} style={{ left: p.l, top: p.t }} />)}
                     </span>
                   </Link>
-                  {pct && <span className={s.burst} aria-hidden><b>{pct}%</b><i>OFF</i></span>}
+                  {pct && <span className={s.burst} aria-hidden><span className={s.burstIn}><b>{pct}%</b><i>OFF</i></span></span>}
                 </div>
               );
             })()}
@@ -340,8 +350,8 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
           <div className={s.fireworks} aria-hidden>
             {FIREWORKS.map((f, i) => (
               <span key={i} className={s.fw} style={{ left: `${f.x}%`, top: `${f.y}%`, "--c": f.c, "--d": `${f.d}s`, "--r": `${f.r}vmin` } as React.CSSProperties}>
-                <b /><em />
-                {Array.from({ length: 18 }, (_, k) => <i key={k} style={{ "--a": `${(k * 360) / 18}deg` } as React.CSSProperties} />)}
+                <b />
+                <svg className={s.ring} viewBox="-50 -50 100 100" dangerouslySetInnerHTML={{ __html: RING(f.c) }} />
               </span>
             ))}
           </div>
