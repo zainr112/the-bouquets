@@ -66,7 +66,7 @@ export default async function Home() {
   return (
     <>
       {/* Landing: the vintage shop front you walk into */}
-      <ShopFront pics={pics} notice={s.announcement} whatsapp={s.whatsapp} banners={banners.map(({ id, title, subtitle, code, link, theme }) => ({ id, title, subtitle, code, link, theme }))} />
+      <ShopFront festive={resolveSeason(stall.theme) === "newyear"} year={new Date().getMonth() === 11 ? new Date().getFullYear() + 1 : new Date().getFullYear()} pics={pics} notice={s.announcement} whatsapp={s.whatsapp} banners={banners.map(({ id, title, subtitle, code, link, theme }) => ({ id, title, subtitle, code, link, theme }))} />
 
       {/* Trending, right after the landing section */}
       {hot.length > 0 && (

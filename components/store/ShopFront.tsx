@@ -6,6 +6,7 @@ import { cameFromInstagram, forVisitor } from "./audience";
 import { waLink } from "@/lib/format";
 import { Caveat, Mirza } from "next/font/google";
 import { shopArt, type Pic } from "./shopfront-art";
+import { newYearArt, FIREWORKS } from "./newyear-art";
 import s from "./ShopFront.module.css";
 
 const paint = Mirza({ subsets: ["arabic", "latin"], weight: ["600", "700"], variable: "--font-paint", display: "swap" });
@@ -78,8 +79,14 @@ const POSTER: Record<string, { paper: string; ink: string; accent: string }> = {
   forest: { paper: "#24392d", ink: "#f6efe0", accent: "#e8c983" },
 };
 
-export default function ShopFront({ pics, banners: all = [], notice = "", whatsapp = "" }: { pics: Pic[]; banners?: BannerData[]; notice?: string; whatsapp?: string }) {
+export default function ShopFront({ pics, banners: all = [], notice = "", whatsapp = "", festive = false, year = 2027 }: {
+  pics: Pic[]; banners?: BannerData[]; notice?: string; whatsapp?: string;
+  /** New Year: fairy lights, bunting and fireworks, with the street lit up at night. */
+  festive?: boolean; year?: number;
+}) {
   const art = useMemo(() => shopArt(pics), [pics]);
+  const ny = useMemo(() => (festive ? newYearArt(year) : null), [festive, year]);
+  const deco = useRef<SVGSVGElement[]>([]);
   const [time, setTime] = useState<Time>("morning");
   const walk = useRef<HTMLElement>(null), cam = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
   const doorWrap = useRef<HTMLDivElement>(null), door = useRef<SVGSVGElement>(null), bladeWrap = useRef<HTMLDivElement>(null);
@@ -105,7 +112,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
   const toneRef = useRef<() => void>(() => {});
 
   useEffect(() => {
-    const update = () => { const t = lahoreTime(); timeRef.current = t; setTime(t); toneRef.current(); };
+    const update = () => { const t = festive ? "night" : lahoreTime(); timeRef.current = t; setTime(t); toneRef.current(); };
     update();
     const id = setInterval(update, 10 * 60 * 1000);
     return () => clearInterval(id);
@@ -131,6 +138,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
       vb = { x: 800 - w / 2, y: 872 - h, w, h };
       K = w0 / w;
       Sv.setAttribute("viewBox", `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
+      for (const d of deco.current) d?.setAttribute("viewBox", Sv.getAttribute("viewBox")!);
       place(DW, 748, 522, 104, 268);
       place(BW, 1136, 454, 48, 62);
       // The announcement is on a flex tied to the brick wall next door, its arrow pointing to the shop.
@@ -160,7 +168,11 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
       else delete document.documentElement.dataset.shopTone;
     };
     toneRef.current = tone;
-    const io = new IntersectionObserver(([e]) => { visible = e.intersectionRatio > 0.3; tone(); }, { threshold: [0, 0.3, 0.6] });
+    // Once the street is scrolled out of sight its animations pause, so scrolling the products stays smooth.
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.intersectionRatio > 0.3; tone();
+      if (e.isIntersecting) delete W.dataset.idle; else W.dataset.idle = "";
+    }, { threshold: [0, 0.3, 0.6], rootMargin: "-120px 0px 0px 0px" }); // the sticky header covers the top of the screen
     io.observe(W);
 
     const productsTop = () => {
@@ -221,9 +233,11 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
     tone();
     const onResize = () => layout();
     window.addEventListener("resize", onResize);
-    window.addEventListener("wheel", onWheel, { passive: false });
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    // Only the street listens for the first swipe: a blocking touch listener on the whole window made every scroll
+    // further down the page wait for this script, which is what felt laggy on phones.
+    W.addEventListener("wheel", onWheel, { passive: false });
+    W.addEventListener("touchstart", onTouchStart, { passive: true });
+    W.addEventListener("touchmove", onTouchMove, { passive: false });
     window.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, { passive: true });
     const unlock = ["pointerdown", "keydown", "touchend"] as const;
@@ -231,9 +245,9 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
     return () => {
       io.disconnect();
       window.removeEventListener("resize", onResize);
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchmove", onTouchMove);
+      W.removeEventListener("wheel", onWheel);
+      W.removeEventListener("touchstart", onTouchStart);
+      W.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", onScroll);
       unlock.forEach((e) => window.removeEventListener(e, unlockAudio));
@@ -242,7 +256,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
   }, []);
 
   return (
-    <section ref={walk} className={`${s.walk} ${paint.variable} ${hand.variable}`} data-time={time} aria-label="The Bouquets shop front">
+    <section ref={walk} className={`${s.walk} ${paint.variable} ${hand.variable}`} data-time={time} data-festive={festive ? "" : undefined} aria-label="The Bouquets shop front">
       <h1 className="sr-only">The Bouquets: flowers, cakes and gifts, made by hand in Lahore</h1>
       <div className={s.pin}>
         <div className={s.intro}>
@@ -253,6 +267,10 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
               <div key={i} className={s.cloud} style={{ top: `${top}%`, animationDuration: `${dur}s`, animationDelay: `-${delay}s`, scale: String(sc) }} />
             ))}
             <svg ref={svg} className={s.scene} viewBox="410 -428 780 1300" aria-hidden dangerouslySetInnerHTML={{ __html: art.scene }} />
+            {ny && [ny.base, ...ny.bulbs].map((html, i) => (
+              <svg key={i} ref={(el) => { if (el) deco.current[i] = el; }} className={`${s.scene} ${i ? `${s.twinkle} ${s[`tw${i}`]}` : ""}`}
+                viewBox="410 -428 780 1300" aria-hidden dangerouslySetInnerHTML={{ __html: html }} />
+            ))}
             <div ref={doorWrap} className={`${s.ovl} ${s.doorWrap}`} role="button" tabIndex={0} aria-label="Open the door and step inside"
               onClick={() => enterRef.current()} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enterRef.current(); } }}>
               <svg ref={door} className={s.door} viewBox="0 0 104 268" aria-hidden dangerouslySetInnerHTML={{ __html: art.door }} />
@@ -275,7 +293,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
               return (
                 <div ref={board} className={s.board} style={{ "--paper": c.paper, "--ink": c.ink, "--accent": c.accent } as React.CSSProperties}>
                   <span className={s.ropes} aria-hidden><i /><i /><i /><i /></span>
-                  <Link href={b.link || "/shop"} className={s.poster} key={b.id}>
+                  <Link href={b.link || "/shop"} prefetch className={s.poster} key={b.id}>
                     <span className={s.folds} aria-hidden />
                     <span className={s.bTitle}>{b.title}</span>
                     {b.subtitle && <span className={s.bSub}>{b.subtitle}</span>}
@@ -299,10 +317,20 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
             <i key={i} className={s.petal} style={{ left: `${left}%`, animationDuration: `${dur}s`, animationDelay: `-${delay}s`, scale: String(sc) }} />
           ))}
         </div>
+        {festive && (
+          <div className={s.fireworks} aria-hidden>
+            {FIREWORKS.map((f, i) => (
+              <span key={i} className={s.fw} style={{ left: `${f.x}%`, top: `${f.y}%`, "--c": f.c, "--d": `${f.d}s`, "--r": `${f.r}vmin` } as React.CSSProperties}>
+                <b /><em />
+                {Array.from({ length: 18 }, (_, k) => <i key={k} style={{ "--a": `${(k * 360) / 18}deg` } as React.CSSProperties} />)}
+              </span>
+            ))}
+          </div>
+        )}
         <div ref={hint} className={s.hint}>
           <span className={s.hintRow}>
             <span className={s.pill} aria-hidden>Scroll or tap the door to <b>step inside</b></span>
-            <Link href="/shop" className={s.deskShop}>Shop now →</Link>
+            <Link href="/shop" prefetch className={s.deskShop}>Shop now →</Link>
           </span>
           <span className={s.chev} aria-hidden />
         </div>
@@ -311,7 +339,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
       <div className={s.phoneBar}>
         <p className={s.barTitle}>Fresh flowers and cakes, <em>delivered</em> across Lahore</p>
         <div className={s.barBtns}>
-          <Link href="/shop" className={`${s.barBtn} ${s.gold}`}>Shop now</Link>
+          <Link href="/shop" prefetch className={`${s.barBtn} ${s.gold}`}>Shop now</Link>
           {whatsapp
             ? <a href={waLink(whatsapp, "Hi The Bouquets! I'd like to place an order.")} target="_blank" rel="noreferrer" className={`${s.barBtn} ${s.line}`}>Order on WhatsApp</a>
             : <Link href="/make-your-own" className={`${s.barBtn} ${s.line}`}>Make your own</Link>}

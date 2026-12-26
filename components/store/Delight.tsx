@@ -83,6 +83,8 @@ function GiftFlower() {
 /** Store-wide touches: petals on every click, and a short welcome note in Urdu as each visit begins. */
 export default function Delight() {
   const [welcome, setWelcome] = useState(false);
+  // Phones show it just under the header, so it never covers the Shop now buttons at the bottom of the first screen.
+  const [top, setTop] = useState<number | null>(null);
   const flower = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -104,6 +106,10 @@ export default function Delight() {
     if (seen) return;
     const show = setTimeout(() => {
       try { sessionStorage.setItem(WELCOME_KEY, "1"); } catch {}
+      if (window.matchMedia("(max-width: 767px)").matches) {
+        const h = document.querySelector("header")?.getBoundingClientRect().bottom ?? 64;
+        setTop(Math.max(12, h) + 40); // room for the flower that peeks over the card
+      }
       setWelcome(true);
     }, 500);
     return () => clearTimeout(show);
@@ -121,7 +127,8 @@ export default function Delight() {
 
   if (!welcome) return null;
   return (
-    <div className={`tb-hello ${urdu.variable} fixed bottom-4 left-4 z-[60] max-w-[calc(100%-2rem)]`} role="status" onClick={() => setWelcome(false)}>
+    <div className={`tb-hello ${urdu.variable} fixed left-4 z-[60] max-w-[calc(100%-2rem)] ${top == null ? "bottom-4" : ""}`} style={top == null ? undefined : { top }}
+      role="status" onClick={() => setWelcome(false)}>
       <div className="relative rounded-[14px] border border-gold-500/40 bg-cream-50/95 py-3 pl-5 pr-14 shadow-[0_14px_34px_-16px_rgba(0,0,0,0.35)]">
         <div ref={flower} className="tb-hello-flower absolute -right-3 -top-9 h-[78px] w-[44px]"><GiftFlower /></div>
         <p dir="rtl" lang="ur" className="text-right font-[family-name:var(--font-urdu-hello)] text-[22px] font-bold leading-[1.5] text-wine-800">دی بوکیز میں خوش آمدید</p>

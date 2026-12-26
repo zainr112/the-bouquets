@@ -1,5 +1,6 @@
 /** Seasonal looks for the flower cart. */
 export const SEASONS = {
+  newyear: { label: "New Year", badge: "نیا سال مبارک", deco: ["🎆", "✨", "🎉"] },
   eid: { label: "Eid", badge: "عید مبارک", deco: ["🌙", "✨", "🏮"] },
   valentine: { label: "Valentine's Day", badge: "پیار بھرے پھول", deco: ["❤️", "💕", "🌹"] },
   mothers: { label: "Mother's Day", badge: "ماں جی کے لیے", deco: ["💐", "💗", "🌷"] },
@@ -8,7 +9,7 @@ export const SEASONS = {
 export type Season = keyof typeof SEASONS;
 export type ThemeChoice = "auto" | "off" | Season;
 export const THEME_CHOICES: { value: ThemeChoice; label: string }[] = [
-  { value: "auto", label: "Automatic (changes itself for Eid, Valentine's, Mother's Day and 14 August)" },
+  { value: "auto", label: "Automatic (changes itself for New Year, Eid, Valentine's, Mother's Day and 14 August)" },
   { value: "off", label: "Off (always the normal cart)" },
   ...(Object.entries(SEASONS) as [Season, (typeof SEASONS)[Season]][]).map(([value, s]) => ({ value, label: `${s.label} now` })),
 ];
@@ -28,6 +29,7 @@ export function seasonOn(d = new Date()): Season | null {
     /* no Islamic calendar here: skip Eid */
   }
   const g = parts("gregory");
+  if ((g.m === 12 && g.day >= 26) || (g.m === 1 && g.day <= 7)) return "newyear"; // the week either side of New Year
   if (g.m === 2 && g.day >= 7 && g.day <= 14) return "valentine";
   if (g.m === 8 && g.day >= 7 && g.day <= 14) return "azadi";
   if (g.m === 5) {

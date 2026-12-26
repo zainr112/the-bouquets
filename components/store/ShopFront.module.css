@@ -21,8 +21,11 @@
   .hint { bottom: 30px; }
   .deskShop { display: none !important; }
 }
-.intro { position: absolute; inset: 0; animation: arrive 1.6s cubic-bezier(.2, .7, .2, 1) both; }
-@keyframes arrive { from { opacity: 0; transform: scale(1.05); } to { opacity: 1; transform: none; } }
+/* A fade only: scaling the whole street while it is first painted made phones stutter on arrival. */
+.intro { position: absolute; inset: 0; animation: arrive .9s ease-out both; }
+@keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
+/* Scrolled out of sight: everything in the street holds still (the entry itself uses Web Animations and is not affected). */
+.walk[data-idle] *, .walk[data-idle] *::before, .walk[data-idle] *::after { animation-play-state: paused !important; }
 .cam { position: absolute; inset: 0; will-change: transform; transform-origin: 50% 60%; }
 
 .sky { position: absolute; inset: 0; transition: opacity 1.2s; }
@@ -64,7 +67,7 @@
 .door { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 0 50%; will-change: transform; display: block; overflow: visible; }
 .blade { width: 100%; height: 100%; display: block; transform-origin: 50% 0; animation: swing 5.5s ease-in-out infinite; }
 @keyframes swing { 0%, 100% { transform: rotate(2.2deg); } 50% { transform: rotate(-2.2deg); } }
-.bougain { position: absolute; right: -2%; top: -1%; width: min(62vw, 560px); transform-origin: 100% 0; animation: sway 7s ease-in-out infinite; pointer-events: none; }
+.bougain { position: absolute; right: -2%; top: -1%; width: min(62vw, 560px); transform-origin: 100% 0; animation: sway 7s ease-in-out infinite; pointer-events: none; will-change: transform; }
 @keyframes sway { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(1.4deg); } }
 
 .grain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -141,7 +144,36 @@
 .nText { position: relative; margin-top: .4em; font-size: .78em; line-height: 1.3; letter-spacing: .14em; text-transform: uppercase; font-weight: 600;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
+/* ---------- New Year ---------- */
+/* Fairy lights: three sets of bulbs fade in turn, so the strings shimmer. Only whole layers fade. */
+.twinkle { pointer-events: none; will-change: opacity; animation: twinkle 2.4s ease-in-out infinite; }
+.tw1 { animation-delay: 0s; }
+.tw2 { animation-delay: -.8s; }
+.tw3 { animation-delay: -1.6s; }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+/* Fireworks over the roofs: each one is a rocket that climbs, then fourteen sparks that fly out, fall a little and fade. */
+.fireworks { position: absolute; inset: 0 0 40%; pointer-events: none; overflow: hidden; z-index: 2; }
+.fw { position: absolute; width: 0; height: 0; }
+.fw b { position: absolute; left: -1.5px; top: 0; width: 3px; height: 14px; border-radius: 2px; background: linear-gradient(var(--c), transparent); opacity: 0;
+  animation: rise 4.8s cubic-bezier(.3, .6, .4, 1) var(--d) infinite; }
+@keyframes rise { 0% { opacity: 0; transform: translateY(45vh); } 2% { opacity: 1; } 15% { opacity: 1; transform: translateY(0); } 16%, 100% { opacity: 0; transform: translateY(0); } }
+.fw i { position: absolute; left: -1.5px; top: -9px; width: 3px; height: 18px; border-radius: 3px; background: linear-gradient(#fff, var(--c) 30%, transparent); opacity: 0;
+  animation: spark 4.8s cubic-bezier(.12, .75, .3, 1) var(--d) infinite; }
+@keyframes spark {
+  0%, 15% { opacity: 0; transform: translateY(0) rotate(var(--a)) translateY(0) scaleY(.3); }
+  17% { opacity: 1; }
+  45% { opacity: 1; transform: translateY(0) rotate(var(--a)) translateY(calc(var(--r) * -1)) scaleY(1); }
+  72% { opacity: 0; transform: translateY(4vmin) rotate(var(--a)) translateY(calc(var(--r) * -1.12)) scaleY(.5); }
+  100% { opacity: 0; transform: translateY(4vmin) rotate(var(--a)) translateY(calc(var(--r) * -1.12)) scaleY(.5); }
+}
+/* the flash where it bursts */
+.fw em { position: absolute; left: calc(var(--r) * -.9); top: calc(var(--r) * -.9); width: calc(var(--r) * 1.8); height: calc(var(--r) * 1.8); border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 55%, transparent), transparent 65%); opacity: 0; animation: flash 4.8s ease-out var(--d) infinite; }
+@keyframes flash { 0%, 15% { opacity: 0; transform: scale(.2); } 18% { opacity: .9; } 40% { opacity: 0; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+/* At night the sale banner keeps enough light to read. */
+.walk[data-festive] .lit { opacity: .35 !important; }
+
 @media (prefers-reduced-motion: reduce) {
-  .cloud, .blade, .bougain, .petal, .chev, .intro, .poster, .folds, .nArrow { animation: none; }
-  .petals { display: none; }
+  .cloud, .blade, .bougain, .petal, .chev, .intro, .poster, .folds, .nArrow, .twinkle { animation: none; }
+  .petals, .fireworks { display: none; }
 }
