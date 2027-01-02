@@ -66,7 +66,7 @@ export default async function Home() {
   return (
     <>
       {/* Landing: the vintage shop front you walk into */}
-      <ShopFront pics={pics} notice={s.announcement} whatsapp={s.whatsapp} banners={banners.map(({ id, title, subtitle, code, link, theme }) => ({ id, title, subtitle, code, link, theme }))} />
+      <ShopFront pics={pics} notice={s.announcement} whatsapp={s.whatsapp} look={s.shopLook === "gulberg" ? "gulberg" : "classic"} timeMode={s.streetTime} weatherMode={s.streetWeather} banners={banners.map(({ id, title, subtitle, code, link, theme }) => ({ id, title, subtitle, code, link, theme }))} />
 
       {/* Trending, right after the landing section */}
       {hot.length > 0 && (

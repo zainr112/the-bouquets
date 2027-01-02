@@ -33,7 +33,7 @@
 @keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
 /* Scrolled out of sight: everything in the street holds still (the entry itself uses Web Animations and is not affected). */
 /* Only the parts that move are named: a catch-all would make the browser restyle every shape in the street at once. */
-.walk[data-idle] :is(.cloud, .blade, .bougain, .petal, .chev, .poster, .folds, .nArrow, .marquee i, .sheen, .spark, .bCode, .burst) { animation-play-state: paused; }
+.walk[data-idle] :is(.cloud, .blade, .bougain, .petal, .chev, .poster, .folds, .nArrow, .marquee i, .sheen, .spark, .bCode, .burst, .rain i, .fog i) { animation-play-state: paused; }
 .cam { position: absolute; inset: 0; will-change: transform; transform-origin: 50% 60%; }
 
 .sky { position: absolute; inset: 0; transition: opacity 1.2s; }
@@ -49,6 +49,27 @@
   radial-gradient(1.3px 1.3px at 10% 14%, #fff, transparent), radial-gradient(1.1px 1.1px at 27% 6%, #fff, transparent), radial-gradient(1.5px 1.5px at 44% 19%, #fff, transparent),
   radial-gradient(1.1px 1.1px at 63% 9%, #fff, transparent), radial-gradient(1.3px 1.3px at 79% 22%, #fff, transparent), radial-gradient(1px 1px at 91% 4%, #fff, transparent), radial-gradient(1px 1px at 36% 30%, #fff, transparent); }
 .walk[data-time="night"] .stars, .walk[data-time="night"] .moon { opacity: 1; }
+/* weather: an overcast sky for cloud and rain, a pale one for fog; the sun and stars go behind it */
+.skyC { opacity: 0; background: linear-gradient(#8e98a3, #b6bec6 50%, #d6d8d6 85%); }
+.walk[data-weather="cloudy"] .skyC { opacity: .75; }
+.walk[data-weather="rain"] .skyC { opacity: .92; background: linear-gradient(#5d6671, #86909b 50%, #aab1b7 85%); }
+.walk[data-weather="fog"] .skyC { opacity: .85; background: linear-gradient(#c9c6bd, #dcd8cf 55%, #e7e3da); }
+.walk[data-time="night"][data-weather]:not([data-weather="clear"]) .skyC { opacity: .55; background: linear-gradient(#1a1f2e, #2e3444 60%, #3e4250); }
+.walk:not([data-weather="clear"]) :is(.sun, .stars, .moon) { opacity: 0 !important; }
+.walk:is([data-weather="cloudy"], [data-weather="rain"]) .cloud { opacity: .95; filter: grayscale(1) brightness(.85); }
+.walk[data-weather="rain"] .cloud { filter: grayscale(1) brightness(.62); }
+/* rain: two sheets of streaks sliding down at different speeds */
+.rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.rain i { position: absolute; left: -10%; right: -10%; top: -100%; height: 200%; will-change: transform; animation: pour .55s linear infinite;
+  background: repeating-linear-gradient(104deg, transparent 0 14px, rgba(220, 230, 240, .32) 14px 15px, transparent 15px 31px) 0 0/100% 90px; }
+.rain i + i { animation-duration: .8s; opacity: .6; background-size: 100% 130px; filter: blur(.6px); }
+@keyframes pour { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-4%, 50%, 0); } }
+/* fog (Lahore's winter smog): soft banks drifting across */
+.fog { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.fog i { position: absolute; left: -50%; width: 200%; height: 60%; top: 30%; will-change: transform; animation: mist 40s ease-in-out infinite alternate;
+  background: radial-gradient(ellipse at 30% 50%, rgba(236, 232, 224, .75), transparent 60%), radial-gradient(ellipse at 75% 40%, rgba(230, 226, 218, .6), transparent 55%); }
+.fog i + i { top: 5%; height: 55%; animation-duration: 55s; animation-direction: alternate-reverse; opacity: .8; }
+@keyframes mist { from { transform: translate3d(-8%, 0, 0); } to { transform: translate3d(8%, 0, 0); } }
 .cloud { position: absolute; width: 340px; height: 110px; opacity: .9; will-change: transform; animation: drift linear infinite;
   background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0)) 30px 30px/160px 80px no-repeat, radial-gradient(closest-side, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0)) 110px 8px/170px 100px no-repeat, radial-gradient(closest-side, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0)) 190px 34px/150px 70px no-repeat; }
 .walk[data-time="evening"] .cloud { opacity: .7; }
@@ -76,6 +97,18 @@
 .walk[data-time="night"] :global(.sunrake) { opacity: 0; }
 .walk[data-time="night"] :global(.lbGlow) { opacity: 1; }
 .walk[data-time="night"] :global(.lbShadow) { opacity: .15; }
+/* weather tints on the street itself, and the wet road */
+.walk :global(.ovC), .walk :global(.wet) { opacity: 0; transition: opacity 1.2s; }
+.walk:is([data-weather="cloudy"], [data-weather="fog"]) :global(.ovC) { opacity: .7; }
+.walk[data-weather="rain"] :global(.ovC) { opacity: 1; }
+.walk:not([data-weather="clear"]) :global(.sunrake) { opacity: 0; }
+.walk[data-weather="rain"] :global(.wet) { opacity: 1; }
+.walk[data-time="night"]:not([data-weather="rain"]) :global(.wet) { opacity: .35; }
+.walk[data-weather="rain"]:not([data-time="morning"]) :global(.glow) { opacity: 1; }
+.walk[data-weather="rain"][data-time="morning"] :global(.glow), .walk[data-weather="fog"][data-time="morning"] :global(.glow) { opacity: .45; }
+/* the tikka house's neon hums after dark */
+.walk:is([data-time="evening"], [data-time="night"]) :global(.neon) { animation: hum 4s steps(1) infinite; }
+@keyframes hum { 0%, 86%, 92%, 100% { opacity: 1; } 88% { opacity: .45; } 90% { opacity: .85; } }
 
 .ovl { position: absolute; }
 .doorWrap { perspective: 700px; cursor: pointer; border-radius: 2px; }

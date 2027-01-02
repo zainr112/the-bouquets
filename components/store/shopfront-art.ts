@@ -5,7 +5,8 @@ import { sized } from "@/lib/format";
 export type Pic = { image: string; type: string };
 type Stop = [number, string, number?];
 
-const LIGHT_MARK = "<!--light-->";
+/** Everything after this mark in a scene is the light layer (tints and glows that follow the time of day). */
+export const LIGHT_MARK = "<!--light-->";
 
 /** Cheap, stable hash of a string (FNV-1a), used to name the cached street pictures. */
 export function hashOf(str: string) {
@@ -16,6 +17,7 @@ export function hashOf(str: string) {
 
 /** The area every street picture covers, in scene units (the same box the light tints use). */
 export const STREET_BOX = { x: -400, y: -500, w: 2400, h: 1500 };
+export type Box = typeof STREET_BOX;
 
 /** Bits of the street that must stay live in the page: product photos in the windows, glows that follow the
  *  time of day, and lettering that uses the site's fonts (a picture file can't load them). */
@@ -26,7 +28,7 @@ export type StreetPart = { live: string } | { file: string; svg: string };
 /** Splits the scene so the unchanging drawing (walls, bricks, cobbles, people...) can be served as a few cached
  *  picture files instead of thousands of shapes in the page; the browser paints a picture far faster.
  *  It cuts only between top-level shapes and groups, and a group holding anything live stays live whole. */
-export function splitStreet(scene: string): { defs: string; parts: StreetPart[]; light: string } {
+export function splitStreet(scene: string, box: Box = STREET_BOX): { defs: string; parts: StreetPart[]; light: string } {
   const defs = scene.slice(0, scene.indexOf("</defs>") + 7);
   const at = scene.indexOf(LIGHT_MARK);
   const drawn = scene.slice(defs.length, at), light = scene.slice(at + LIGHT_MARK.length);
@@ -47,7 +49,7 @@ export function splitStreet(scene: string): { defs: string; parts: StreetPart[];
     if (!pending) return;
     // small stretches are not worth a file of their own
     if (pending.length < 6000) parts.push({ live: pending });
-    else parts.push({ file: `/street/${hashOf(defs + pending)}.svg`, svg: pending });
+    else parts.push({ file: `/street/${hashOf((box === STREET_BOX ? "" : JSON.stringify(box)) + defs + pending)}.svg`, svg: pending });
     pending = "";
   };
   for (const it of items) {
@@ -61,8 +63,7 @@ export function splitStreet(scene: string): { defs: string; parts: StreetPart[];
 }
 
 /** A street picture file: the shared gradients plus one stretch of drawing, in scene coordinates. */
-export function streetFile(defs: string, svg: string) {
-  const b = STREET_BOX;
+export function streetFile(defs: string, svg: string, b: Box = STREET_BOX) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" width="${b.w}" height="${b.h}">${defs}${svg}</svg>`;
 }
 
@@ -988,9 +989,8 @@ ${rg("dGl", [
 }
 
 /** The scene as the page draws it: the unchanging stretches as cached picture files, the rest inline. */
-export function sceneWithPictures(scene: string) {
-  const { defs, parts, light } = splitStreet(scene);
-  const b = STREET_BOX;
+export function sceneWithPictures(scene: string, b: Box = STREET_BOX) {
+  const { defs, parts, light } = splitStreet(scene, b);
   return (
     defs +
     parts.map((p) => ("live" in p ? p.live : `<image href="${p.file}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/>`)).join("") +
