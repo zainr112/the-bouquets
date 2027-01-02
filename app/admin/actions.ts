@@ -13,6 +13,7 @@ import { allocate } from "@/lib/allocate";
 import { openBalances, stockAtBranch } from "@/lib/finance";
 import { DEFAULT_STALL } from "@/lib/stall";
 import { THEME_CHOICES } from "@/lib/seasons";
+import { markTimes } from "@/lib/tracking";
 import { cleanCode, evaluateVoucher, findVoucher, normalizePhone, saveContact, useVoucher } from "@/lib/marketing";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -137,18 +138,32 @@ export async function updateOrder(fd: FormData) {
   const id = str(fd, "id");
   const status = str(fd, "status");
   const paymentStatus = str(fd, "paymentStatus");
-  const before = await db.order.findUniqueOrThrow({ where: { id }, select: { status: true } });
+  const before = await db.order.findUniqueOrThrow({ where: { id }, select: { status: true, statusTimes: true, code: true } });
   await db.order.update({
     where: { id },
     data: {
-      ...(ORDER_STATUS[status] ? { status } : {}),
+      ...(ORDER_STATUS[status] ? { status, statusTimes: markTimes(before.statusTimes, status) } : {}),
       ...(paymentStatus === "PAID" || paymentStatus === "UNPAID" ? { paymentStatus } : {}),
       notes: str(fd, "notes"),
     },
   });
   revalidatePath("/admin", "layout");
+  revalidatePath(`/order/${before.code}`);
   // Marking an order delivered opens its invoice, ready to send.
   if (status === "DELIVERED" && before.status !== "DELIVERED") redirect(`/admin/orders/${id}/invoice?delivered=1`);
+}
+
+/** The photo of the order taken before it leaves; the customer sees it on their tracking page. */
+export async function setReadyPhoto(fd: FormData) {
+  await requireAdmin();
+  const id = str(fd, "id");
+  const o = await db.order.findUniqueOrThrow({ where: { id }, select: { readyPhoto: true, code: true } });
+  const image = fd.get("remove") ? "" : await saveImage(fd.get("photo"));
+  if (image === undefined) return;
+  await db.order.update({ where: { id }, data: { readyPhoto: image } });
+  if (o.readyPhoto) await deleteImage(o.readyPhoto);
+  revalidatePath(`/admin/orders/${id}`);
+  revalidatePath(`/order/${o.code}`);
 }
 
 export async function createManualOrder(fd: FormData) {
@@ -447,7 +462,22 @@ export async function saveReview(fd: FormData) {
   const text = str(fd, "text");
   if (!name || !text) return;
   const rating = Math.min(5, Math.max(1, int(fd, "rating") || 5));
-  await db.review.create({ data: { name: name.slice(0, 80), text: text.slice(0, 1200), rating, when: str(fd, "when").slice(0, 40), sortOrder: int(fd, "sortOrder") } });
+  await db.review.create({ data: { name: name.slice(0, 80), text: text.slice(0, 1200), rating, when: str(fd, "when").slice(0, 40), sortOrder: int(fd, "sortOrder"), productId: await productIdOrNull(str(fd, "productId")) } });
+  revalidatePath("/", "layout");
+}
+async function productIdOrNull(id: string) {
+  if (!id) return null;
+  return (await db.product.findUnique({ where: { id }, select: { id: true } }))?.id ?? null;
+}
+/** Which product a review or customer photo is about (shown on that product's page). */
+export async function setReviewProduct(fd: FormData) {
+  await requireAdmin();
+  await db.review.update({ where: { id: str(fd, "id") }, data: { productId: await productIdOrNull(str(fd, "productId")) } });
+  revalidatePath("/", "layout");
+}
+export async function setPhotoProduct(fd: FormData) {
+  await requireAdmin();
+  await db.customerPhoto.update({ where: { id: str(fd, "id") }, data: { productId: await productIdOrNull(str(fd, "productId")) } });
   revalidatePath("/", "layout");
 }
 export async function toggleReview(id: string) {
@@ -458,7 +488,8 @@ export async function toggleReview(id: string) {
 }
 export async function deleteReview(id: string) {
   await requireAdmin();
-  await db.review.delete({ where: { id } });
+  const r = await db.review.delete({ where: { id } });
+  if (r.photo) await deleteImage(r.photo);
   revalidatePath("/", "layout");
 }
 
@@ -466,11 +497,12 @@ export async function deleteReview(id: string) {
 export async function addCustomerPhotos(fd: FormData) {
   await requireAdmin();
   const caption = str(fd, "caption").slice(0, 80);
+  const productId = await productIdOrNull(str(fd, "productId"));
   const last = await db.customerPhoto.findFirst({ orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
   let order = (last?.sortOrder ?? 0) + 1;
   for (const f of fd.getAll("photos").slice(0, 12)) {
     const image = await saveImage(f);
-    if (image) await db.customerPhoto.create({ data: { image, caption, sortOrder: order++ } });
+    if (image) await db.customerPhoto.create({ data: { image, caption, productId, sortOrder: order++ } });
   }
   revalidatePath("/", "layout");
 }
@@ -670,4 +702,17 @@ export async function deleteContact(id: string) {
   await requireAdmin();
   await db.contact.delete({ where: { id } });
   revalidatePath("/admin/customers");
+}
+
+// ───────── Reminders ("Remind me next year") ─────────
+export async function markReminderSent(id: string) {
+  await requireAdmin();
+  const year = Number(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" }).slice(0, 4));
+  await db.reminder.update({ where: { id }, data: { sentYear: year } });
+  revalidatePath("/admin/reminders");
+}
+export async function deleteReminder(id: string) {
+  await requireAdmin();
+  await db.reminder.delete({ where: { id } });
+  revalidatePath("/admin/reminders");
 }

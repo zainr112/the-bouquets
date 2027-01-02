@@ -8,6 +8,7 @@ import { rs, LAHORE_AREAS, noteFor, CAKE_MESSAGE_MAX, favourChoiceText } from "@
 import { DELIVERY_WINDOWS, PAY_LABEL, methodsFor, type PayMethod, type PayOptions } from "@/lib/order-options";
 import { Bloom } from "@/components/store/Doodles";
 import ProductImage from "@/components/store/ProductImage";
+import GiftCard, { CARD_MAX } from "@/components/shared/GiftCard";
 import { placeOrder, checkVoucher } from "./actions";
 
 export default function Checkout({ fee, note, pay, earliest, promise }: { fee: number; note: string; pay: PayOptions; earliest: string; promise: string }) {
@@ -17,6 +18,7 @@ export default function Checkout({ fee, note, pay, earliest, promise }: { fee: n
   const [error, setError] = useState("");
   const [area, setArea] = useState("");
   const [secret, setSecret] = useState(false);
+  const [card, setCard] = useState("");
   const [method, setMethod] = useState<PayMethod>("BANK");
   const [code, setCode] = useState("");
   const [voucher, setVoucher] = useState<{ code: string; discount: number; label: string } | null>(null);
@@ -107,7 +109,17 @@ export default function Checkout({ fee, note, pay, earliest, promise }: { fee: n
                   {DELIVERY_WINDOWS.map((w) => <option key={w} value={w}>{w}</option>)}
                 </select>
               </div>
-              <div className="sm:col-span-2"><label className="label" htmlFor="card">Card message (optional)</label><input id="card" name="card" className="field" placeholder="Handwritten on our card" /></div>
+              <div className="sm:col-span-2">
+                <label className="label" htmlFor="card">Card message (optional)</label>
+                <textarea id="card" name="card" value={card} onChange={(e) => setCard(e.target.value)} maxLength={CARD_MAX} rows={2} className="field min-h-16" placeholder="Happy birthday, Ammi! Love you always." />
+                <div className="mt-1 flex justify-between text-[12px] text-stone-500"><span>Printed on our card, exactly as shown below.</span><span className="tabular-nums">{card.length}/{CARD_MAX}</span></div>
+                {(card.trim() || secret) && (
+                  <div className="mt-3 bg-cream-200/60 p-4 sm:p-6">
+                    <div className="mb-2 text-[11px] uppercase tracking-[0.14em] text-stone-500">Your card</div>
+                    <GiftCard message={card} secret={secret} className="mx-auto max-w-[420px] -rotate-1 drop-shadow-[0_10px_18px_rgba(60,40,20,.14)]" />
+                  </div>
+                )}
+              </div>
               <label className={`sm:col-span-2 flex cursor-pointer items-start gap-3 border p-4 transition ${secret ? "border-rose-700 bg-blush-100" : "border-forest-900/15 bg-white hover:border-forest-900/40"}`}>
                 <input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} className="mt-1 h-4 w-4 accent-rose-700" />
                 <span>
