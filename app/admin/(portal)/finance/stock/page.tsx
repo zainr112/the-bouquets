@@ -5,7 +5,10 @@ import { rs } from "@/lib/format";
 import { PageHead, Empty, TabLink } from "@/components/admin/ui";
 import PrintButton from "@/components/admin/PrintButton";
 
-export const metadata = { title: "Stock at bakeries" };
+export function generateMetadata() {
+  // also the file name when the stock sheet is saved as a PDF
+  return { title: { absolute: `Stock at bakeries - ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Karachi" })}` } };
+}
 
 const VIEWS = { net: "At bakery now", delivered: "Delivered", sold: "Sold", returned: "Taken back" } as const;
 type View = keyof typeof VIEWS;

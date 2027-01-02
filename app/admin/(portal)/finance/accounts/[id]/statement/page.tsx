@@ -9,7 +9,13 @@ import Invoice from "@/components/admin/Invoice";
 import PrintButton from "@/components/admin/PrintButton";
 import { WhatsAppIcon } from "@/components/store/icons";
 
-export const metadata = { title: "Statement" };
+/** The page title is also the file name when the statement is saved as a PDF. */
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ m?: string }> }) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const a = await db.bakeryAccount.findUnique({ where: { id }, select: { name: true, branch: true } });
+  const when = sp.m === "all" ? "all time" : (sp.m ? new Date(sp.m + "-01T00:00:00") : new Date()).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  return { title: { absolute: a ? `Statement - ${a.name} ${a.branch} - ${when}` : "Statement" } };
+}
 
 /** What the bakery sold in a month, what it paid, and what it owes now. */
 export default async function Statement({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ m?: string }> }) {
