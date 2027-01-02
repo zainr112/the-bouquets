@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { BannerData } from "./SaleBanner";
 import { cameFromInstagram, forVisitor } from "./audience";
 import { waLink } from "@/lib/format";
@@ -132,6 +133,14 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
   const geo = useRef(G);
   geo.current = G;
   const life = useRef<HTMLDivElement>(null);
+  const light = useRef<HTMLSpanElement>(null);
+  // Shop now: a plain click opens the door first, then the shop page loads (new-tab and modified clicks behave as usual)
+  const walkTo = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    enterRef.current("/shop");
+  };
   const fixedTime = (["morning", "evening", "night"] as const).find((t) => t === timeMode);
   const [time, setTime] = useState<Time>(fixedTime ?? "morning");
   const fixedWeather = (["clear", "cloudy", "rain", "fog"] as const).find((w) => w === weatherMode);
@@ -145,7 +154,10 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
   const walk = useRef<HTMLElement>(null), cam = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
   const doorWrap = useRef<HTMLDivElement>(null), door = useRef<SVGSVGElement>(null), bladeWrap = useRef<HTMLDivElement>(null);
   const veil = useRef<HTMLDivElement>(null), hint = useRef<HTMLDivElement>(null), grain = useRef<HTMLCanvasElement>(null);
-  const enterRef = useRef<() => void>(() => {});
+  const enterRef = useRef<(to?: string) => void>(() => {});
+  const router = useRouter();
+  const routerRef = useRef(router);
+  routerRef.current = router;
   const board = useRef<HTMLDivElement>(null);
   const flex = useRef<HTMLDivElement>(null);
   const [bi, setBi] = useState(0);
@@ -238,28 +250,39 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
     };
     // Once you have walked in this visit, scrolling back up and down again is just scrolling.
     const ENTERED = "tb-entered";
-    const walkedIn = () => { try { return !!sessionStorage.getItem(ENTERED); } catch { return false; } };
-    let armed = !walkedIn();
+    let armed = true;
 
     // The entry runs on the graphics chip (Web Animations on transform and opacity), so it stays smooth whatever the page is doing.
-    const enter = async () => {
+    // With a destination (the Shop now buttons) the door opens the same way and the next page loads behind the veil.
+    const enter = async (to?: string) => {
       if (entering) return;
       entering = true; armed = false;
       unlockAudio();
-      if (reduce) { window.scrollTo({ top: productsTop(), behavior: "smooth" }); entering = false; return; }
+      if (reduce) { if (to) routerRef.current.push(to); else window.scrollTo({ top: productsTop(), behavior: "smooth" }); entering = false; return; }
+      if (to) routerRef.current.prefetch(to);
       chime();
       Hn.style.opacity = "0";
       const zoomFrames = Array.from({ length: 11 }, (_, i) => ({ transform: `scale(${Math.pow(maxZoom, i / 10).toFixed(4)})` }));
-      const doorAnim = D.animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(-98deg)" }], { duration: 360, easing: "cubic-bezier(.45,0,.2,1)", fill: "forwards" });
-      const camAnim = C.animate(zoomFrames, { duration: 540, delay: 40, easing: "cubic-bezier(.55,0,.3,1)", fill: "forwards" });
+      // the door swings in and warm light from the shop spills out; the street's passers-by step aside as the camera goes in
+      const doorAnim = D.animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(-8deg)", offset: 0.18 }, { transform: "rotateY(-104deg)" }], { duration: 520, easing: "cubic-bezier(.5,0,.2,1)", fill: "forwards" });
+      const L = light.current, lifeEl = life.current;
+      const lightAnim = L?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: 90, easing: "ease-out", fill: "forwards" });
+      const lifeAnim = lifeEl?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 160, fill: "forwards" });
+      const camAnim = C.animate(zoomFrames, { duration: 640, delay: 200, easing: "cubic-bezier(.6,0,.3,1)", fill: "forwards" });
       V.style.visibility = "visible";
-      const veilIn = V.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 420, easing: "ease-in", fill: "forwards" });
-      setTimeout(() => chime(true), 420);
+      const veilIn = V.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 640, easing: "ease-in", fill: "forwards" });
+      setTimeout(() => chime(true), 600);
       await Promise.all([veilIn.finished, camAnim.finished]).catch(() => {});
       try { sessionStorage.setItem(ENTERED, "1"); } catch {}
+      if (to) {
+        // the shop page replaces this one under the veil; if it is slow, the veil simply waits
+        routerRef.current.push(to);
+        setTimeout(() => { doorAnim.cancel(); camAnim.cancel(); lightAnim?.cancel(); lifeAnim?.cancel(); Hn.style.opacity = ""; veilIn.cancel(); V.style.visibility = "hidden"; entering = false; }, 4000);
+        return;
+      }
       // Behind the veil: jump to the products and put the shop back as it was for anyone scrolling up later.
       window.scrollTo({ top: productsTop(), behavior: "instant" as ScrollBehavior });
-      doorAnim.cancel(); camAnim.cancel();
+      doorAnim.cancel(); camAnim.cancel(); lightAnim?.cancel(); lifeAnim?.cancel();
       Hn.style.opacity = "";
       const out = V.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: "ease-out", fill: "forwards" });
       await out.finished.catch(() => {});
@@ -267,7 +290,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
       V.style.visibility = "hidden";
       entering = false; tone();
     };
-    enterRef.current = () => void enter();
+    enterRef.current = (to) => void enter(to);
 
     // The first scroll down while the shop fills the screen plays the entry instead of a plain scroll.
     const shopInView = () => { const r = W.getBoundingClientRect(); return r.top > -40 && r.top < window.innerHeight * 0.5; };
@@ -283,11 +306,12 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
     const onTouchStart = (e: TouchEvent) => { touchY = e.touches[0]?.clientY ?? 0; };
     const onTouchMove = (e: TouchEvent) => { const dy = touchY - (e.touches[0]?.clientY ?? touchY); if (dy > 6 || entering) takeOver(e); };
     const onKey = (e: KeyboardEvent) => { if (["ArrowDown", "PageDown", " ", "Spacebar"].includes(e.key) && !(e.target as HTMLElement)?.closest?.("input,textarea,select,button,[role=button]")) takeOver(e); };
-    const onScroll = () => { if (window.scrollY < 4 && !walkedIn()) armed = true; };
+    // Back at the top of the page, the next scroll down opens the door again.
+    const onScroll = () => { if (window.scrollY < 4 && !entering) armed = true; };
 
     layoutRef.current = layout;
     layout();
-    armed = shopInView() && !walkedIn();
+    armed = shopInView() && window.scrollY < 4;
     tone();
     const onResize = () => layout();
     window.addEventListener("resize", onResize);
@@ -325,11 +349,13 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
               <div key={i} className={s.cloud} style={{ top: `${top}%`, animationDuration: `${dur}s`, animationDelay: `-${delay}s`, scale: String(sc) }} />
             ))}
             <svg ref={svg} className={s.scene} viewBox="410 -428 780 1300" aria-hidden dangerouslySetInnerHTML={{ __html: art.scene }} />
-            {look === "gulberg" && <GulbergLife ref={life} crowns={art.trees} />}
             <div ref={doorWrap} className={`${s.ovl} ${s.doorWrap}`} role="button" tabIndex={0} aria-label="Open the door and step inside"
               onClick={() => enterRef.current()} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enterRef.current(); } }}>
+              <span ref={light} className={s.inside} aria-hidden />
               <svg ref={door} className={s.door} viewBox={`0 0 ${G.door.w} ${G.door.h}`} aria-hidden dangerouslySetInnerHTML={{ __html: art.door }} />
             </div>
+            {/* people and traffic pass in front of the door, not behind it */}
+            {look === "gulberg" && <GulbergLife ref={life} crowns={art.trees} />}
             <div ref={bladeWrap} className={s.ovl} aria-hidden><svg className={s.blade} viewBox={`0 0 ${G.blade.w} ${G.blade.h}`} dangerouslySetInnerHTML={{ __html: art.blade }} /></div>
             {notice && (
               <div ref={flex} className={`${s.board} ${s.notice}`} style={{ "--paper": "#24392d", "--ink": "#f6efdf", "--accent": "#e2c27f" } as React.CSSProperties}>
@@ -384,7 +410,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
         <div ref={hint} className={s.hint}>
           <span className={s.hintRow}>
             <span className={s.pill} aria-hidden><span className={s.pillLong}>Scroll or tap the door to <b>step inside</b></span><span className={s.pillShort}>Tap the door to <b>go in</b></span></span>
-            <Link href="/shop" prefetch className={s.deskShop}>Shop now →</Link>
+            <Link href="/shop" prefetch className={s.deskShop} onClick={walkTo}>Shop now →</Link>
           </span>
           <span className={s.chev} aria-hidden />
         </div>
@@ -393,7 +419,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
       <div className={s.phoneBar}>
         <p className={s.barTitle}>Fresh flowers and cakes, <em>delivered</em> across Lahore</p>
         <div className={s.barBtns}>
-          <Link href="/shop" prefetch className={`${s.barBtn} ${s.gold}`}>Shop now</Link>
+          <Link href="/shop" prefetch className={`${s.barBtn} ${s.gold}`} onClick={walkTo}>Shop now</Link>
           {whatsapp
             ? <a href={waLink(whatsapp, "Hi The Bouquets! I'd like to place an order.")} target="_blank" rel="noreferrer" className={`${s.barBtn} ${s.line}`}>Order on WhatsApp</a>
             : <Link href="/make-your-own" className={`${s.barBtn} ${s.line}`}>Make your own</Link>}
