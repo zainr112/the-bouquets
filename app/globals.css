@@ -157,3 +157,7 @@ html[data-shop-tone="night"] .tb-header { background: rgba(16, 21, 48, .9); colo
 html[data-shop-tone="night"] .tb-logo-day { opacity: 0; }
 html[data-shop-tone="night"] .tb-logo-night { opacity: 1; }
 html[data-shop-tone="night"] .tb-bag-full { background: #f3ecdf; color: #101530; }
+
+/* the thin bar across the top of the portal while a page loads */
+.tb-loadbar { animation: tb-loadbar 1.1s ease-in-out infinite; }
+@keyframes tb-loadbar { from { transform: translateX(-100%); } to { transform: translateX(300%); } }

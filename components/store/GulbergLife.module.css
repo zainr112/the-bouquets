@@ -1,0 +1,71 @@
+/* The moving layer of the Gulberg street. Only transform and opacity animate. Time of day and weather come from the
+   data-time and data-weather attributes on the shop-front section. */
+.life { position: absolute; pointer-events: none; overflow: hidden; }
+.life svg { display: block; overflow: visible; }
+
+/* a full-width strip that slides across; its picture sits near its left edge */
+.strip { position: absolute; left: 0; width: 100%; will-change: transform; animation: cross linear infinite; }
+.strip[data-dir="-1"] { animation-direction: reverse; }
+.flip { position: absolute; left: 0; top: 0; height: 100%; transform-origin: 33.333% 50%; }
+.strip[data-dir="-1"] .flip { transform: scaleX(-1); }
+@keyframes cross { from { transform: translateX(-25%); } to { transform: translateX(100%); } }
+.part { position: absolute; }
+/* people bob a little as they walk, and swing their legs and arms */
+.walker .flip { animation: bob .62s ease-in-out infinite; }
+@keyframes bob { 50% { translate: 0 -1.5%; } }
+.walker :global(.legA), .walker :global(.legB), .walker :global(.arm), .walker :global(.arm2) { transform-box: fill-box; animation: swing .62s ease-in-out infinite alternate; }
+.walker :global(.legA), .walker :global(.arm2) { transform-origin: 50% 0; }
+.walker :global(.legB), .walker :global(.arm) { transform-origin: 50% 0; animation-direction: alternate-reverse; }
+@keyframes swing { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+.walker :global(.umb) { display: none; }
+[data-weather="rain"] .walker :global(.umb) { display: inline; }
+[data-weather="rain"] .walker :global(.arm2) { animation: none; }
+
+/* headlights and tail lights: off by day, on in the evening, bright at night */
+.beam { opacity: 0; transition: opacity 1.2s; }
+[data-time="evening"] .beam { opacity: .55; }
+[data-time="night"] .beam, [data-weather="rain"] .beam, [data-weather="fog"] .beam { opacity: 1; }
+/* things in this layer sit outside the street's tints, so they take the light of the hour here */
+.body, .crown, .flag, .kite { transition: filter 1.2s; }
+[data-time="evening"] :is(.body, .crown, .flag, .kite) { filter: brightness(.9) sepia(.18) saturate(1.1); }
+[data-time="night"] :is(.body, .crown, .flag) { filter: brightness(.5) saturate(.75); }
+[data-weather="rain"] :is(.body, .crown, .flag), [data-weather="cloudy"] :is(.body, .crown, .flag) { filter: brightness(.82) saturate(.8); }
+[data-time="night"][data-weather] :is(.body, .crown, .flag) { filter: brightness(.5) saturate(.75); }
+
+.crown { position: absolute; transform-origin: 50% 95%; will-change: transform; animation: sway 7s ease-in-out infinite; }
+.crown svg { width: 100%; height: 100%; }
+@keyframes sway { 0%, 100% { transform: rotate(-1deg) skewX(.6deg); } 50% { transform: rotate(1.2deg) skewX(-.8deg); } }
+[data-weather="rain"] .crown { animation-duration: 3.2s; }
+
+.flag { position: absolute; transform-origin: 0 50%; will-change: transform; animation: wave 2.4s ease-in-out infinite; }
+.flag svg { width: 100%; height: 100%; }
+@keyframes wave { 0%, 100% { transform: skewY(-3deg) scaleX(1); } 50% { transform: skewY(3deg) scaleX(.93); } }
+
+/* pigeons: a small flock crosses every half minute or so, wings flapping */
+.flock { position: absolute; left: 0; width: 24%; height: 4%; will-change: transform; animation: fly 34s linear infinite; }
+@keyframes fly { 0% { transform: translate(-30%, 0); } 45% { transform: translate(430%, -40%); } 100% { transform: translate(430%, -40%); } }
+.bird { position: absolute; width: 3.2%; height: 38%; }
+.bird::before, .bird::after { content: ""; position: absolute; top: 40%; width: 50%; height: 0; border-top: 2px solid #3a3a44; border-radius: 50% 50% 0 0; animation: flap .5s ease-in-out infinite alternate; animation-delay: inherit; }
+.bird::before { left: 0; transform-origin: 100% 0; }
+.bird::after { right: 0; transform-origin: 0 0; animation-direction: alternate-reverse; }
+@keyframes flap { from { transform: rotate(-24deg); } to { transform: rotate(18deg); } }
+[data-time="night"] .flock, [data-weather="rain"] .flock, [data-weather="fog"] .flock { display: none; }
+
+/* a kite over the rooftops: Lahore's sky, tugging on its string */
+.kite { position: absolute; transform-origin: 50% 100%; will-change: transform; animation: tug 5s ease-in-out infinite; }
+.kite svg { width: 100%; height: 100%; }
+@keyframes tug { 0%, 100% { transform: translate(0, 0) rotate(-6deg); } 35% { transform: translate(8%, -6%) rotate(5deg); } 70% { transform: translate(-6%, 4%) rotate(-2deg); } }
+[data-time="night"] .kite, [data-weather="rain"] .kite, [data-weather="fog"] .kite { display: none; }
+
+/* steam off the chai */
+.steam { position: absolute; width: .5%; height: 1.4%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0)); will-change: transform, opacity; animation: steam 3.3s ease-out infinite; }
+@keyframes steam { 0% { transform: translate(-50%, 0) scale(.6); opacity: 0; } 20% { opacity: .9; } 100% { transform: translate(-20%, -260%) scale(1.8); opacity: 0; } }
+
+/* rings where the rain hits the road */
+.ripple { position: absolute; width: 1.6%; height: .45%; border-radius: 50%; border: 1px solid rgba(220, 230, 240, .55); opacity: 0; display: none; animation: ripple 1.6s ease-out infinite; }
+[data-weather="rain"] .ripple { display: block; }
+@keyframes ripple { 0% { transform: translate(-50%, -50%) scale(.2); opacity: .9; } 100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) { .life *, .life *::before, .life *::after { animation: none !important; } }
+/* scrolled out of sight: hold still */
+[data-idle] .life *, [data-idle] .life *::before, [data-idle] .life *::after { animation-play-state: paused; }

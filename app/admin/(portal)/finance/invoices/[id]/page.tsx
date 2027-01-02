@@ -11,6 +11,13 @@ import { WhatsAppIcon } from "@/components/store/icons";
 import { PenLine } from "lucide-react";
 import { deleteInvoice } from "../../../../actions";
 
+/** The page title is also the file name when the bill is saved as a PDF. */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const inv = await db.invoice.findUnique({ where: { id }, select: { number: true, issueDate: true, account: { select: { name: true, branch: true } } } });
+  return { title: { absolute: inv ? `Delivery bill ${inv.number} - ${inv.account.name} ${inv.account.branch} - ${date(inv.issueDate)}` : "Delivery bill" } };
+}
+
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   await requireOwner();
   const { id } = await params;

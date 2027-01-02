@@ -18,32 +18,66 @@ const num = (n: number) => n.toLocaleString("en-US");
 /** Rounded so the server and the browser draw exactly the same numbers. */
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-/** A painted rehri wheel. */
+/** A wooden cart wheel with an iron tyre and a brass hub. */
 function Wheel() {
   return (
     <svg viewBox="0 0 100 100" aria-hidden>
-      <circle cx="50" cy="50" r="46" fill="none" stroke="#1b2a22" strokeWidth="6" />
-      <circle cx="50" cy="50" r="42" fill="none" stroke="#d7102f" strokeWidth="3.5" />
-      <circle cx="50" cy="50" r="38" fill="none" stroke="#ffb000" strokeWidth="1.5" />
-      {Array.from({ length: 24 }).map((_, i) => {
-        const a = (i * Math.PI) / 12;
-        return <line key={i} x1={r2(50 + Math.cos(a) * 7)} y1={r2(50 + Math.sin(a) * 7)} x2={r2(50 + Math.cos(a) * 37)} y2={r2(50 + Math.sin(a) * 37)} stroke={i % 2 ? "#ff3d8b" : "#555"} strokeWidth="1.1" />;
+      <circle cx="50" cy="50" r="46" fill="none" stroke="#2b2420" strokeWidth="6" />
+      <circle cx="50" cy="50" r="40.5" fill="none" stroke="#8a5a34" strokeWidth="6" />
+      <circle cx="50" cy="50" r="38" fill="none" stroke="#a8743f" strokeWidth="1.2" opacity=".8" />
+      {Array.from({ length: 12 }).map((_, i) => {
+        const a = (i * Math.PI) / 6;
+        return <line key={i} x1={r2(50 + Math.cos(a) * 9)} y1={r2(50 + Math.sin(a) * 9)} x2={r2(50 + Math.cos(a) * 38)} y2={r2(50 + Math.sin(a) * 38)} stroke="#7a4d2b" strokeWidth="3.4" strokeLinecap="round" />;
       })}
-      <circle cx="50" cy="50" r="9" fill="#ffb000" stroke="#1b2a22" strokeWidth="2" />
-      <circle cx="50" cy="50" r="3" fill="#d7102f" />
+      <circle cx="50" cy="50" r="11" fill="#7a4d2b" />
+      <circle cx="50" cy="50" r="7" fill="#d9a441" stroke="#8a6220" strokeWidth="1.5" />
+      <circle cx="48" cy="48" r="2" fill="#fff3cf" opacity=".8" />
     </svg>
   );
 }
 
-/** A marigold garland hanging under the canopy. */
+/** A little hand-drawn sprig: a stem, leaves and three small flowers. */
+function Sprig({ className, flip = false }: { className?: string; flip?: boolean }) {
+  return (
+    <svg className={className} viewBox="0 0 60 70" aria-hidden style={flip ? { transform: "scaleX(-1)" } : undefined}>
+      <path d="M30 68 C30 50 26 36 18 22 M30 52 C34 40 40 32 46 24 M30 60 C30 48 32 30 31 14" stroke="#5f8a4a" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+      <path d="M24 44 q-10 -2 -12 -10 q9 0 12 10z M36 46 q10 -4 11 -12 q-9 1 -11 12z M31 34 q-7 -5 -6 -12 q7 3 6 12z" fill="#6f9a55" />
+      {([[18, 20, "#f29bb0"], [46, 22, "#f6c453"], [31, 12, "#fffaf0"]] as const).map(([x, y, c]) => (
+        <g key={x}>
+          {[0, 72, 144, 216, 288].map((d) => <ellipse key={d} cx={x} cy={y - 4.2} rx="3.2" ry="4.6" fill={c} stroke="rgba(90,40,20,.25)" strokeWidth=".6" transform={`rotate(${d} ${x} ${y})`} />)}
+          <circle cx={x} cy={y} r="2.4" fill="#d98a2b" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** A thin painted vine with small flowers, used as a divider. */
+function Vine() {
+  return (
+    <svg className={s.vine} viewBox="0 0 160 18" aria-hidden>
+      <path d="M4 10 C30 2 50 16 80 9 S130 2 156 10" stroke="#9cc47f" strokeWidth="1.6" fill="none" />
+      {[24, 56, 80, 104, 136].map((x, i) => (
+        <g key={x}>
+          {[0, 72, 144, 216, 288].map((d) => <ellipse key={d} cx={x} cy={6.5} rx="2" ry="3" fill={i % 2 ? "#f6c453" : "#f29bb0"} transform={`rotate(${d} ${x} 9.5)`} />)}
+          <circle cx={x} cy="9.5" r="1.6" fill="#fff3cf" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** A string of marigolds (genda) hanging under the awning, with a few leaves. */
 function Garland() {
   const beads: React.ReactNode[] = [];
-  for (const [a, b] of [[0, 200], [200, 400], [400, 600], [600, 800], [800, 1000]]) {
-    for (let i = 0; i <= 10; i++) {
-      const t = i / 10;
-      beads.push(<ellipse key={`${a}-${i}`} cx={a + (b - a) * t} cy={r2(8 + 24 * Math.sin(Math.PI * t))} rx="9" ry="7" fill={["#ff7a00", "#ffb000", "#ff3d8b"][i % 3]} stroke="#b85d00" strokeWidth="1" />);
+  let k = 0;
+  for (const [a, b] of [[0, 250], [250, 500], [500, 750], [750, 1000]]) {
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14, big = i % 4 === 2;
+      beads.push(<circle key={k++} cx={r2(a + (b - a) * t)} cy={r2(7 + 20 * Math.sin(Math.PI * t))} r={big ? 7.5 : 6} fill={["#f08a1c", "#f6b12a", "#e9761a"][i % 3]} stroke="#b9571a" strokeWidth=".8" />);
     }
-    beads.push(<path key={`leaf-${a}`} d={`M${(a + b) / 2} 32 l0 7`} stroke="#0a8a4f" strokeWidth="3" />);
+    beads.push(<path key={k++} d={`M${a + 4} 6 q6 -7 12 -2 q-6 6 -12 2z`} fill="#5f8a4a" />);
+    beads.push(<circle key={k++} cx={(a + b) / 2} cy="31" r="4" fill="#fff6e0" stroke="#d9c39a" strokeWidth=".8" />);
   }
   return <svg className={s.garland} viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden>{beads}</svg>;
 }
@@ -105,6 +139,7 @@ function CartItem({ p, label }: { p: CardProduct; label: string }) {
             <ProductImage image={null} type={p.type} name={p.name} />
           )}
         </span>
+        <span className={s.basket} aria-hidden />
         <span className={`${s.tag} ${s.ur}`} aria-hidden><b>{num(p.price)}</b> روپے</span>
       </Link>
       {p.inStock ? (
@@ -144,8 +179,8 @@ export default function FlowerCart({ products, config: c, season = null }: { pro
 
       <div className={s.cart}>
         <div className={s.sign}>
-          <i className={`${s.star} ${s.l}`} aria-hidden>✿</i>
-          <i className={`${s.star} ${s.r}`} aria-hidden>✿</i>
+          <Sprig className={`${s.star} ${s.l}`} />
+          <Sprig className={`${s.star} ${s.r}`} flip />
           <div className={`${s.signText} ${s.paint}`}>{c.sign}</div>
           {c.tagline && <div className={s.signSub}>{c.tagline}</div>}
           {look && <div className={`${s.badge} ${s.paint}`}>{look.badge}</div>}
@@ -180,11 +215,11 @@ export default function FlowerCart({ products, config: c, season = null }: { pro
           <span className={s.handle} aria-hidden />
           <div className={s.chev} aria-hidden />
           <div className={s.panel}>
-            <span className={`${s.bunch} ${s.l}`} aria-hidden>💐</span>
-            <span className={`${s.bunch} ${s.r}`} aria-hidden>💐</span>
+            <Sprig className={`${s.bunch} ${s.l}`} />
+            <Sprig className={`${s.bunch} ${s.r}`} flip />
             <div className={s.inner}>
               <div className={s.words}>
-                <div className={s.flw} aria-hidden><u>✿</u><b>❀</b><u>✿</u><b>❀</b><u>✿</u></div>
+                <Vine />
                 {c.headline && <div className={`${s.tl} ${s.paint}`}>{c.headline}</div>}
                 {c.headlineAccent && <div className={`${s.tl2} ${s.paint}`}>{c.headlineAccent}</div>}
               </div>

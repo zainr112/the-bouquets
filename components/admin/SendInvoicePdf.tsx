@@ -42,7 +42,7 @@ export default function SendInvoicePdf({ number, phone, waUrl, text }: { number:
   const [state, setState] = useState<"idle" | "making" | "downloaded" | "error">("idle");
 
   useEffect(() => {
-    const go = () => { file.current ??= makePdf(number); file.current.catch(() => {}); };
+    const go = () => { file.current ??= makePdf(`The Bouquets receipt ${number}`); file.current.catch(() => {}); };
     // Wait for fonts and the logo so the PDF matches the page.
     const t = setTimeout(() => (document.fonts?.ready ?? Promise.resolve()).then(go), 600);
     return () => clearTimeout(t);
@@ -51,7 +51,7 @@ export default function SendInvoicePdf({ number, phone, waUrl, text }: { number:
   async function send() {
     setState("making");
     try {
-      const f = await (file.current ??= makePdf(number));
+      const f = await (file.current ??= makePdf(`The Bouquets receipt ${number}`));
       if (navigator.canShare?.({ files: [f] })) {
         try {
           await navigator.share({ files: [f], title: `Invoice ${number}`, text });
@@ -81,7 +81,7 @@ export default function SendInvoicePdf({ number, phone, waUrl, text }: { number:
       </button>
       {state === "downloaded" && (
         <span role="status" className="absolute right-0 top-full z-10 mt-2 w-72 rounded-md bg-forest-900 px-4 py-3 text-xs leading-relaxed text-cream-50 shadow-lg">
-          {number}.pdf is downloaded. Attach it in the WhatsApp chat with {phone} that just opened.{" "}
+          The receipt PDF is downloaded. Attach it in the WhatsApp chat with {phone} that just opened.{" "}
           <a href={waUrl} target="_blank" rel="noreferrer" className="underline">Open the chat again</a>
         </span>
       )}

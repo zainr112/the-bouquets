@@ -5,6 +5,7 @@
 /* Phones get a strip under the street with the two ways to order. It is painted in the shop's own green and gold,
    like the boards on the front, and the street fades into it instead of stopping at a hard edge. */
 .phoneBar { display: none; }
+.pillShort { display: none; }
 .barTitle { margin: 0; font-family: var(--font-paint), var(--font-display), serif; font-weight: 600; font-size: 21px; line-height: 1.2; color: #f6efe0; }
 .barTitle em { font-style: italic; color: #e8c983; }
 .barBtns { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -20,27 +21,55 @@
   .phoneBar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 22px; background: linear-gradient(to bottom, rgba(36, 57, 45, 0), #24392d); pointer-events: none; }
   .hint { bottom: 30px; }
   .deskShop { display: none !important; }
+  /* keep the first screen calm on phones: no notice board over the window, a short hint, fewer petals */
+  .notice, .chev { display: none !important; }
+  .pillLong { display: none; }
+  .pillShort { display: inline; }
+  .pill { padding: 8px 14px; }
+  .petal:nth-child(n + 4) { display: none; }
 }
 /* A fade only: scaling the whole street while it is first painted made phones stutter on arrival. */
 .intro { position: absolute; inset: 0; animation: arrive .9s ease-out both; }
 @keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
 /* Scrolled out of sight: everything in the street holds still (the entry itself uses Web Animations and is not affected). */
-.walk[data-idle] *, .walk[data-idle] *::before, .walk[data-idle] *::after { animation-play-state: paused !important; }
+/* Only the parts that move are named: a catch-all would make the browser restyle every shape in the street at once. */
+.walk[data-idle] :is(.cloud, .blade, .bougain, .petal, .chev, .poster, .folds, .nArrow, .marquee i, .sheen, .spark, .bCode, .burst, .rain i, .fog i) { animation-play-state: paused; }
 .cam { position: absolute; inset: 0; will-change: transform; transform-origin: 50% 60%; }
 
 .sky { position: absolute; inset: 0; transition: opacity 1.2s; }
 .skyM { background: linear-gradient(#9fc6e2, #cfe3ee 45%, #f4ead6 80%); }
 .skyE { background: linear-gradient(#e7906c, #f3b98f 35%, #fbdcbc 70%); opacity: 0; }
-.skyN { background: linear-gradient(#0c1230, #1e2750 50%, #3d3560 85%); opacity: 0; }
+.skyN { background: linear-gradient(#111c46, #2a3a72 50%, #5b4a80 85%); opacity: 0; }
 .walk[data-time="evening"] .skyE, .walk[data-time="night"] .skyN { opacity: 1; }
 .sun { position: absolute; left: 8%; top: -18%; width: 70vmax; height: 70vmax; border-radius: 50%; background: radial-gradient(circle, rgba(255, 248, 226, .85), rgba(255, 236, 200, .25) 40%, transparent 68%); transition: opacity 1.2s; }
 .walk[data-time="evening"] .sun { left: auto; right: -10%; top: 5%; background: radial-gradient(circle, rgba(255, 214, 150, .9), rgba(255, 170, 110, .3) 40%, transparent 68%); }
 .walk[data-time="night"] .sun { opacity: 0; }
-.moon { position: absolute; right: 16%; top: 8%; width: 42px; height: 42px; border-radius: 50%; box-shadow: -9px 5px 0 0 #fff4cf; opacity: 0; transition: opacity 1.2s; }
+.moon { position: absolute; right: 16%; top: 8%; width: 42px; height: 42px; border-radius: 50%; box-shadow: -9px 5px 0 0 #fff4cf, -9px 5px 24px 4px rgba(255, 240, 200, .35); opacity: 0; transition: opacity 1.2s; }
 .stars { position: absolute; inset: 0 0 45%; opacity: 0; transition: opacity 1.2s; background:
   radial-gradient(1.3px 1.3px at 10% 14%, #fff, transparent), radial-gradient(1.1px 1.1px at 27% 6%, #fff, transparent), radial-gradient(1.5px 1.5px at 44% 19%, #fff, transparent),
   radial-gradient(1.1px 1.1px at 63% 9%, #fff, transparent), radial-gradient(1.3px 1.3px at 79% 22%, #fff, transparent), radial-gradient(1px 1px at 91% 4%, #fff, transparent), radial-gradient(1px 1px at 36% 30%, #fff, transparent); }
 .walk[data-time="night"] .stars, .walk[data-time="night"] .moon { opacity: 1; }
+/* weather: an overcast sky for cloud and rain, a pale one for fog; the sun and stars go behind it */
+.skyC { opacity: 0; background: linear-gradient(#8e98a3, #b6bec6 50%, #d6d8d6 85%); }
+.walk[data-weather="cloudy"] .skyC { opacity: .75; }
+.walk[data-weather="rain"] .skyC { opacity: .92; background: linear-gradient(#5d6671, #86909b 50%, #aab1b7 85%); }
+.walk[data-weather="fog"] .skyC { opacity: .85; background: linear-gradient(#c9c6bd, #dcd8cf 55%, #e7e3da); }
+.walk[data-time="night"][data-weather]:not([data-weather="clear"]) .skyC { opacity: .55; background: linear-gradient(#1a1f2e, #2e3444 60%, #3e4250); }
+.walk:not([data-weather="clear"]) :is(.sun, .stars, .moon) { opacity: 0 !important; }
+.walk:is([data-weather="cloudy"], [data-weather="rain"]) .cloud { opacity: .95; filter: grayscale(1) brightness(.85); }
+.walk[data-weather="rain"] .cloud { filter: grayscale(1) brightness(.62); }
+/* rain: two sheets of streaks sliding down at different speeds */
+.rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.rain i { position: absolute; left: -10%; right: -10%; top: -100%; height: 200%; will-change: transform; animation: pour .55s linear infinite;
+  background: repeating-linear-gradient(104deg, transparent 0 14px, rgba(220, 230, 240, .32) 14px 15px, transparent 15px 31px) 0 0/100% 90px; }
+.rain i + i { animation-duration: .8s; opacity: .6; background-size: 100% 130px; filter: blur(.6px); }
+@keyframes pour { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-4%, 50%, 0); } }
+/* fog (Lahore's winter smog): soft banks drifting across */
+.fog { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.fog i { position: absolute; left: -50%; width: 200%; height: 60%; top: 30%; will-change: transform; animation: mist 40s ease-in-out infinite alternate;
+  background: radial-gradient(ellipse at 30% 50%, rgba(236, 232, 224, .75), transparent 60%), radial-gradient(ellipse at 75% 40%, rgba(230, 226, 218, .6), transparent 55%); }
+.fog i + i { top: 5%; height: 55%; animation-duration: 55s; animation-direction: alternate-reverse; opacity: .8; }
+@keyframes mist { from { transform: translate3d(-8%, 0, 0); } to { transform: translate3d(8%, 0, 0); } }
 .cloud { position: absolute; width: 340px; height: 110px; opacity: .9; will-change: transform; animation: drift linear infinite;
   background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0)) 30px 30px/160px 80px no-repeat, radial-gradient(closest-side, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0)) 110px 8px/170px 100px no-repeat, radial-gradient(closest-side, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0)) 190px 34px/150px 70px no-repeat; }
 .walk[data-time="evening"] .cloud { opacity: .7; }
@@ -48,18 +77,38 @@
 @keyframes drift { from { transform: translateX(-380px); } to { transform: translateX(calc(100vw + 380px)); } }
 
 .scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.walk :global(.ovW), .walk :global(.ovN), .walk :global(.glow), .walk :global(.sunrake), .walk :global(.litsign) { transition: opacity 1.2s; }
-.walk :global(.ovW), .walk :global(.ovN), .walk :global(.litsign) { opacity: 0; }
+.walk :global(.ovW), .walk :global(.ovN), .walk :global(.glow), .walk :global(.sunrake), .walk :global(.lbGlow), .walk :global(.lbShadow), .walk :global(.litwin) { transition: opacity 1.2s; }
+.walk :global(.litwin) { opacity: 0; }
+.walk[data-time="evening"] :global(.litwin) { opacity: .55; }
+.walk[data-time="night"] :global(.litwin) { opacity: 1; }
+.walk :global(.ovW), .walk :global(.ovN) { opacity: 0; }
+/* the light board: by day a faint halo and a soft shadow; after dark the letters glow */
+.walk :global(.lbGlow) { opacity: 0; }
+.walk :global(.lbShadow) { opacity: .7; }
 .walk :global(.glow) { opacity: .08; }
 .walk :global(.sunrake) { opacity: .35; }
 .walk[data-time="evening"] :global(.ovW) { opacity: 1; }
 .walk[data-time="evening"] :global(.glow) { opacity: .7; }
 .walk[data-time="evening"] :global(.sunrake) { opacity: .5; }
-.walk[data-time="evening"] :global(.litsign) { opacity: .3; }
+.walk[data-time="evening"] :global(.lbGlow) { opacity: .7; }
+.walk[data-time="evening"] :global(.lbShadow) { opacity: .3; }
 .walk[data-time="night"] :global(.ovN) { opacity: 1; }
 .walk[data-time="night"] :global(.glow) { opacity: 1; }
 .walk[data-time="night"] :global(.sunrake) { opacity: 0; }
-.walk[data-time="night"] :global(.litsign) { opacity: .92; }
+.walk[data-time="night"] :global(.lbGlow) { opacity: 1; }
+.walk[data-time="night"] :global(.lbShadow) { opacity: .15; }
+/* weather tints on the street itself, and the wet road */
+.walk :global(.ovC), .walk :global(.wet) { opacity: 0; transition: opacity 1.2s; }
+.walk:is([data-weather="cloudy"], [data-weather="fog"]) :global(.ovC) { opacity: .7; }
+.walk[data-weather="rain"] :global(.ovC) { opacity: 1; }
+.walk:not([data-weather="clear"]) :global(.sunrake) { opacity: 0; }
+.walk[data-weather="rain"] :global(.wet) { opacity: 1; }
+.walk[data-time="night"]:not([data-weather="rain"]) :global(.wet) { opacity: .35; }
+.walk[data-weather="rain"]:not([data-time="morning"]) :global(.glow) { opacity: 1; }
+.walk[data-weather="rain"][data-time="morning"] :global(.glow), .walk[data-weather="fog"][data-time="morning"] :global(.glow) { opacity: .45; }
+/* the tikka house's neon hums after dark */
+.walk:is([data-time="evening"], [data-time="night"]) :global(.neon) { animation: hum 4s steps(1) infinite; }
+@keyframes hum { 0%, 86%, 92%, 100% { opacity: 1; } 88% { opacity: .45; } 90% { opacity: .85; } }
 
 .ovl { position: absolute; }
 .doorWrap { perspective: 700px; cursor: pointer; border-radius: 2px; }
@@ -94,9 +143,6 @@
 @media (max-width: 700px) { .hint { font-size: 12px; } }
 
 .veil { position: fixed; inset: 0; z-index: 55; visibility: hidden; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 55%, #fffaf0, #fbefdc 60%, #f6f1e7); }
-.welcome { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; opacity: 0; padding: 0 20px; }
-.come { font-family: var(--font-script-family), cursive; font-size: clamp(64px, 13vw, 120px); line-height: 1; color: #7a2433; }
-.urdu { display: block; margin-top: 14px; font-family: var(--font-paint), serif; font-weight: 700; font-size: clamp(30px, 6vw, 48px); line-height: 1.4; color: #24392d; }
 
 /* The sale banner: a printed flex sheet tied across the upper floor, above the name sign, moving in the breeze. */
 .board { position: absolute; z-index: 1; perspective: 40em; }
@@ -154,8 +200,10 @@
 .board:has(.marquee) .poster { box-shadow: 0 0 1.6em .2em rgba(255, 200, 110, .35), 0 .5em .8em -.3em rgba(25, 15, 5, .45), inset 0 0 0 .32em var(--accent), inset 0 0 0 .44em var(--paper), inset 0 0 0 .5em color-mix(in srgb, var(--accent) 50%, transparent); }
 .board:has(.marquee) .lit { opacity: .2 !important; }
 .board:has(.marquee) .bTitle { color: color-mix(in srgb, var(--accent) 70%, #fff); text-shadow: 0 0 .35em color-mix(in srgb, var(--accent) 60%, transparent); }
-.bCode { animation: codePulse 2.2s ease-in-out infinite; background: var(--accent); color: var(--paper); border-color: transparent; font-weight: 600; }
-@keyframes codePulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } 50% { transform: scale(1.07); box-shadow: 0 0 .8em .15em color-mix(in srgb, var(--accent) 60%, transparent); } }
+/* The pulse only scales (a glow that changes size would repaint the whole banner every frame on phones). */
+.bCode { animation: codePulse 2.2s ease-in-out infinite; background: var(--accent); color: var(--paper); border-color: transparent; font-weight: 600;
+  will-change: transform; box-shadow: 0 0 .6em .05em color-mix(in srgb, var(--accent) 45%, transparent); }
+@keyframes codePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
 
 /* "Local flex": the loud printed vinyl of a Pakistani shop front. Hot pink to orange with sunburst rays, a yellow
    border, chunky white lettering with an outline and a drop shadow, a yellow strip, and a starburst sticker with the discount. */
@@ -173,9 +221,12 @@
 .board[data-flex] .spark { color: #ffe600; text-shadow: 0 0 .4em rgba(255, 255, 255, .9); }
 .board[data-flex] .marquee i:nth-child(3n + 1) { background: radial-gradient(circle at 36% 32%, #fff 0 16%, #e6fbff 30%, #3fd4ff 72%); box-shadow: 0 0 .3em .1em rgba(90, 210, 255, .95), 0 0 .9em .25em rgba(60, 200, 255, .45); }
 .burst { position: absolute; right: -1.5em; top: -1.4em; width: 3.6em; height: 3.6em; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  color: #d4005f; background: #ffe600; filter: drop-shadow(.08em .1em 0 #6d0034);
-  clip-path: polygon(50% 0%, 59% 13%, 75% 7%, 77% 23%, 93% 25%, 87% 41%, 100% 50%, 87% 59%, 93% 75%, 77% 77%, 75% 93%, 59% 87%, 50% 100%, 41% 87%, 25% 93%, 23% 77%, 7% 75%, 13% 59%, 0% 50%, 13% 41%, 7% 25%, 23% 23%, 25% 7%, 41% 13%);
   will-change: transform; animation: burstWobble 2.6s ease-in-out infinite; }
+/* the star and its shadow are drawn once inside; only the outer box wobbles */
+.burstIn { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #d4005f; background: #ffe600; box-shadow: inset -.08em -.1em 0 rgba(109, 0, 52, .5);
+  clip-path: polygon(50% 0%, 59% 13%, 75% 7%, 77% 23%, 93% 25%, 87% 41%, 100% 50%, 87% 59%, 93% 75%, 77% 77%, 75% 93%, 59% 87%, 50% 100%, 41% 87%, 25% 93%, 23% 77%, 7% 75%, 13% 59%, 0% 50%, 13% 41%, 7% 25%, 23% 23%, 25% 7%, 41% 13%);
+}
 .burst b { font-family: var(--font-flex), Impact, sans-serif; font-weight: 400; font-size: 1.15em; line-height: .95; }
 .burst i { font-style: normal; font-family: var(--font-flex), Impact, sans-serif; font-size: .62em; letter-spacing: .08em; line-height: 1; }
 @keyframes burstWobble { 0%, 100% { transform: rotate(-12deg) scale(1); } 50% { transform: rotate(8deg) scale(1.1); } }
@@ -191,37 +242,9 @@
 .nText { position: relative; margin-top: .4em; font-size: .78em; line-height: 1.3; letter-spacing: .14em; text-transform: uppercase; font-weight: 600;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
-/* ---------- New Year ---------- */
-/* Fairy lights: three sets of bulbs fade in turn, so the strings shimmer. Only whole layers fade. */
-.twinkle { pointer-events: none; will-change: opacity; animation: twinkle 2.4s ease-in-out infinite; }
-.tw1 { animation-delay: 0s; }
-.tw2 { animation-delay: -.8s; }
-.tw3 { animation-delay: -1.6s; }
-@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
-/* Fireworks over the roofs: each one is a rocket that climbs, then fourteen sparks that fly out, fall a little and fade. */
-.fireworks { position: absolute; inset: 0 0 40%; pointer-events: none; overflow: hidden; z-index: 2; }
-.fw { position: absolute; width: 0; height: 0; }
-.fw b { position: absolute; left: -1.5px; top: 0; width: 3px; height: 14px; border-radius: 2px; background: linear-gradient(var(--c), transparent); opacity: 0;
-  animation: rise 4.8s cubic-bezier(.3, .6, .4, 1) var(--d) infinite; }
-@keyframes rise { 0% { opacity: 0; transform: translateY(45vh); } 2% { opacity: 1; } 15% { opacity: 1; transform: translateY(0); } 16%, 100% { opacity: 0; transform: translateY(0); } }
-.fw i { position: absolute; left: -1.5px; top: -9px; width: 3px; height: 18px; border-radius: 3px; background: linear-gradient(#fff, var(--c) 30%, transparent); opacity: 0;
-  animation: spark 4.8s cubic-bezier(.12, .75, .3, 1) var(--d) infinite; }
-@keyframes spark {
-  0%, 15% { opacity: 0; transform: translateY(0) rotate(var(--a)) translateY(0) scaleY(.3); }
-  17% { opacity: 1; }
-  45% { opacity: 1; transform: translateY(0) rotate(var(--a)) translateY(calc(var(--r) * -1)) scaleY(1); }
-  72% { opacity: 0; transform: translateY(4vmin) rotate(var(--a)) translateY(calc(var(--r) * -1.12)) scaleY(.5); }
-  100% { opacity: 0; transform: translateY(4vmin) rotate(var(--a)) translateY(calc(var(--r) * -1.12)) scaleY(.5); }
-}
-/* the flash where it bursts */
-.fw em { position: absolute; left: calc(var(--r) * -.9); top: calc(var(--r) * -.9); width: calc(var(--r) * 1.8); height: calc(var(--r) * 1.8); border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--c) 55%, transparent), transparent 65%); opacity: 0; animation: flash 4.8s ease-out var(--d) infinite; }
-@keyframes flash { 0%, 15% { opacity: 0; transform: scale(.2); } 18% { opacity: .9; } 40% { opacity: 0; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
-/* At night the sale banner keeps enough light to read. */
-.walk[data-festive] .lit { opacity: .35 !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cloud, .blade, .bougain, .petal, .chev, .intro, .poster, .folds, .nArrow, .twinkle, .marquee i, .sheen, .spark, .bCode, .burst { animation: none; }
+  .cloud, .blade, .bougain, .petal, .chev, .intro, .poster, .folds, .nArrow, .marquee i, .sheen, .spark, .bCode, .burst { animation: none; }
   .sheen { display: none; }
-  .petals, .fireworks { display: none; }
+  .petals { display: none; }
 }
