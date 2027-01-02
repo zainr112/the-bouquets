@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { trendingProducts } from "@/lib/trending";
@@ -29,25 +30,41 @@ function Heading({ eyebrow, title, italic, link }: { eyebrow: string; title: str
   );
 }
 
+/* The street shows as soon as the shop's settings are in; everything under it streams in behind it, so the first
+   screen never waits on the product, review and stock lookups. */
 export default async function Home() {
+  const [s, banners] = await Promise.all([getSettings(), liveBanners()]);
+  const look = s.shopLook === "gulberg" ? "gulberg" : "classic";
+  // the classic look still puts a few product photos in its windows; Gulberg draws its own
+  const windowPics = look === "classic"
+    ? await db.product.findMany({ where: { active: true, image: { not: null } }, select: { image: true, type: true }, orderBy: [{ trending: "desc" }, { updatedAt: "desc" }], take: 40 })
+    : [];
+  const pics = windowPics.flatMap((p) => (p.image ? [{ image: p.image, type: p.type }] : []));
+  const art = streetArt(pics, look);
+  return (
+    <>
+      {/* Landing: the vintage shop front you walk into */}
+      <ShopFront art={art} notice={s.announcement} whatsapp={s.whatsapp} look={look} timeMode={s.streetTime} weatherMode={s.streetWeather} banners={banners.map(({ id, title, subtitle, code, link, theme }) => ({ id, title, subtitle, code, link, theme }))} />
+      <Suspense fallback={<div className="min-h-[60vh]" />}>
+        <Below s={s} />
+      </Suspense>
+    </>
+  );
+}
+
+async function Below({ s }: { s: Awaited<ReturnType<typeof getSettings>> }) {
   const stall = await getStall();
-  const [trending, s, reviews, byType, hot, photos, shops, windowPics, banners, favours] = await Promise.all([
+  const [trending, reviews, byType, hot, photos, shops, favours] = await Promise.all([
     stall.shelf.length
       ? db.product.findMany({ where: { active: true, id: { in: stall.shelf } }, select: cardSelect }).then((ps) => stall.shelf.map((id) => ps.find((p) => p.id === id)).filter((p) => !!p))
       : trendingProducts(4),
-    getSettings(),
     db.review.findMany({ where: { visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true, name: true, rating: true, text: true, when: true } }),
     db.product.groupBy({ by: ["type"], where: { active: true }, _min: { price: true }, _count: true }),
     trendingProducts(8),
     db.customerPhoto.findMany({ where: { visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 16, select: { id: true, image: true, caption: true } }),
     shopShelves(),
-    // Photos for the shop windows and shelves: trending first, then the newest.
-    db.product.findMany({ where: { active: true, image: { not: null } }, select: { image: true, type: true }, orderBy: [{ trending: "desc" }, { updatedAt: "desc" }], take: 40 }),
-    liveBanners(),
     db.product.findMany({ where: { active: true, type: "FAVOURS" }, select: cardSelect, orderBy: [{ trending: "desc" }, { createdAt: "asc" }], take: 4 }),
   ]);
-  const pics = windowPics.flatMap((p) => (p.image ? [{ image: p.image, type: p.type }] : []));
-  const art = streetArt(pics, s.shopLook === "gulberg" ? "gulberg" : "classic");
   // On the home page, show only what can be picked up today: branches with nothing on the shelf, and sold-out pieces, stay off.
   const shopsWithStock = shops.map((x) => ({ ...x, items: x.items.filter((i) => i.available) })).filter((x) => x.items.length);
   const showReviews = reviews.length > 0 || photos.length > 0 || !!s.googleReviewsUrl;
@@ -67,9 +84,6 @@ export default async function Home() {
 
   return (
     <>
-      {/* Landing: the vintage shop front you walk into */}
-      <ShopFront art={art} notice={s.announcement} whatsapp={s.whatsapp} look={s.shopLook === "gulberg" ? "gulberg" : "classic"} timeMode={s.streetTime} weatherMode={s.streetWeather} banners={banners.map(({ id, title, subtitle, code, link, theme }) => ({ id, title, subtitle, code, link, theme }))} />
-
       {/* Trending, right after the landing section */}
       {hot.length > 0 && (
         <section id="trending" className="scroll-mt-24 container-x pt-20 pb-4 md:pt-28">

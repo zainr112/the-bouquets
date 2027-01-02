@@ -40,10 +40,10 @@ export function BouquetMark({ className = "" }: { className?: string }) {
   );
 }
 
-/** Shown while a store page loads. */
+/** Shown while a store page loads. It stays hidden for the first half second, so a quick load never flashes it. */
 export default function BouquetLoader({ label = "Wrapping your page" }: { label?: string }) {
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 py-20" role="status" aria-live="polite">
+    <div className="tb-loader flex min-h-[60vh] flex-col items-center justify-center gap-3 py-20" role="status" aria-live="polite">
       <BouquetMark className="h-36 w-28" />
       <p className="font-script text-[28px] leading-none text-rose-700">
         {label}<span className="tb-dots" aria-hidden><span>.</span><span>.</span><span>.</span></span>
