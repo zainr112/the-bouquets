@@ -1,19 +1,19 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { BannerData } from "./SaleBanner";
 import { cameFromInstagram, forVisitor } from "./audience";
 import { waLink } from "@/lib/format";
 import { Anton, Caveat, Mirza } from "next/font/google";
-import { sceneWithPictures, shopArt, type Pic } from "./shopfront-art";
-import { gulbergArt, GULBERG } from "./gulberg-art";
+import { GULBERG } from "./gulberg-geo";
+import type { StreetArt } from "./street-art";
 import GulbergLife from "./GulbergLife";
 import s from "./ShopFront.module.css";
 
-const paint = Mirza({ subsets: ["arabic", "latin"], weight: ["600", "700"], variable: "--font-paint", display: "swap" });
-const flexFont = Anton({ subsets: ["latin"], weight: "400", variable: "--font-flex", display: "swap" });
-const hand = Caveat({ subsets: ["latin"], weight: ["700"], variable: "--font-hand", display: "swap" });
+const paint = Mirza({ subsets: ["arabic", "latin"], weight: ["600", "700"], variable: "--font-paint", display: "swap", preload: false });
+const flexFont = Anton({ subsets: ["latin"], weight: "400", variable: "--font-flex", display: "swap", preload: false });
+const hand = Caveat({ subsets: ["latin"], weight: ["700"], variable: "--font-hand", display: "swap", preload: false });
 
 type Time = "morning" | "evening" | "night";
 export type Look = "classic" | "gulberg";
@@ -121,14 +121,10 @@ const POSTER: Record<string, { paper: string; ink: string; accent: string }> = {
   flex: { paper: "#e6007e", ink: "#ffffff", accent: "#ffe600" },
 };
 
-export default function ShopFront({ pics, banners: all = [], notice = "", whatsapp = "", look = "classic", timeMode = "auto", weatherMode = "auto" }: {
-  pics: Pic[]; banners?: BannerData[]; notice?: string; whatsapp?: string; look?: Look; timeMode?: string; weatherMode?: string;
+export default function ShopFront({ art, banners: all = [], notice = "", whatsapp = "", look = "classic", timeMode = "auto", weatherMode = "auto" }: {
+  art: StreetArt; banners?: BannerData[]; notice?: string; whatsapp?: string; look?: Look; timeMode?: string; weatherMode?: string;
 }) {
-  // the unchanging street comes from cached picture files (written by scripts/street.ts at build time)
-  const art = useMemo(() => {
-    if (look === "gulberg") { const a = gulbergArt(pics); return { scene: sceneWithPictures(a.scene, GULBERG.box), door: a.door, blade: a.blade, bougain: "", trees: a.trees }; }
-    const a = shopArt(pics); return { ...a, scene: sceneWithPictures(a.scene), trees: [] as string[] };
-  }, [pics, look]);
+  // the street arrives already drawn (see street-art.ts); its unchanging stretches are cached picture files from scripts/street.ts
   const G = GEO[look] ?? GEO.classic;
   const geo = useRef(G);
   geo.current = G;

@@ -10,9 +10,9 @@ import type { CardProduct } from "./ProductCard";
 import type { StallConfig } from "@/lib/stall";
 import s from "./FlowerCart.module.css";
 
-const urdu = Gulzar({ subsets: ["arabic"], weight: "400", variable: "--font-urdu", display: "swap" });
-const paint = Mirza({ subsets: ["arabic", "latin"], weight: ["600", "700"], variable: "--font-paint", display: "swap" });
-const hand = Caveat({ subsets: ["latin"], weight: ["700"], variable: "--font-hand", display: "swap" });
+const urdu = Gulzar({ subsets: ["arabic"], weight: "400", variable: "--font-urdu", display: "swap", preload: false });
+const paint = Mirza({ subsets: ["arabic", "latin"], weight: ["600", "700"], variable: "--font-paint", display: "swap", preload: false });
+const hand = Caveat({ subsets: ["latin"], weight: ["700"], variable: "--font-hand", display: "swap", preload: false });
 
 const num = (n: number) => n.toLocaleString("en-US");
 /** Rounded so the server and the browser draw exactly the same numbers. */

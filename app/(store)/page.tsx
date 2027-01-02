@@ -7,6 +7,7 @@ import { cardSelect } from "@/lib/queries";
 import { rs, waLink, FAVOUR_MIN } from "@/lib/format";
 import FlowerCart from "@/components/store/FlowerCart";
 import ShopFront from "@/components/store/ShopFront";
+import { streetArt } from "@/components/store/street-art";
 import { liveBanners } from "@/lib/marketing";
 import ShopStock from "@/components/store/ShopStock";
 import { shopShelves } from "@/lib/finance";
@@ -46,6 +47,7 @@ export default async function Home() {
     db.product.findMany({ where: { active: true, type: "FAVOURS" }, select: cardSelect, orderBy: [{ trending: "desc" }, { createdAt: "asc" }], take: 4 }),
   ]);
   const pics = windowPics.flatMap((p) => (p.image ? [{ image: p.image, type: p.type }] : []));
+  const art = streetArt(pics, s.shopLook === "gulberg" ? "gulberg" : "classic");
   // On the home page, show only what can be picked up today: branches with nothing on the shelf, and sold-out pieces, stay off.
   const shopsWithStock = shops.map((x) => ({ ...x, items: x.items.filter((i) => i.available) })).filter((x) => x.items.length);
   const showReviews = reviews.length > 0 || photos.length > 0 || !!s.googleReviewsUrl;
@@ -66,7 +68,7 @@ export default async function Home() {
   return (
     <>
       {/* Landing: the vintage shop front you walk into */}
-      <ShopFront pics={pics} notice={s.announcement} whatsapp={s.whatsapp} look={s.shopLook === "gulberg" ? "gulberg" : "classic"} timeMode={s.streetTime} weatherMode={s.streetWeather} banners={banners.map(({ id, title, subtitle, code, link, theme }) => ({ id, title, subtitle, code, link, theme }))} />
+      <ShopFront art={art} notice={s.announcement} whatsapp={s.whatsapp} look={s.shopLook === "gulberg" ? "gulberg" : "classic"} timeMode={s.streetTime} weatherMode={s.streetWeather} banners={banners.map(({ id, title, subtitle, code, link, theme }) => ({ id, title, subtitle, code, link, theme }))} />
 
       {/* Trending, right after the landing section */}
       {hot.length > 0 && (

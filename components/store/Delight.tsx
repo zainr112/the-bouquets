@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bloom } from "./Doodles";
 import { Mirza } from "next/font/google";
 
-const urdu = Mirza({ subsets: ["arabic"], weight: ["400", "700"], variable: "--font-urdu-hello", display: "swap" });
+const urdu = Mirza({ subsets: ["arabic"], weight: ["400", "700"], variable: "--font-urdu-hello", display: "swap", preload: false });
 
 const PETALS = ["#eba7ab", "#d9767d", "#f1cd6b", "#f4c6c2", "#c4545b"];
 const CLICKABLE = "a, button, summary, select, label, [role=button]";
