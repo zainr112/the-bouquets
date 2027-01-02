@@ -135,7 +135,7 @@ export const LAHORE_AREAS = [
 ];
 
 /** Widths the /uploads route can resize product photos to (see app/uploads/[file]/route.ts). */
-export const PHOTO_WIDTHS = [400, 800, 1200] as const;
+export const PHOTO_WIDTHS = [400, 600, 800, 1200] as const;
 
 /** A resized copy of an uploaded photo; any other image is returned as it is. */
 export function sized(src: string, width: (typeof PHOTO_WIDTHS)[number]) {

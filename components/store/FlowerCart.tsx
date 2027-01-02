@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SEASONS, type Season } from "@/lib/seasons";
 import { Caveat, Gulzar, Mirza } from "next/font/google";
 import { useCart } from "@/lib/cart";
@@ -156,6 +156,17 @@ function CartItem({ p, label }: { p: CardProduct; label: string }) {
 
 export default function FlowerCart({ products, config: c, season = null }: { products: CardProduct[]; config: StallConfig; season?: Season | null }) {
   const [swinging, setSwinging] = useState(false);
+  // The Urdu lettering's font is large (about 190 KB), so it is only asked for when the cart comes near the screen,
+  // not while the first screen is still loading.
+  const box = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || near) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "600px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onRing = () => {
     ring();
@@ -170,7 +181,7 @@ export default function FlowerCart({ products, config: c, season = null }: { pro
   const accent = "ریڑھی";
 
   return (
-    <div className={`${s.wrap} ${urdu.variable} ${paint.variable} ${hand.variable}`} data-season={season ?? undefined}>
+    <div ref={box} className={`${s.wrap} ${near ? urdu.variable : ""} ${paint.variable} ${hand.variable}`} data-season={season ?? undefined}>
       {c.title && (
         <h2 className={`${s.head} ${s.paint}`}>
           {c.title.split(accent).flatMap((part, i) => (i ? [<span key={i}>{accent}</span>, part] : [part]))}
