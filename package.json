@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "opennextjs-cloudflare build",
-    "build:next": "npm run cf-typegen && prisma generate && next build",
+    "build:next": "npm run cf-typegen && prisma generate && npm run street && next build",
     "start": "next start",
     "preview": "npm run build && opennextjs-cloudflare preview",
     "deploy": "npm run build && opennextjs-cloudflare deploy",
@@ -17,7 +17,9 @@
     "db:seed:local": "wrangler d1 execute the-bouquets --local --file prisma/seed.sql",
     "db:seed:remote": "wrangler d1 execute the-bouquets --remote --file prisma/seed.sql",
     "setup": "npm run db:migrate:local && npm run db:seed:local",
-    "db:migration:new": "bash scripts/new-migration.sh"
+    "db:migration:new": "bash scripts/new-migration.sh",
+    "street": "tsx scripts/street.ts",
+    "predev": "npm run street"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.19",

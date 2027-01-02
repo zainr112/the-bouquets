@@ -5,6 +5,67 @@ import { sized } from "@/lib/format";
 export type Pic = { image: string; type: string };
 type Stop = [number, string, number?];
 
+const LIGHT_MARK = "<!--light-->";
+
+/** Cheap, stable hash of a string (FNV-1a), used to name the cached street pictures. */
+export function hashOf(str: string) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+}
+
+/** The area every street picture covers, in scene units (the same box the light tints use). */
+export const STREET_BOX = { x: -400, y: -500, w: 2400, h: 1500 };
+
+/** Bits of the street that must stay live in the page: product photos in the windows, glows that follow the
+ *  time of day, and lettering that uses the site's fonts (a picture file can't load them). */
+const LIVE = /<image |<text|class="|var\(--/;
+
+export type StreetPart = { live: string } | { file: string; svg: string };
+
+/** Splits the scene so the unchanging drawing (walls, bricks, cobbles, people...) can be served as a few cached
+ *  picture files instead of thousands of shapes in the page; the browser paints a picture far faster.
+ *  It cuts only between top-level shapes and groups, and a group holding anything live stays live whole. */
+export function splitStreet(scene: string): { defs: string; parts: StreetPart[]; light: string } {
+  const defs = scene.slice(0, scene.indexOf("</defs>") + 7);
+  const at = scene.indexOf(LIGHT_MARK);
+  const drawn = scene.slice(defs.length, at), light = scene.slice(at + LIGHT_MARK.length);
+  const items: string[] = [];
+  let depth = 0, start = 0;
+  for (const m of drawn.matchAll(/<(\/?)[a-zA-Z][^>]*?(\/?)>/g)) {
+    if (m[1]) depth--;
+    else if (!m[2]) depth++;
+    if (depth === 0) {
+      items.push(drawn.slice(start, m.index! + m[0].length));
+      start = m.index! + m[0].length;
+    }
+  }
+  if (start < drawn.length) items.push(drawn.slice(start));
+  const parts: StreetPart[] = [];
+  let pending = "";
+  const flush = () => {
+    if (!pending) return;
+    // small stretches are not worth a file of their own
+    if (pending.length < 6000) parts.push({ live: pending });
+    else parts.push({ file: `/street/${hashOf(defs + pending)}.svg`, svg: pending });
+    pending = "";
+  };
+  for (const it of items) {
+    if (LIVE.test(it)) {
+      flush();
+      parts.push({ live: it });
+    } else pending += it;
+  }
+  flush();
+  return { defs, parts, light };
+}
+
+/** A street picture file: the shared gradients plus one stretch of drawing, in scene coordinates. */
+export function streetFile(defs: string, svg: string) {
+  const b = STREET_BOX;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" width="${b.w}" height="${b.h}">${defs}${svg}</svg>`;
+}
+
 export function shopArt(P: Pic[]) {
   // The shop windows and shelves show small photos, so use the 400-pixel copy (see the /uploads route).
   const pic = (x: Pic) => sized(x.image, 400).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -20,6 +81,7 @@ export function shopArt(P: Pic[]) {
   };
   const r1 = (n: number) => Math.round(n * 10) / 10;
   const pick = <T>(a: T[]): T => a[(rnd() * a.length) | 0];
+  const LAMPS = [412, 1194], LAMP_TOP = 338, LAMP_BASE = 858;
 
   /* ---------- gradients ---------- */
   const lg = (id: string, stops: Stop[], x2 = 0, y2 = 1) =>
@@ -158,6 +220,32 @@ export function shopArt(P: Pic[]) {
       [0, "#7a4a2a"],
       [1, "#4a2a16"],
     ]),
+    // fascia: deep bottle green lacquer, a touch lighter at the top where the light catches it
+    lg("gFascia", [
+      [0, "#27473a"],
+      [0.55, "#1c3529"],
+      [1, "#142a20"],
+    ]),
+    lg("gAlu", [
+      [0, "#e9e6df"],
+      [0.5, "#b9b4aa"],
+      [1, "#d8d4cc"],
+    ]),
+    // street lamp light falling to the pavement
+    lg("gCone", [
+      [0, "#ffe2a0", 0.55],
+      [1, "#ffcf7a", 0],
+    ]),
+    rg(
+      "gLitWin",
+      [
+        [0, "#ffe7a8"],
+        [0.7, "#f6b968"],
+        [1, "#d98c45"],
+      ],
+      0.5,
+      0.35,
+    ),
     rg("gWarm", [
       [0, "#ffd690", 0.95],
       [0.45, "#ffb35c", 0.38],
@@ -252,6 +340,23 @@ export function shopArt(P: Pic[]) {
   /* ---------- helpers ---------- */
   const rect = (x: number, y: number, w: number, h: number, f: string, extra = "") =>
     `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" fill="${f}" ${extra}/>`;
+  /** A cast-iron street lamp: plinth, fluted post, scroll brackets and a four-pane lantern. Its light is added with the glows. */
+  const streetLamp = (x: number) => {
+    const t = LAMP_TOP, b = LAMP_BASE;
+    let o = `<ellipse cx="${x + 6}" cy="${b}" rx="34" ry="6" fill="rgba(30,18,8,.4)"/>`;
+    o += rect(x - 17, b - 32, 34, 32, "url(#gIron)") + rect(x - 20, b - 36, 40, 6, "#151514") + rect(x - 12, b - 52, 24, 16, "url(#gIron)");
+    o += `<path d="M${x - 6} ${b - 52} L${x - 3.6} ${t + 86} H${x + 3.6} L${x + 6} ${b - 52} Z" fill="url(#gIron)"/>`;
+    o += `<path d="M${x - 1.5} ${b - 60} V${t + 96}" stroke="rgba(255,255,255,.12)" stroke-width="1"/>`;
+    for (const y of [b - 140, t + 150, t + 86]) o += rect(x - 6.5, y, 13, 5, "#141413");
+    o += `<path d="M${x} ${t + 92} c-4 -14 -22 -10 -20 2 c1 7 9 7 9 1" stroke="#141413" stroke-width="2.6" fill="none"/>`;
+    o += `<path d="M${x} ${t + 92} c4 -14 22 -10 20 2 c-1 7 -9 7 -9 1" stroke="#141413" stroke-width="2.6" fill="none"/>`;
+    o += `<path d="M${x - 12} ${t + 80} h24 l-4 6 h-16z" fill="#141413"/>`;
+    o += `<path d="M${x - 17} ${t + 30} h34 l-5 50 h-24z" fill="#fbe7b4" stroke="#141413" stroke-width="3"/>`;
+    o += `<path d="M${x} ${t + 30} v50 M${x - 15} ${t + 52} h30" stroke="#141413" stroke-width="1.4"/>`;
+    o += `<circle cx="${x}" cy="${t + 56}" r="6" fill="#fff9e4"/>`;
+    o += `<path d="M${x - 24} ${t + 31} h48 l-12 -17 h-24z" fill="#161615"/><path d="M${x - 8} ${t + 14} l8 -10 l8 10z" fill="#161615"/><circle cx="${x}" cy="${t + 1}" r="3.5" fill="#161615"/>`;
+    return o;
+  };
   function flowers(cx: number, by: number, w: number, h: number, kinds: string[], n: number) {
     let s = "",
       heads = "",
@@ -276,8 +381,9 @@ export function shopArt(P: Pic[]) {
     return s + leaves + heads;
   }
   function img(x: number, y: number, w: number, h: number, p: Pic | undefined, frame = "#fff") {
-    if (!p) return "";
-    return `<rect x="${r1(x - 2)}" y="${r1(y - 2)}" width="${r1(w + 4)}" height="${r1(h + 4)}" fill="${frame}" rx="1"/><image href="${pic(p)}" x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" preserveAspectRatio="xMidYMid slice"/>`;
+    // always a group, even when empty, so the street splits the same way whatever photos there are (see splitStreet)
+    if (!p) return `<g class="pic"></g>`;
+    return `<g class="pic"><rect x="${r1(x - 2)}" y="${r1(y - 2)}" width="${r1(w + 4)}" height="${r1(h + 4)}" fill="${frame}" rx="1"/><image href="${pic(p)}" x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" preserveAspectRatio="xMidYMid slice"/></g>`;
   }
 
   let S = `<defs>${defs}</defs>`;
@@ -413,21 +519,12 @@ export function shopArt(P: Pic[]) {
     S += `<ellipse cx="${r1(x + 6)}" cy="${r1(y + 4)}" rx="9" ry="3.4" fill="#5d8a40" transform="rotate(${r1(rnd() * 60 - 30)} ${r1(x + 6)} ${r1(y + 4)})"/>`;
   }
 
-  /* ---------- fascia and gilded sign ---------- */
-  S += rect(458, 318, 684, 12, "#efe5d2") + rect(458, 330, 684, 4, "#ad9a78") + rect(464, 334, 672, 6, "#d9cbb0");
-  S += rect(484, 340, 632, 80, "url(#gWood)") + `<rect x="484" y="340" width="632" height="80" fill="none" stroke="#0f1c14" stroke-width="3"/>`;
-  S += `<rect x="493" y="348" width="614" height="64" fill="none" stroke="url(#gGoldH)" stroke-width="2"/><rect x="498" y="353" width="604" height="54" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/>`;
-  S += rect(484, 340, 632, 14, "url(#gCast)");
-  const signText = (dx: number, dy: number, fill: string, extra = "") =>
-    `<text x="${800 + dx}" y="${392 + dy}" text-anchor="middle" style="font-family:var(--font-serif)" font-weight="600" font-size="50" letter-spacing="9" fill="${fill}" ${extra}>THE BOUQUETS</text>`;
-  S += signText(2, 3, "#08120c") + signText(-1, -1, "rgba(255,240,200,.35)") + signText(0, 0, "url(#gGold)", 'stroke="#6d4a17" stroke-width=".6"');
-  S += `<text x="800" y="408" text-anchor="middle" style="font-family:var(--font-sans-family)" font-size="10.5" letter-spacing="5" fill="#e4c983">FLOWERS · CAKES · GIFTS · LAHORE</text>`;
-  for (const sx of [530, 1070])
-    S += `<g fill="url(#gGold)"><circle cx="${sx}" cy="380" r="4"/><path d="M${sx - 18} 380 q9 -10 18 0 q9 10 18 0" stroke="url(#gGold)" stroke-width="2" fill="none"/></g>`;
-
-  // little gooseneck lamps that light the sign
-  for (const lx of [600, 800, 1000])
-    S += `<path d="M${lx} 318 v-14 q0 -10 12 -10 h6" stroke="#141414" stroke-width="2.5" fill="none"/><path d="M${lx + 12} 288 l14 0 l6 12 l-26 0z" fill="#1a1a18"/><ellipse cx="${lx + 19}" cy="300" rx="13" ry="2" fill="#f6e3a8"/>`;
+  /* ---------- fascia: a modern light board ---------- */
+  // A matte box sign in a slim aluminium frame, like a mall shop front. The lit script letters are drawn
+  // later, above the evening and night tints, so they stay bright when the street goes dark.
+  S += rect(458, 318, 684, 12, "#efe5d2") + rect(458, 330, 684, 4, "#ad9a78");
+  S += rect(472, 332, 656, 94, "#0f1f17") + rect(474, 334, 652, 90, "url(#gGoldH)") + rect(478, 338, 644, 82, "url(#gFascia)");
+  S += rect(478, 338, 644, 3, "rgba(255,255,255,.10)") + rect(478, 414, 644, 6, "rgba(0,0,0,.22)");
   /* ---------- shopfront ---------- */
   S += rect(470, 420, 660, 370, "url(#gWood)");
   // windows
@@ -438,7 +535,7 @@ export function shopArt(P: Pic[]) {
   for (const [wx, word, top, low] of WIN) {
     const W = 198;
     S += rect(wx - 8, 520, W + 16, 226, "#16261c") + rect(wx - 4, 524, W + 8, 218, "#3c5d4a");
-    S += `<g>` + rect(wx, 528, W, 210, "url(#gInt)");
+    S += `<g class="win">` + rect(wx, 528, W, 210, "url(#gInt)");
     S += `<ellipse cx="${wx + W / 2}" cy="560" rx="120" ry="70" fill="url(#gWarm)" opacity=".55"/>`;
     S += rect(wx, 642, W, 6, "#9b6a3e") + rect(wx, 648, W, 5, "rgba(0,0,0,.35)");
     top.forEach((p, i) => (S += img(wx + 16 + i * 60, 580, 46, 58, p)));
@@ -528,9 +625,8 @@ export function shopArt(P: Pic[]) {
 
   /* ---------- street things ---------- */
   const shadow = (cx: number, cy: number, rx: number, ry = 6) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="rgba(30,18,8,.35)"/>`;
-  // lamp post
-  S += shadow(1330, 832, 30) + rect(1316, 806, 28, 26, "url(#gIron)") + rect(1320, 796, 20, 12, "url(#gIron)") + rect(1325, 440, 10, 360, "url(#gIron)");
-  S += `<path d="M1312 380 h36 l-6 62 h-24z" fill="#fbe3a6" stroke="#121212" stroke-width="3"/><path d="M1330 380 v62" stroke="#121212" stroke-width="1.5"/><path d="M1302 382 h56 l-10 -14 h-36z" fill="#151515"/><circle cx="1330" cy="362" r="5" fill="#151515"/><rect x="1316" y="442" width="28" height="6" fill="#151515"/>`;
+  // street lamps on both sides of the shop, at the kerb
+  for (const lx of LAMPS) S += streetLamp(lx);
   // topiary in terracotta pots by the door
   for (const px of [708, 892]) {
     S +=
@@ -741,22 +837,45 @@ export function shopArt(P: Pic[]) {
     extra: `<path d="M-27 -100 q-6 18 -2 34" stroke="#c8173a" stroke-width="5" stroke-dasharray="3 2" fill="none"/>`,
   });
 
+  // everything above is the street itself; the light layers below change with the time of day
+  S += LIGHT_MARK;
   /* ---------- light: sun rake, evening and night tints, glows ---------- */
   S += `<rect class="sunrake" x="-400" y="-500" width="2400" height="1500" fill="url(#gRake)" clip-path="url(#cBuilt)"/>`;
   S += `<rect class="ovW" x="-400" y="-500" width="2400" height="1500" fill="#f0904e" fill-opacity=".24" clip-path="url(#cBuilt)"/>`;
-  S += `<rect class="ovN" x="-400" y="-500" width="2400" height="1500" fill="#0f1534" fill-opacity=".7" clip-path="url(#cBuilt)"/>`;
-  S +=
-    `<g class="litsign">` +
-    signText(0, 0, "url(#gGold)", 'stroke="#6d4a17" stroke-width=".6"') +
-    `<text x="800" y="408" text-anchor="middle" style="font-family:var(--font-sans-family)" font-size="10.5" letter-spacing="5" fill="#e4c983">FLOWERS · CAKES · GIFTS · LAHORE</text></g>`;
+  S += `<rect class="ovN" x="-400" y="-500" width="2400" height="1500" fill="#16204a" fill-opacity=".6" clip-path="url(#cBuilt)"/>`;
+  // The name alone, in raised brass letters: a clean geometric face with real depth (an extruded return), a soft cast
+  // shadow by day and a warm halo behind the letters after dark. Above the tints, so it always reads.
+  const word = (extra: string) =>
+    `<text x="800" y="395" text-anchor="middle" style="font-family:var(--font-sans-family)" font-weight="500" font-size="46" letter-spacing="17" ${extra}>THE BOUQUETS</text>`;
+  let depth = "";
+  for (let k = 3; k >= 1; k--) depth += word(`fill="${k === 1 ? "#7a5521" : "#4d3310"}" transform="translate(${k * 0.7} ${k * 0.9})"`);
+  S += `<g class="lightboard"><defs>` +
+    `<linearGradient id="gBrass" gradientUnits="userSpaceOnUse" x1="0" y1="361" x2="0" y2="395"><stop offset="0" stop-color="#fff1c4"/><stop offset=".35" stop-color="#e3bd6c"/><stop offset=".58" stop-color="#a8762a"/><stop offset=".8" stop-color="#e9c77a"/><stop offset="1" stop-color="#b3832f"/></linearGradient>` +
+    `<filter id="fLb" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="8"/></filter>` +
+    `<filter id="fLs" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>` +
+    `<g class="lbGlow">${word('fill="#ffd98a" filter="url(#fLb)"')}${word('fill="#ffe7b0" filter="url(#fLb)" opacity=".7"')}</g>` +
+    `<g class="lbShadow">${word('fill="rgba(0,0,0,.55)" filter="url(#fLs)" transform="translate(3 5)"')}</g>` +
+    depth +
+    word('fill="url(#gBrass)" stroke="rgba(255,246,214,.5)" stroke-width=".4"') + `</g>`;
+  // windows with a lamp on inside, lit after dark so the street looks lived in
+  S += `<g class="litwin">`;
+  const lit = (x: number, y: number, w: number, h: number) =>
+    rect(x, y, w, h, "url(#gLitWin)") + rect(x + w / 2 - 2, y, 4, h, "rgba(60,40,20,.55)");
+  for (const wx of [-230, 260]) S += lit(wx + 8, 132, 94, 164) + rect(wx + 8, 210, 94, 4, "rgba(60,40,20,.55)");
+  for (const wx of [1230, 1710]) S += lit(wx + 7, 203, 86, 146);
+  S += lit(718, 104, 164, 152) + `<path d="M718 104 h70 v152 q-22 -40 -14 -90 q4 -36 -56 -62z" fill="#fff2d6" opacity=".55"/><path d="M882 104 h-70 v152 q22 -40 14 -90 q-4 -36 56 -62z" fill="#fff2d6" opacity=".55"/>`;
+  S += lit(1598, 588, 174, 164) + `</g>`;
   S += `<g class="glow">`;
   for (const [wx] of WIN)
     S += `<ellipse cx="${wx + 99}" cy="640" rx="150" ry="140" fill="url(#gWarm)"/><ellipse cx="${wx + 99}" cy="822" rx="150" ry="22" fill="url(#gWarm)" opacity=".7"/>`;
   S += `<ellipse cx="800" cy="640" rx="110" ry="170" fill="url(#gWarm)" opacity=".8"/><ellipse cx="800" cy="180" rx="130" ry="110" fill="url(#gWarm)" opacity=".7"/>`;
-  S += `<circle cx="1330" cy="410" r="190" fill="url(#gWarm)"/><ellipse cx="1330" cy="840" rx="170" ry="28" fill="url(#gWarm)" opacity=".8"/><circle cx="445" cy="508" r="80" fill="url(#gWarm)"/>`;
+  S += `<circle cx="445" cy="508" r="80" fill="url(#gWarm)"/>`;
+  // each street lamp: a halo round the lantern, a soft cone of light and a pool on the pavement
+  for (const lx of LAMPS)
+    S += `<path d="M${lx - 14} ${LAMP_TOP + 80} L${lx - 95} ${LAMP_BASE} H${lx + 95} L${lx + 14} ${LAMP_TOP + 80} Z" fill="url(#gCone)" opacity=".7"/>` +
+      `<circle cx="${lx}" cy="${LAMP_TOP + 56}" r="120" fill="url(#gWarm)"/><ellipse cx="${lx}" cy="${LAMP_BASE - 4}" rx="130" ry="20" fill="url(#gWarm)" opacity=".85"/>`;
   for (const [x, y] of bulbs) S += `<circle cx="${x}" cy="${y}" r="16" fill="url(#gWarm)"/>`;
   S += `<ellipse cx="1685" cy="670" rx="110" ry="100" fill="url(#gWarm)" opacity=".45"/>`;
-  for (const lx of [619, 819, 1019]) S += `<ellipse cx="${lx}" cy="372" rx="120" ry="52" fill="url(#gWarm)" opacity=".45"/>`;
   S += `</g>`;
   const scene = S;
 
@@ -866,4 +985,15 @@ ${rg("dGl", [
   }
 
   return { scene, door, blade, bougain: b };
+}
+
+/** The scene as the page draws it: the unchanging stretches as cached picture files, the rest inline. */
+export function sceneWithPictures(scene: string) {
+  const { defs, parts, light } = splitStreet(scene);
+  const b = STREET_BOX;
+  return (
+    defs +
+    parts.map((p) => ("live" in p ? p.live : `<image href="${p.file}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/>`)).join("") +
+    light
+  );
 }

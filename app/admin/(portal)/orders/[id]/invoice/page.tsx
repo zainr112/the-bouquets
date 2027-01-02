@@ -14,6 +14,13 @@ import PrintButton from "@/components/admin/PrintButton";
 import SendInvoicePdf from "@/components/admin/SendInvoicePdf";
 import { PAY_LABEL } from "@/lib/order-options";
 
+/** The page title is also the file name when the receipt is saved as a PDF. */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const o = await db.order.findUnique({ where: { id }, select: { code: true, customerName: true } });
+  return { title: { absolute: o ? `Order receipt INV-${o.code} - ${o.customerName}` : "Order receipt" } };
+}
+
 export default async function OrderInvoice({ params, searchParams }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ saved?: string; delivered?: string }>;
