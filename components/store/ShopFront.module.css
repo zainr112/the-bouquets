@@ -20,7 +20,14 @@
   .phoneBar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 22px; background: linear-gradient(to bottom, rgba(36, 57, 45, 0), #24392d); pointer-events: none; }
   .hint { bottom: 30px; }
   .deskShop { display: none !important; }
+  /* keep the first screen calm on phones: no notice board over the window, a short hint, fewer petals */
+  .notice, .chev { display: none !important; }
+  .pillLong { display: none; }
+  .pillShort { display: inline; }
+  .pill { padding: 8px 14px; }
+  .petal:nth-child(n + 4) { display: none; }
 }
+.pillShort { display: none; }
 /* A fade only: scaling the whole street while it is first painted made phones stutter on arrival. */
 .intro { position: absolute; inset: 0; animation: arrive .9s ease-out both; }
 @keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
@@ -49,18 +56,23 @@
 @keyframes drift { from { transform: translateX(-380px); } to { transform: translateX(calc(100vw + 380px)); } }
 
 .scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.walk :global(.ovW), .walk :global(.ovN), .walk :global(.glow), .walk :global(.sunrake), .walk :global(.litsign) { transition: opacity 1.2s; }
-.walk :global(.ovW), .walk :global(.ovN), .walk :global(.litsign) { opacity: 0; }
+.walk :global(.ovW), .walk :global(.ovN), .walk :global(.glow), .walk :global(.sunrake), .walk :global(.lbGlow), .walk :global(.lbShadow) { transition: opacity 1.2s; }
+.walk :global(.ovW), .walk :global(.ovN) { opacity: 0; }
+/* the light board: by day a faint halo and a soft shadow; after dark the letters glow */
+.walk :global(.lbGlow) { opacity: .15; }
+.walk :global(.lbShadow) { opacity: .7; }
 .walk :global(.glow) { opacity: .08; }
 .walk :global(.sunrake) { opacity: .35; }
 .walk[data-time="evening"] :global(.ovW) { opacity: 1; }
 .walk[data-time="evening"] :global(.glow) { opacity: .7; }
 .walk[data-time="evening"] :global(.sunrake) { opacity: .5; }
-.walk[data-time="evening"] :global(.litsign) { opacity: .3; }
+.walk[data-time="evening"] :global(.lbGlow) { opacity: .6; }
+.walk[data-time="evening"] :global(.lbShadow) { opacity: .3; }
 .walk[data-time="night"] :global(.ovN) { opacity: 1; }
 .walk[data-time="night"] :global(.glow) { opacity: 1; }
 .walk[data-time="night"] :global(.sunrake) { opacity: 0; }
-.walk[data-time="night"] :global(.litsign) { opacity: .92; }
+.walk[data-time="night"] :global(.lbGlow) { opacity: 1; }
+.walk[data-time="night"] :global(.lbShadow) { opacity: 0; }
 
 .ovl { position: absolute; }
 .doorWrap { perspective: 700px; cursor: pointer; border-radius: 2px; }
@@ -95,9 +107,6 @@
 @media (max-width: 700px) { .hint { font-size: 12px; } }
 
 .veil { position: fixed; inset: 0; z-index: 55; visibility: hidden; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 55%, #fffaf0, #fbefdc 60%, #f6f1e7); }
-.welcome { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; opacity: 0; padding: 0 20px; }
-.come { font-family: var(--font-script-family), cursive; font-size: clamp(64px, 13vw, 120px); line-height: 1; color: #7a2433; }
-.urdu { display: block; margin-top: 14px; font-family: var(--font-paint), serif; font-weight: 700; font-size: clamp(30px, 6vw, 48px); line-height: 1.4; color: #24392d; }
 
 /* The sale banner: a printed flex sheet tied across the upper floor, above the name sign, moving in the breeze. */
 .board { position: absolute; z-index: 1; perspective: 40em; }

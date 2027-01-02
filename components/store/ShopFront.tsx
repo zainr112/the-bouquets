@@ -68,7 +68,8 @@ function paintGrain(c: HTMLCanvasElement) {
 }
 
 /** The home page opens on a vintage flower shop on a Lahore lane. One tap on the door, or the first scroll down, plays the
- *  whole entry as a fixed-length animation (the door opens, you glide in, "come in"), then the page lands on the products. */
+ *  whole entry as a short animation (the door opens, you glide in), then the page lands on the products. It plays once a visit;
+ *  after that the page scrolls normally, though tapping the door still walks you in. */
 /** Marquee bulbs around the sale banner's frame, as share-of-side positions: 16 along the top and bottom, 3 down each side. */
 const BULBS: { l: string; t: string }[] = (() => {
   const out: { l: string; t: string }[] = [];
@@ -98,7 +99,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
   const [time, setTime] = useState<Time>("morning");
   const walk = useRef<HTMLElement>(null), cam = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
   const doorWrap = useRef<HTMLDivElement>(null), door = useRef<SVGSVGElement>(null), bladeWrap = useRef<HTMLDivElement>(null);
-  const veil = useRef<HTMLDivElement>(null), words = useRef<HTMLDivElement>(null), hint = useRef<HTMLDivElement>(null), grain = useRef<HTMLCanvasElement>(null);
+  const veil = useRef<HTMLDivElement>(null), hint = useRef<HTMLDivElement>(null), grain = useRef<HTMLCanvasElement>(null);
   const enterRef = useRef<() => void>(() => {});
   const board = useRef<HTMLDivElement>(null);
   const flex = useRef<HTMLDivElement>(null);
@@ -128,8 +129,8 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
 
   useEffect(() => {
     const W = walk.current, C = cam.current, Sv = svg.current, DW = doorWrap.current, D = door.current, BW = bladeWrap.current;
-    const V = veil.current, Wd = words.current, Hn = hint.current, G = grain.current;
-    if (!W || !C || !Sv || !DW || !D || !BW || !V || !Wd || !Hn || !G) return;
+    const V = veil.current, Hn = hint.current, G = grain.current;
+    if (!W || !C || !Sv || !DW || !D || !BW || !V || !Hn || !G) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let K = 1, vb = { x: 0, y: 0, w: 1600, h: 900 }, maxZoom = 5, hdr = 0;
     const place = (el: HTMLElement, x: number, y: number, w: number, h: number) =>
@@ -186,8 +187,10 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
       const next = W.nextElementSibling as HTMLElement | null;
       return next ? window.scrollY + next.getBoundingClientRect().top - hdr : window.scrollY + W.getBoundingClientRect().bottom - hdr;
     };
-    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    let armed = true;
+    // Once you have walked in this visit, scrolling back up and down again is just scrolling.
+    const ENTERED = "tb-entered";
+    const walkedIn = () => { try { return !!sessionStorage.getItem(ENTERED); } catch { return false; } };
+    let armed = !walkedIn();
 
     // The entry runs on the graphics chip (Web Animations on transform and opacity), so it stays smooth whatever the page is doing.
     const enter = async () => {
@@ -198,21 +201,20 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
       chime();
       Hn.style.opacity = "0";
       const zoomFrames = Array.from({ length: 11 }, (_, i) => ({ transform: `scale(${Math.pow(maxZoom, i / 10).toFixed(4)})` }));
-      const doorAnim = D.animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(-98deg)" }], { duration: 420, easing: "cubic-bezier(.45,0,.2,1)", fill: "forwards" });
-      const camAnim = C.animate(zoomFrames, { duration: 650, delay: 60, easing: "cubic-bezier(.55,0,.3,1)", fill: "forwards" });
+      const doorAnim = D.animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(-98deg)" }], { duration: 360, easing: "cubic-bezier(.45,0,.2,1)", fill: "forwards" });
+      const camAnim = C.animate(zoomFrames, { duration: 540, delay: 40, easing: "cubic-bezier(.55,0,.3,1)", fill: "forwards" });
       V.style.visibility = "visible";
-      const veilIn = V.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 470, easing: "ease-in", fill: "forwards" });
-      const wordsIn = Wd.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 220, delay: 520, easing: "cubic-bezier(.2,.7,.2,1)", fill: "forwards" });
-      setTimeout(() => chime(true), 560);
-      await Promise.all([veilIn.finished, wordsIn.finished, camAnim.finished]).catch(() => {});
-      await wait(200);
-      // Behind the cream veil: jump to the products and put the shop back as it was for anyone scrolling up later.
+      const veilIn = V.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 420, easing: "ease-in", fill: "forwards" });
+      setTimeout(() => chime(true), 420);
+      await Promise.all([veilIn.finished, camAnim.finished]).catch(() => {});
+      try { sessionStorage.setItem(ENTERED, "1"); } catch {}
+      // Behind the veil: jump to the products and put the shop back as it was for anyone scrolling up later.
       window.scrollTo({ top: productsTop(), behavior: "instant" as ScrollBehavior });
       doorAnim.cancel(); camAnim.cancel();
       Hn.style.opacity = "";
-      const out = V.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-out", fill: "forwards" });
+      const out = V.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: "ease-out", fill: "forwards" });
       await out.finished.catch(() => {});
-      veilIn.cancel(); wordsIn.cancel(); out.cancel();
+      veilIn.cancel(); out.cancel();
       V.style.visibility = "hidden";
       entering = false; tone();
     };
@@ -232,11 +234,11 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
     const onTouchStart = (e: TouchEvent) => { touchY = e.touches[0]?.clientY ?? 0; };
     const onTouchMove = (e: TouchEvent) => { const dy = touchY - (e.touches[0]?.clientY ?? touchY); if (dy > 6 || entering) takeOver(e); };
     const onKey = (e: KeyboardEvent) => { if (["ArrowDown", "PageDown", " ", "Spacebar"].includes(e.key) && !(e.target as HTMLElement)?.closest?.("input,textarea,select,button,[role=button]")) takeOver(e); };
-    const onScroll = () => { if (window.scrollY < 4) armed = true; };
+    const onScroll = () => { if (window.scrollY < 4 && !walkedIn()) armed = true; };
 
     layoutRef.current = layout;
     layout();
-    armed = shopInView();
+    armed = shopInView() && !walkedIn();
     tone();
     const onResize = () => layout();
     window.addEventListener("resize", onResize);
@@ -280,7 +282,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
             </div>
             <div ref={bladeWrap} className={s.ovl} aria-hidden><svg className={s.blade} viewBox="0 0 48 62" dangerouslySetInnerHTML={{ __html: art.blade }} /></div>
             {notice && (
-              <div ref={flex} className={s.board} style={{ "--paper": "#24392d", "--ink": "#f6efdf", "--accent": "#e2c27f" } as React.CSSProperties}>
+              <div ref={flex} className={`${s.board} ${s.notice}`} style={{ "--paper": "#24392d", "--ink": "#f6efdf", "--accent": "#e2c27f" } as React.CSSProperties}>
                 <span className={s.ropes} aria-hidden><i /><i /><i /><i /></span>
                 <span className={s.poster} role="note">
                   <span className={s.folds} aria-hidden />
@@ -328,7 +330,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
         </div>
         <div ref={hint} className={s.hint}>
           <span className={s.hintRow}>
-            <span className={s.pill} aria-hidden>Scroll or tap the door to <b>step inside</b></span>
+            <span className={s.pill} aria-hidden><span className={s.pillLong}>Scroll or tap the door to <b>step inside</b></span><span className={s.pillShort}>Tap the door to <b>go in</b></span></span>
             <Link href="/shop" prefetch className={s.deskShop}>Shop now →</Link>
           </span>
           <span className={s.chev} aria-hidden />
@@ -344,12 +346,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
             : <Link href="/make-your-own" className={`${s.barBtn} ${s.line}`}>Make your own</Link>}
         </div>
       </div>
-      <div ref={veil} className={s.veil} aria-hidden>
-        <div ref={words} className={s.welcome}>
-          <p className={s.come}>come in</p>
-          <span className={s.urdu} lang="ur" dir="rtl">خوش آمدید</span>
-        </div>
-      </div>
+      <div ref={veil} className={s.veil} aria-hidden />
     </section>
   );
 }
