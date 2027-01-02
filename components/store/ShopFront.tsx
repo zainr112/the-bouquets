@@ -6,6 +6,8 @@ import { cameFromInstagram, forVisitor } from "./audience";
 import { waLink } from "@/lib/format";
 import { Anton, Caveat, Mirza } from "next/font/google";
 import { sceneWithPictures, shopArt, type Pic } from "./shopfront-art";
+import { gulbergArt, GULBERG } from "./gulberg-art";
+import GulbergLife from "./GulbergLife";
 import s from "./ShopFront.module.css";
 
 const paint = Mirza({ subsets: ["arabic", "latin"], weight: ["600", "700"], variable: "--font-paint", display: "swap" });
@@ -13,8 +15,34 @@ const flexFont = Anton({ subsets: ["latin"], weight: "400", variable: "--font-fl
 const hand = Caveat({ subsets: ["latin"], weight: ["700"], variable: "--font-hand", display: "swap" });
 
 type Time = "morning" | "evening" | "night";
+export type Look = "classic" | "gulberg";
+export type Weather = "clear" | "cloudy" | "rain" | "fog";
+
+/** Where each street's door, hanging sign and camera sit, in scene units. */
+const GEO = {
+  classic: { h: 900, bottom: 872, door: { x: 748, y: 522, w: 104, h: 268 }, blade: { x: 1136, y: 454, w: 48, h: 62 }, origin: { x: 800, y: 656 } },
+  gulberg: { h: GULBERG.height, bottom: GULBERG.bottom, door: GULBERG.door, blade: GULBERG.blade, origin: GULBERG.origin },
+};
+
+/** Live weather for Lahore from Open-Meteo (free, no key), kept for half an hour. Anything unexpected means clear skies. */
+async function lahoreWeather(): Promise<Weather> {
+  const KEY = "tb-wx";
+  try {
+    const c = JSON.parse(sessionStorage.getItem(KEY) || "null");
+    if (c && Date.now() - c.t < 30 * 60 * 1000) return c.w;
+  } catch {}
+  try {
+    const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=31.52&longitude=74.35&current=weather_code");
+    const code = Number(((await r.json()) as { current?: { weather_code?: number } })?.current?.weather_code);
+    // WMO codes: 0-1 clear, 2-3 cloud, 45-48 fog, 51-67 and 80-99 rain or storms, 71-77 snow (shown as cloud)
+    const w: Weather = code === 45 || code === 48 ? "fog" : (code >= 51 && code <= 67) || code >= 80 ? "rain" : code >= 2 ? "cloudy" : "clear";
+    try { sessionStorage.setItem(KEY, JSON.stringify({ t: Date.now(), w })); } catch {}
+    return w;
+  } catch { return "clear"; }
+}
 const PETALS = [[52, 15, 3, 0.9], [71, 19, 11, 0.7], [44, 14, 6, 1.1], [86, 21, 15, 0.8], [63, 17, 9, 1.2], [93, 13, 1, 0.75], [57, 22, 18, 1]];
 const CLOUDS = [[4, 140, 30, 1], [13, 190, 120, 0.7], [1, 160, 80, 0.85]];
+const MORE_CLOUDS = [[8, 120, 60, 1.2], [2, 170, 10, 1.4], [16, 150, 100, 1], [6, 210, 150, 1.3]];
 
 /** The shop's look follows the Lahore clock: morning sun, golden evening, lamps at night. */
 function lahoreTime(): Time {
@@ -92,12 +120,28 @@ const POSTER: Record<string, { paper: string; ink: string; accent: string }> = {
   flex: { paper: "#e6007e", ink: "#ffffff", accent: "#ffe600" },
 };
 
-export default function ShopFront({ pics, banners: all = [], notice = "", whatsapp = "" }: {
-  pics: Pic[]; banners?: BannerData[]; notice?: string; whatsapp?: string;
+export default function ShopFront({ pics, banners: all = [], notice = "", whatsapp = "", look = "classic", timeMode = "auto", weatherMode = "auto" }: {
+  pics: Pic[]; banners?: BannerData[]; notice?: string; whatsapp?: string; look?: Look; timeMode?: string; weatherMode?: string;
 }) {
   // the unchanging street comes from cached picture files (written by scripts/street.ts at build time)
-  const art = useMemo(() => { const a = shopArt(pics); return { ...a, scene: sceneWithPictures(a.scene) }; }, [pics]);
-  const [time, setTime] = useState<Time>("morning");
+  const art = useMemo(() => {
+    if (look === "gulberg") { const a = gulbergArt(pics); return { scene: sceneWithPictures(a.scene, GULBERG.box), door: a.door, blade: a.blade, bougain: "", trees: a.trees }; }
+    const a = shopArt(pics); return { ...a, scene: sceneWithPictures(a.scene), trees: [] as string[] };
+  }, [pics, look]);
+  const G = GEO[look] ?? GEO.classic;
+  const geo = useRef(G);
+  geo.current = G;
+  const life = useRef<HTMLDivElement>(null);
+  const fixedTime = (["morning", "evening", "night"] as const).find((t) => t === timeMode);
+  const [time, setTime] = useState<Time>(fixedTime ?? "morning");
+  const fixedWeather = (["clear", "cloudy", "rain", "fog"] as const).find((w) => w === weatherMode);
+  const [weather, setWeather] = useState<Weather>(fixedWeather ?? "clear");
+  useEffect(() => {
+    if (fixedWeather) { setWeather(fixedWeather); return; }
+    let live = true;
+    void lahoreWeather().then((w) => { if (live) setWeather(w); });
+    return () => { live = false; };
+  }, [fixedWeather]);
   const walk = useRef<HTMLElement>(null), cam = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
   const doorWrap = useRef<HTMLDivElement>(null), door = useRef<SVGSVGElement>(null), bladeWrap = useRef<HTMLDivElement>(null);
   const veil = useRef<HTMLDivElement>(null), hint = useRef<HTMLDivElement>(null), grain = useRef<HTMLCanvasElement>(null);
@@ -112,7 +156,7 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
   const hasBoard = banners.length > 0;
   const layoutRef = useRef<() => void>(() => {});
   // The billboard can appear after the first layout (an Instagram visitor), so place it again when it does.
-  useEffect(() => { layoutRef.current(); }, [hasBoard]);
+  useEffect(() => { layoutRef.current(); }, [hasBoard, look]);
   useEffect(() => {
     if (banners.length < 2) return;
     const t = setInterval(() => setBi((n) => (n + 1) % banners.length), 6000);
@@ -122,11 +166,11 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
   const toneRef = useRef<() => void>(() => {});
 
   useEffect(() => {
-    const update = () => { const t = lahoreTime(); timeRef.current = t; setTime(t); toneRef.current(); };
+    const update = () => { const t = fixedTime ?? lahoreTime(); timeRef.current = t; setTime(t); toneRef.current(); };
     update();
     const id = setInterval(update, 10 * 60 * 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [fixedTime]);
 
   useEffect(() => {
     const W = walk.current, C = cam.current, Sv = svg.current, DW = doorWrap.current, D = door.current, BW = bladeWrap.current;
@@ -142,20 +186,24 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
       hdr = (document.querySelector("header") as HTMLElement | null)?.offsetHeight ?? 0;
       W.style.setProperty("--hdr", `${hdr}px`);
       const w0 = C.clientWidth, h0 = C.clientHeight, a = w0 / h0;
-      const w = Math.min(1800, Math.max(840, 900 * a));
+      const g = geo.current;
+      const w = Math.min(1800, Math.max(840, g.h * a));
       const B = board.current;
       const h = w / a;
-      vb = { x: 800 - w / 2, y: 872 - h, w, h };
+      vb = { x: 800 - w / 2, y: g.bottom - h, w, h };
       K = w0 / w;
       Sv.setAttribute("viewBox", `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
-      place(DW, 748, 522, 104, 268);
-      place(BW, 1136, 454, 48, 62);
+      place(DW, g.door.x, g.door.y, g.door.w, g.door.h);
+      place(BW, g.blade.x, g.blade.y, g.blade.w, g.blade.h);
+      if (life.current) place(life.current, GULBERG.box.x, GULBERG.box.y, GULBERG.box.w, GULBERG.box.h);
       // The announcement is on a flex tied to the brick wall next door, its arrow pointing to the shop.
       // Phones see only a sliver of that wall, so there the flex hangs at the left edge of the view, beside the shop window.
       const F = flex.current;
       if (F) {
         const phone = K < 0.7, fw = phone ? 350 : 300, fh = phone ? 112 : 100;
-        const fx = phone ? vb.x + 22 : 445 - fw, fy = phone ? 566 : 400;
+        // (on the Gulberg street it hangs across the flats above the chai khana, clear of the road sign)
+        const gul = look === "gulberg";
+        const fx = phone ? vb.x + 22 : (gul ? 432 : 445) - fw, fy = phone ? (gul ? 640 : 566) : gul ? 236 : 400;
         place(F, fx, fy, fw, fh);
         F.style.fontSize = `${Math.min((fw * K) / 20, (fh * K) / 6.4)}px`;
       }
@@ -165,8 +213,8 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
         place(B, 800 - bw / 2, 146, bw, bh);
         B.style.fontSize = `${Math.min((bw * K) / 26, (bh * K) / 7)}px`;
       }
-      C.style.transformOrigin = `${(800 - vb.x) * K}px ${(656 - vb.y) * K}px`;
-      maxZoom = Math.max(3, (1.4 * h0) / (268 * K));
+      C.style.transformOrigin = `${(g.origin.x - vb.x) * K}px ${(g.origin.y - vb.y) * K}px`;
+      maxZoom = Math.max(3, (1.4 * h0) / (g.door.h * K));
       paintGrain(G);
     };
 
@@ -266,22 +314,23 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
   }, []);
 
   return (
-    <section ref={walk} className={`${s.walk} ${paint.variable} ${hand.variable} ${flexFont.variable}`} data-time={time} aria-label="The Bouquets shop front">
+    <section ref={walk} className={`${s.walk} ${paint.variable} ${hand.variable} ${flexFont.variable}`} data-time={time} data-weather={weather} data-look={look} aria-label="The Bouquets shop front">
       <h1 className="sr-only">The Bouquets: flowers, cakes and gifts, made by hand in Lahore</h1>
       <div className={s.pin}>
         <div className={s.intro}>
           <div ref={cam} className={s.cam}>
-            <div className={`${s.sky} ${s.skyM}`} /><div className={`${s.sky} ${s.skyE}`} /><div className={`${s.sky} ${s.skyN}`} />
+            <div className={`${s.sky} ${s.skyM}`} /><div className={`${s.sky} ${s.skyE}`} /><div className={`${s.sky} ${s.skyN}`} /><div className={`${s.sky} ${s.skyC}`} />
             <div className={s.sun} /><div className={s.stars} /><div className={s.moon} />
-            {CLOUDS.map(([top, dur, delay, sc], i) => (
+            {(weather === "cloudy" || weather === "rain" ? [...CLOUDS, ...MORE_CLOUDS] : CLOUDS).map(([top, dur, delay, sc], i) => (
               <div key={i} className={s.cloud} style={{ top: `${top}%`, animationDuration: `${dur}s`, animationDelay: `-${delay}s`, scale: String(sc) }} />
             ))}
             <svg ref={svg} className={s.scene} viewBox="410 -428 780 1300" aria-hidden dangerouslySetInnerHTML={{ __html: art.scene }} />
+            {look === "gulberg" && <GulbergLife ref={life} crowns={art.trees} />}
             <div ref={doorWrap} className={`${s.ovl} ${s.doorWrap}`} role="button" tabIndex={0} aria-label="Open the door and step inside"
               onClick={() => enterRef.current()} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enterRef.current(); } }}>
-              <svg ref={door} className={s.door} viewBox="0 0 104 268" aria-hidden dangerouslySetInnerHTML={{ __html: art.door }} />
+              <svg ref={door} className={s.door} viewBox={`0 0 ${G.door.w} ${G.door.h}`} aria-hidden dangerouslySetInnerHTML={{ __html: art.door }} />
             </div>
-            <div ref={bladeWrap} className={s.ovl} aria-hidden><svg className={s.blade} viewBox="0 0 48 62" dangerouslySetInnerHTML={{ __html: art.blade }} /></div>
+            <div ref={bladeWrap} className={s.ovl} aria-hidden><svg className={s.blade} viewBox={`0 0 ${G.blade.w} ${G.blade.h}`} dangerouslySetInnerHTML={{ __html: art.blade }} /></div>
             {notice && (
               <div ref={flex} className={`${s.board} ${s.notice}`} style={{ "--paper": "#24392d", "--ink": "#f6efdf", "--accent": "#e2c27f" } as React.CSSProperties}>
                 <span className={s.ropes} aria-hidden><i /><i /><i /><i /></span>
@@ -319,9 +368,12 @@ export default function ShopFront({ pics, banners: all = [], notice = "", whatsa
                 </div>
               );
             })()}
-            <svg className={s.bougain} viewBox="0 0 500 420" aria-hidden dangerouslySetInnerHTML={{ __html: art.bougain }} />
+            {art.bougain && <svg className={s.bougain} viewBox="0 0 500 420" aria-hidden dangerouslySetInnerHTML={{ __html: art.bougain }} />}
           </div>
         </div>
+        {/* weather over the whole view: rain streaks and drifting fog (they don't zoom with the walk-in) */}
+        {weather === "rain" && <div className={s.rain} aria-hidden><i /><i /></div>}
+        {weather === "fog" && <div className={s.fog} aria-hidden><i /><i /></div>}
         <canvas ref={grain} className={s.grain} aria-hidden />
         <div className={s.vig} aria-hidden />
         <div className={s.petals} aria-hidden>

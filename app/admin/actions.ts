@@ -417,10 +417,27 @@ export async function deleteExpense(id: string) {
 export async function saveSettings(fd: FormData) {
   await requireOwner();
   for (const key of Object.keys(DEFAULT_SETTINGS)) {
+    if (!fd.has(key)) continue; // settings that live on other pages (like the shop front's) stay as they are
     const value = str(fd, key);
     await db.setting.upsert({ where: { key }, update: { value }, create: { key, value } });
   }
   revalidatePath("/", "layout");
+}
+
+const SHOP_FRONT: Record<string, string[]> = {
+  shopLook: ["classic", "gulberg"],
+  streetTime: ["auto", "morning", "evening", "night"],
+  streetWeather: ["auto", "clear", "cloudy", "rain", "fog"],
+};
+export async function saveShopFront(fd: FormData) {
+  await requireOwner();
+  for (const [key, allowed] of Object.entries(SHOP_FRONT)) {
+    const value = str(fd, key);
+    if (!allowed.includes(value)) continue;
+    await db.setting.upsert({ where: { key }, update: { value }, create: { key, value } });
+  }
+  revalidatePath("/");
+  revalidatePath("/admin/shop-front");
 }
 
 // ───────── Reviews ─────────
