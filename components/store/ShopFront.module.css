@@ -113,6 +113,10 @@
 .ovl { position: absolute; }
 .doorWrap { perspective: 700px; cursor: pointer; border-radius: 2px; }
 .doorWrap:focus-visible { outline: 3px solid #f6d79a; outline-offset: 4px; }
+/* the shop seen through the open door: warm light that fades in as the door swings back */
+.inside { position: absolute; inset: 2% 3% 0; opacity: 0; pointer-events: none; border-radius: 1px;
+  background: radial-gradient(ellipse 80% 60% at 50% 38%, #fff6dc, #ffd993 45%, #e9a95c 80%, #b9733a);
+  box-shadow: 0 0 2.5em 1em rgba(255, 214, 140, .55); }
 .door { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 0 50%; will-change: transform; display: block; overflow: visible; }
 .blade { width: 100%; height: 100%; display: block; transform-origin: 50% 0; animation: swing 5.5s ease-in-out infinite; }
 @keyframes swing { 0%, 100% { transform: rotate(2.2deg); } 50% { transform: rotate(-2.2deg); } }
