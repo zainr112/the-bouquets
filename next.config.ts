@@ -24,6 +24,9 @@ const nextConfig: NextConfig = {
     ];
   },
   experimental: {
+    // Pages opened in the last 30 seconds come back instantly from the browser's memory, so moving around the
+    // portal (or back to the shop) doesn't wait for the server each time. Saving anything refreshes them.
+    staleTimes: { dynamic: 30 },
     serverActions: {
       bodySizeLimit: "8mb",
       // lets forms work when the site is shared through a Cloudflare quick tunnel

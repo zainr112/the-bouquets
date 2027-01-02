@@ -23,6 +23,12 @@ export const DEFAULT_SETTINGS = {
   easypaisa: "",
   /** Same-day delivery cutoff in Lahore time, e.g. 16:00. Empty shows no promise and lets customers pick today. */
   sameDayCutoff: "",
+  /** the home page street: "classic" or "gulberg" */
+  shopLook: "classic",
+  /** "auto" follows the Lahore clock; or morning, evening or night */
+  streetTime: "auto",
+  /** "auto" follows live Lahore weather; or clear, cloudy, rain or fog */
+  streetWeather: "auto",
 };
 export type Settings = typeof DEFAULT_SETTINGS;
 
