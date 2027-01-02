@@ -2,7 +2,6 @@
    gold and blush, with Lahori neighbours. Pure string building, seeded, so the server and the browser draw the same
    picture. The shop is drawn in scene units directly; the street around it is drawn in its own units inside C(),
    which maps them onto the scene (1 street unit = 1.5625 scene units). Things that move live in GulbergLife. */
-import { sized } from "@/lib/format";
 import { LIGHT_MARK, type Box, type Pic } from "./shopfront-art";
 
 import { GULBERG } from "./gulberg-geo";
@@ -20,12 +19,11 @@ export function gulbergArt(P: Pic[]) {
   const rect = (x: number, y: number, w: number, h: number, f = "#000", e = "") => `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" fill="${f}" ${e}/>`;
   const lg = (id: string, stops: Stop[], x2 = 0, y2 = 1) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join("")}</linearGradient>`;
   const rg = (id: string, stops: Stop[], cx = 0.5, cy = 0.5) => `<radialGradient id="${id}" cx="${cx}" cy="${cy}" r=".5">${stops.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join("")}</radialGradient>`;
-  const pic = (x: Pic) => sized(x.image, 400).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const bq = P.filter((p) => p.type === "BOUQUET" || p.type === "FLOWERS"), ck = P.filter((p) => p.type === "CAKE" || p.type === "BOX");
 
   /* ---------- gradients ---------- */
   const defs = `<defs>
 ${lg("qTrav", [[0, "#f1e8d8"], [1, "#d9ccb5"]])}
+${lg("qFasc", [[0, "#2f5a44"], [0.5, "#1f4030", 0.6], [1, "#102419", 0.9]])}
 ${lg("qBrass", [[0, "#fbe9bf"], [0.45, "#d7b063"], [0.65, "#9f7430"], [1, "#e2c27c"]])}
 ${lg("qIn", [[0, "#f6dcb0"], [1, "#e4b57c"]])}
 ${lg("qGlass", [[0, "#fff", 0.18], [0.4, "#fff", 0], [1, "#fff", 0.06]], 1, 1)}
@@ -193,6 +191,10 @@ ${lg("qNightFade", [[0, "#060b24", 0.55], [0.55, "#0b1434", 0.18], [1, "#0b1434"
     shop += rect(x + 58, 146, 4, 180, F.f900) + rect(x + 5, 250, 110, 3, F.f900) + rect(x - 4, 330, 128, 6, "#cbbda5");
     lit.push(upper(x) + ` fill="url(#qLitWin)"/>` + rect(x + 58, 146, 4, 180, F.f900) + rect(x + 5, 250, 110, 3, F.f900) + `<path d="M${x + 5} 325 V201 A55 55 0 0 1 ${x + 40} 154 V325Z" fill="#f4e6cc" opacity=".7"/>`);
   }
+  // the name board: a slim stone ledge, then a lacquered forest-green box in a brass frame (the lit letters go on it later)
+  shop += rect(466, 376, 668, 8, "#dcd0bb") + rect(466, 384, 668, 3, "#a89878");
+  shop += rect(478, 386, 644, 62, "#0f1f17") + rect(480, 388, 640, 58, "url(#qBrass)") + rect(484, 392, 632, 50, F.f800) +
+    `<rect x="484" y="392" width="632" height="50" fill="url(#qFasc)"/>` + rect(484, 392, 632, 2, "rgba(255,255,255,.1)") + rect(484, 437, 632, 5, "rgba(0,0,0,.25)");
   for (const x of [520, 740, 960]) {
     shop += rect(x - 10, 340, 140, 26, F.f800) + `<rect x="${x - 6}" y="344" width="132" height="18" fill="none" stroke="${F.gold}" stroke-width="1.2"/>` + rect(x - 10, 366, 140, 6, "rgba(0,0,0,.18)");
     for (let k = 0; k < 7; k++) shop += `<path d="M${x + k * 20} 362 q${r1((rnd() - 0.5) * 16)} ${r1(6 + rnd() * 6)} ${r1((rnd() - 0.5) * 8)} ${r1(10 + rnd() * 8)}" stroke="#4f7a3f" stroke-width="2" fill="none"/>`;
@@ -200,7 +202,6 @@ ${lg("qNightFade", [[0, "#060b24", 0.55], [0.55, "#0b1434", 0.18], [1, "#0b1434"
   }
   // a slim forest-green canopy with a gold edge
   shop += rect(500, 448, 600, 14, F.f800) + rect(500, 462, 600, 2, "url(#qBrass)");
-  for (const x of [512, 1088]) shop += `<path d="M${x} 448 L${x} 428" stroke="${F.f800}" stroke-width="3"/>`;
   shop += rect(470, 464, 660, 14, "rgba(0,0,0,.16)");
   // the painted shopfront around three arches: a window, the door, a window
   shop += rect(478, 474, 644, 326, "url(#qPanel)") + `<rect x="487" y="483" width="626" height="317" fill="none" stroke="${F.gold}" stroke-width="2" opacity=".85"/>`;
@@ -243,10 +244,14 @@ ${lg("qNightFade", [[0, "#060b24", 0.55], [0.55, "#0b1434", 0.18], [1, "#0b1434"
   shop += rect(460, 800, 680, 12, "url(#qGeo)") + rect(455, 120, 10, 690, "rgba(0,0,0,.18)") + rect(1135, 120, 10, 690, "rgba(0,0,0,.18)");
   S += shop;
 
-  // real photos from the shop on little easels in the windows (live: they load from the site)
-  const frame = (p: Pic | undefined, x: number, y: number, w: number, h: number) =>
-    p ? `<g><path d="M${x + 6} ${y + h} l-8 ${r1(h * 0.5)} M${x + w - 6} ${y + h} l8 ${r1(h * 0.5)}" stroke="#6a4426" stroke-width="2.5"/><rect x="${x - 3}" y="${y - 3}" width="${w + 6}" height="${h + 6}" fill="${F.gold}"/><image href="${pic(p)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#qRefl)"/></g>` : "";
-  S += frame(bq[0], 618, 612, 42, 56) + frame(bq[1], 512, 604, 34, 44) + frame(ck[0] ?? bq[2], 940, 622, 38, 50) + frame(ck[1], 1060, 604, 34, 44);
+  // drawn pieces in the windows (no product photos): small vases of roses, and wrapped gift boxes
+  const vase = (x: number, y: number, w: number, g: string[]) =>
+    `<path d="M${x - w * 0.16} ${y} h${r1(w * 0.32)} l-${r1(w * 0.05)} ${r1(w * 0.42)} h-${r1(w * 0.22)}z" fill="${F.f900}"/>` + rect(x - w * 0.17, y, w * 0.34, 2.5, F.gold) + arrangement(x, y - w * 0.08, w, g);
+  const giftBox = (x: number, y: number, w: number, h: number, c: string, ribbon: string) =>
+    rect(x, y, w, h, c) + rect(x, y, w, 3, "rgba(255,255,255,.35)") + rect(x + w / 2 - 2.5, y, 5, h, ribbon) + rect(x - 2, y - 5, w + 4, 6, c) + rect(x + w / 2 - 2.5, y - 5, 5, 6, ribbon) +
+    `<path d="M${x + w / 2} ${y - 5} c-10 -10 -16 -2 -8 2z M${x + w / 2} ${y - 5} c10 -10 16 -2 8 2z" fill="${ribbon}"/>`;
+  S += vase(530, 690, 46, ["RosePink", "RoseWhite"]) + vase(640, 700, 40, ["RoseRed", "RosePink"]);
+  S += giftBox(944, 772, 30, 26, F.blush3, F.gold) + giftBox(1066, 760, 36, 38, F.f800, F.gold) + giftBox(1072, 734, 24, 20, "#fbefec", F.blush4);
 
   // chalkboard by the door
   S += `<g transform="translate(1040 700)"><path d="M6 112 L20 0 M74 112 L60 0" stroke="#6a4426" stroke-width="5"/><rect x="14" y="6" width="52" height="74" rx="3" fill="url(#qChalk)" stroke="#8a6a44" stroke-width="3"/>` +
@@ -359,10 +364,10 @@ ${lg("qNightFade", [[0, "#060b24", 0.55], [0.55, "#0b1434", 0.18], [1, "#0b1434"
   const tint = (cls: string, fill: string) => `<rect class="${cls}" x="-1200" y="-600" width="3600" height="1800" ${fill} clip-path="url(#qBuilt)"/>`;
   S += tint("sunrake", 'fill="url(#qRake)"') + tint("ovW", 'fill="#f6c391" style="mix-blend-mode:multiply"') + tint("ovN", 'fill="#4a5894" style="mix-blend-mode:multiply"') + tint("ovN", 'fill="url(#qNightFade)"') + tint("ovC", 'fill="#5a6470" fill-opacity=".3"');
   // the name in raised brass letters, above the tints so it always reads
-  const word = (extra: string) => `<text x="800" y="412" text-anchor="middle" style="font-family:var(--font-sans-family)" font-weight="500" font-size="46" letter-spacing="20" ${extra}>THE BOUQUETS</text>`;
+  const word = (extra: string) => `<text x="800" y="431" text-anchor="middle" style="font-family:var(--font-sans-family)" font-weight="500" font-size="38" letter-spacing="18" ${extra}>THE BOUQUETS</text>`;
   let depth = "";
   for (let k = 3; k >= 1; k--) depth += word(`fill="${k === 1 ? "#7a5521" : "#4d3310"}" transform="translate(${k * 0.7} ${k * 0.9})"`);
-  S += `<g class="lightboard"><defs><linearGradient id="qBr2" gradientUnits="userSpaceOnUse" x1="0" y1="378" x2="0" y2="412"><stop offset="0" stop-color="#fff1c4"/><stop offset=".35" stop-color="#e3bd6c"/><stop offset=".58" stop-color="#a8762a"/><stop offset=".8" stop-color="#e9c77a"/><stop offset="1" stop-color="#b3832f"/></linearGradient>` +
+  S += `<g class="lightboard"><defs><linearGradient id="qBr2" gradientUnits="userSpaceOnUse" x1="0" y1="403" x2="0" y2="431"><stop offset="0" stop-color="#fff1c4"/><stop offset=".35" stop-color="#e3bd6c"/><stop offset=".58" stop-color="#a8762a"/><stop offset=".8" stop-color="#e9c77a"/><stop offset="1" stop-color="#b3832f"/></linearGradient>` +
     `<filter id="qLb" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="8"/></filter><filter id="qLs" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>` +
     `<g class="lbGlow">${word('fill="#ffd98a" filter="url(#qLb)"')}</g><g class="lbShadow">${word('fill="rgba(0,0,0,.5)" filter="url(#qLs)" transform="translate(3 5)"')}</g>` +
     depth + word('fill="url(#qBr2)" stroke="rgba(255,246,214,.5)" stroke-width=".4"') + `</g>`;

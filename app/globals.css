@@ -154,6 +154,10 @@
 .tb-hello-flower { transform-origin: 50% 100%; animation: tb-hello-flower 2.8s ease both; }
 .tb-hello-flower .tb-gift-bloom, .tb-hello-flower .tb-gift-leaf { animation-duration: 1.6s; }
 
+/* the page loader only shows if a page is slow to arrive */
+.tb-loader { animation: tb-loader-in .3s ease-out .5s both; }
+@keyframes tb-loader-in { from { opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
