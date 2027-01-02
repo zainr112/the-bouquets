@@ -307,16 +307,15 @@ export default function ShopFront({ art, banners: all = [], notice = "", whatsap
       V.style.visibility = "hidden";
       entering = false; tone();
     };
-    // Walking in always lands in the shop: the same page as the Shop now buttons, with its occasions and filters.
-    enterRef.current = (to) => void enter(to ?? "/shop");
+    enterRef.current = (to) => void enter(to);
 
-    // A scroll down while the shop fills the screen plays the entry and walks you into the shop page, instead of a plain scroll.
+    // The first scroll down while the shop fills the screen plays the entry instead of a plain scroll.
     const shopInView = () => { const r = W.getBoundingClientRect(); return r.top > -40 && r.top < window.innerHeight * 0.5; };
     const takeOver = (e: Event) => {
       if (entering) { if (e.cancelable) e.preventDefault(); return true; }
       if (!armed || !shopInView()) return false;
       if (e.cancelable) e.preventDefault();
-      void enter("/shop");
+      void enter();
       return true;
     };
     const onWheel = (e: WheelEvent) => { if (e.deltaY > 0 || entering) takeOver(e); };
