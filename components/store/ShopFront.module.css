@@ -75,7 +75,7 @@
 .walk[data-time="night"] :global(.glow) { opacity: 1; }
 .walk[data-time="night"] :global(.sunrake) { opacity: 0; }
 .walk[data-time="night"] :global(.lbGlow) { opacity: 1; }
-.walk[data-time="night"] :global(.lbShadow) { opacity: 0; }
+.walk[data-time="night"] :global(.lbShadow) { opacity: .15; }
 
 .ovl { position: absolute; }
 .doorWrap { perspective: 700px; cursor: pointer; border-radius: 2px; }

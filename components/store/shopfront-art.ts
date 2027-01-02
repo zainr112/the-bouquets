@@ -220,10 +220,11 @@ export function shopArt(P: Pic[]) {
       [0, "#7a4a2a"],
       [1, "#4a2a16"],
     ]),
-    // light board fascia: matte warm grey, a shade darker at the foot like a real lit box
+    // fascia: deep bottle green lacquer, a touch lighter at the top where the light catches it
     lg("gFascia", [
-      [0, "#8a8177"],
-      [1, "#6f675e"],
+      [0, "#27473a"],
+      [0.55, "#1c3529"],
+      [1, "#142a20"],
     ]),
     lg("gAlu", [
       [0, "#e9e6df"],
@@ -522,8 +523,10 @@ export function shopArt(P: Pic[]) {
   // A matte box sign in a slim aluminium frame, like a mall shop front. The lit script letters are drawn
   // later, above the evening and night tints, so they stay bright when the street goes dark.
   S += rect(458, 318, 684, 12, "#efe5d2") + rect(458, 330, 684, 4, "#ad9a78");
-  S += rect(474, 334, 652, 90, "url(#gAlu)") + rect(478, 338, 644, 82, "url(#gFascia)");
-  S += rect(478, 338, 644, 5, "rgba(255,255,255,.14)") + rect(478, 414, 644, 6, "rgba(0,0,0,.16)");
+  S += rect(472, 332, 656, 94, "#0f1f17") + rect(474, 334, 652, 90, "url(#gGoldH)") + rect(478, 338, 644, 82, "url(#gFascia)");
+  S += rect(478, 338, 644, 3, "rgba(255,255,255,.10)") + rect(478, 414, 644, 6, "rgba(0,0,0,.22)");
+  // a fine inner brass line, like a lacquered sign board
+  S += `<rect x="486" y="345" width="628" height="68" fill="none" stroke="url(#gGoldH)" stroke-width="1" opacity=".55"/>`;
   /* ---------- shopfront ---------- */
   S += rect(470, 420, 660, 370, "url(#gWood)");
   // windows
@@ -842,13 +845,23 @@ export function shopArt(P: Pic[]) {
   S += `<rect class="sunrake" x="-400" y="-500" width="2400" height="1500" fill="url(#gRake)" clip-path="url(#cBuilt)"/>`;
   S += `<rect class="ovW" x="-400" y="-500" width="2400" height="1500" fill="#f0904e" fill-opacity=".24" clip-path="url(#cBuilt)"/>`;
   S += `<rect class="ovN" x="-400" y="-500" width="2400" height="1500" fill="#16204a" fill-opacity=".6" clip-path="url(#cBuilt)"/>`;
-  // the light board's name: plain bold lit letters, above the tints so they stay bright after dark
-  const name = (cls: string, fill: string, extra = "") =>
-    `<text class="${cls}" x="800" y="394" text-anchor="middle" style="font-family:var(--font-sans-family)" font-weight="700" font-size="42" letter-spacing="10" fill="${fill}" ${extra}>THE BOUQUETS</text>`;
-  S += `<g class="lightboard"><defs><filter id="fLb" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="7"/></filter></defs>` +
-    name("lbShadow", "rgba(20,14,8,.45)", 'transform="translate(2 3)"') +
-    name("lbGlow", "#ffe9b8", 'filter="url(#fLb)"') +
-    name("lbFace", "#fffdf6") + `</g>`;
+  // The name in raised brass letters: a serif face with real depth (an extruded return), a soft cast
+  // shadow by day and a warm halo behind the letters after dark. Above the tints, so it always reads.
+  const word = (extra: string) =>
+    `<text x="800" y="389" text-anchor="middle" style="font-family:var(--font-serif)" font-weight="600" font-size="54" letter-spacing="13" ${extra}>THE BOUQUETS</text>`;
+  let depth = "";
+  for (let k = 3; k >= 1; k--) depth += word(`fill="${k === 1 ? "#7a5521" : "#4d3310"}" transform="translate(${k * 0.7} ${k * 0.9})"`);
+  S += `<g class="lightboard"><defs>` +
+    `<linearGradient id="gBrass" gradientUnits="userSpaceOnUse" x1="0" y1="350" x2="0" y2="390"><stop offset="0" stop-color="#fff1c4"/><stop offset=".35" stop-color="#e3bd6c"/><stop offset=".58" stop-color="#a8762a"/><stop offset=".8" stop-color="#e9c77a"/><stop offset="1" stop-color="#b3832f"/></linearGradient>` +
+    `<filter id="fLb" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="8"/></filter>` +
+    `<filter id="fLs" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>` +
+    `<g class="lbGlow">${word('fill="#ffd98a" filter="url(#fLb)"')}${word('fill="#ffe7b0" filter="url(#fLb)" opacity=".7"')}</g>` +
+    `<g class="lbShadow">${word('fill="rgba(0,0,0,.55)" filter="url(#fLs)" transform="translate(3 5)"')}</g>` +
+    depth +
+    word('fill="url(#gBrass)" stroke="rgba(255,246,214,.55)" stroke-width=".5"') +
+    // the small line under the name, between two fine rules
+    `<g fill="#d8b66f"><rect x="640" y="403.5" width="44" height=".8"/><rect x="916" y="403.5" width="44" height=".8"/>` +
+    `<text x="800" y="407" text-anchor="middle" style="font-family:var(--font-sans-family)" font-size="9" letter-spacing="5.5">FLOWERS · CAKES · GIFTS</text></g></g>`;
   // windows with a lamp on inside, lit after dark so the street looks lived in
   S += `<g class="litwin">`;
   const lit = (x: number, y: number, w: number, h: number) =>
