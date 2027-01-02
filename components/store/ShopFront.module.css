@@ -26,7 +26,7 @@
 @keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
 /* Scrolled out of sight: everything in the street holds still (the entry itself uses Web Animations and is not affected). */
 /* Only the parts that move are named: a catch-all would make the browser restyle every shape in the street at once. */
-.walk[data-idle] :is(.cloud, .blade, .bougain, .petal, .chev, .poster, .folds, .nArrow, .twinkle, .marquee i, .sheen, .spark, .bCode, .burst, .ring, .fw b) { animation-play-state: paused; }
+.walk[data-idle] :is(.cloud, .blade, .bougain, .petal, .chev, .poster, .folds, .nArrow, .marquee i, .sheen, .spark, .bCode, .burst) { animation-play-state: paused; }
 .cam { position: absolute; inset: 0; will-change: transform; transform-origin: 50% 60%; }
 
 .sky { position: absolute; inset: 0; transition: opacity 1.2s; }
@@ -197,33 +197,9 @@
 .nText { position: relative; margin-top: .4em; font-size: .78em; line-height: 1.3; letter-spacing: .14em; text-transform: uppercase; font-weight: 600;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
-/* ---------- New Year ---------- */
-/* Fairy lights: three sets of bulbs fade in turn, so the strings shimmer. Only whole layers fade. */
-.twinkle { pointer-events: none; will-change: opacity; animation: twinkle 2.4s ease-in-out infinite; }
-.tw1 { animation-delay: 0s; }
-.tw2 { animation-delay: -.8s; }
-.tw3 { animation-delay: -1.6s; }
-@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
-/* Fireworks over the roofs: each one is a rocket that climbs, then fourteen sparks that fly out, fall a little and fade. */
-.fireworks { position: absolute; inset: 0 0 40%; pointer-events: none; overflow: hidden; z-index: 2; }
-.fw { position: absolute; width: 0; height: 0; }
-.fw b { position: absolute; left: -1.5px; top: 0; width: 3px; height: 14px; border-radius: 2px; background: linear-gradient(var(--c), transparent); opacity: 0;
-  animation: rise 4.8s cubic-bezier(.3, .6, .4, 1) var(--d) infinite; }
-@keyframes rise { 0% { opacity: 0; transform: translateY(45vh); } 2% { opacity: 1; } 15% { opacity: 1; transform: translateY(0); } 16%, 100% { opacity: 0; transform: translateY(0); } }
-/* The burst is one picture that grows, drifts down a little and fades: a single composited layer per firework. */
-.ring { position: absolute; left: calc(var(--r) * -.85); top: calc(var(--r) * -.85); width: calc(var(--r) * 1.7); height: calc(var(--r) * 1.7); overflow: visible; opacity: 0;
-  will-change: transform, opacity; animation: ring 4.8s cubic-bezier(.12, .75, .3, 1) var(--d) infinite; }
-@keyframes ring {
-  0%, 15% { opacity: 0; transform: translateY(0) scale(.15); }
-  18% { opacity: 1; }
-  45% { opacity: 1; transform: translateY(0) scale(1); }
-  72%, 100% { opacity: 0; transform: translateY(4vmin) scale(1.08); }
-}
-/* At night the sale banner keeps enough light to read. */
-.walk[data-festive] .lit { opacity: .35 !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cloud, .blade, .bougain, .petal, .chev, .intro, .poster, .folds, .nArrow, .twinkle, .marquee i, .sheen, .spark, .bCode, .burst { animation: none; }
+  .cloud, .blade, .bougain, .petal, .chev, .intro, .poster, .folds, .nArrow, .marquee i, .sheen, .spark, .bCode, .burst { animation: none; }
   .sheen { display: none; }
-  .petals, .fireworks { display: none; }
+  .petals { display: none; }
 }
