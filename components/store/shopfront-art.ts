@@ -235,6 +235,16 @@ export function shopArt(P: Pic[]) {
       [0, "#ffe2a0", 0.55],
       [1, "#ffcf7a", 0],
     ]),
+    rg(
+      "gLitWin",
+      [
+        [0, "#ffe7a8"],
+        [0.7, "#f6b968"],
+        [1, "#d98c45"],
+      ],
+      0.5,
+      0.35,
+    ),
     rg("gWarm", [
       [0, "#ffd690", 0.95],
       [0.45, "#ffb35c", 0.38],
@@ -831,11 +841,22 @@ export function shopArt(P: Pic[]) {
   /* ---------- light: sun rake, evening and night tints, glows ---------- */
   S += `<rect class="sunrake" x="-400" y="-500" width="2400" height="1500" fill="url(#gRake)" clip-path="url(#cBuilt)"/>`;
   S += `<rect class="ovW" x="-400" y="-500" width="2400" height="1500" fill="#f0904e" fill-opacity=".24" clip-path="url(#cBuilt)"/>`;
-  S += `<rect class="ovN" x="-400" y="-500" width="2400" height="1500" fill="#0f1534" fill-opacity=".7" clip-path="url(#cBuilt)"/>`;
-  // the light board's lettering: lit from inside, so it sits above the tints and glows more after dark
-  S += `<g class="lightboard"><image class="lbShadow" href="/shopfront/sign-shadow.webp" x="679.0" y="333.6" width="246.0" height="96.8"/>` +
-    `<image class="lbGlow" href="/shopfront/sign-glow.webp" x="667.0" y="320.6" width="266.0" height="116.8" preserveAspectRatio="none"/>` +
-    `<image href="/shopfront/sign-letters.webp" x="677.0" y="330.6" width="246.0" height="96.8"/></g>`;
+  S += `<rect class="ovN" x="-400" y="-500" width="2400" height="1500" fill="#16204a" fill-opacity=".6" clip-path="url(#cBuilt)"/>`;
+  // the light board's name: plain bold lit letters, above the tints so they stay bright after dark
+  const name = (cls: string, fill: string, extra = "") =>
+    `<text class="${cls}" x="800" y="394" text-anchor="middle" style="font-family:var(--font-sans-family)" font-weight="700" font-size="42" letter-spacing="10" fill="${fill}" ${extra}>THE BOUQUETS</text>`;
+  S += `<g class="lightboard"><defs><filter id="fLb" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="7"/></filter></defs>` +
+    name("lbShadow", "rgba(20,14,8,.45)", 'transform="translate(2 3)"') +
+    name("lbGlow", "#ffe9b8", 'filter="url(#fLb)"') +
+    name("lbFace", "#fffdf6") + `</g>`;
+  // windows with a lamp on inside, lit after dark so the street looks lived in
+  S += `<g class="litwin">`;
+  const lit = (x: number, y: number, w: number, h: number) =>
+    rect(x, y, w, h, "url(#gLitWin)") + rect(x + w / 2 - 2, y, 4, h, "rgba(60,40,20,.55)");
+  for (const wx of [-230, 260]) S += lit(wx + 8, 132, 94, 164) + rect(wx + 8, 210, 94, 4, "rgba(60,40,20,.55)");
+  for (const wx of [1230, 1710]) S += lit(wx + 7, 203, 86, 146);
+  S += lit(718, 104, 164, 152) + `<path d="M718 104 h70 v152 q-22 -40 -14 -90 q4 -36 -56 -62z" fill="#fff2d6" opacity=".55"/><path d="M882 104 h-70 v152 q22 -40 14 -90 q-4 -36 56 -62z" fill="#fff2d6" opacity=".55"/>`;
+  S += lit(1598, 588, 174, 164) + `</g>`;
   S += `<g class="glow">`;
   for (const [wx] of WIN)
     S += `<ellipse cx="${wx + 99}" cy="640" rx="150" ry="140" fill="url(#gWarm)"/><ellipse cx="${wx + 99}" cy="822" rx="150" ry="22" fill="url(#gWarm)" opacity=".7"/>`;
