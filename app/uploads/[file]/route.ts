@@ -16,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ file: st
   const type = IMAGE_TYPES[extOf(key)];
   if (!type) return new Response("Not found", { status: 404 });
 
-  // ?w=400|800|1200 asks for a smaller WebP copy, so phones don't download the photo at its full upload size.
+  // ?w=400|600|800|1200 asks for a smaller WebP copy, so phones don't download the photo at its full upload size.
   const w = Number(new URL(req.url).searchParams.get("w"));
   const width = (PHOTO_WIDTHS as readonly number[]).includes(w) ? w : 0;
   if (width) {

@@ -1,6 +1,7 @@
 /* The moving layer of the Gulberg street. Only transform and opacity animate. Time of day and weather come from the
    data-time and data-weather attributes on the shop-front section. */
-.life { position: absolute; pointer-events: none; overflow: hidden; }
+.life { position: absolute; pointer-events: none; overflow: hidden; animation: lifeIn .8s ease-out both; }
+@keyframes lifeIn { from { opacity: 0; } }
 .life svg { display: block; overflow: visible; }
 
 /* a full-width strip that slides across; its picture sits near its left edge */

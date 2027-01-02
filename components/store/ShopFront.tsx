@@ -8,7 +8,9 @@ import { waLink } from "@/lib/format";
 import { Anton, Caveat, Mirza } from "next/font/google";
 import { GULBERG } from "./gulberg-geo";
 import type { StreetArt } from "./street-art";
-import GulbergLife from "./GulbergLife";
+import dynamic from "next/dynamic";
+// the people, traffic and birds come as their own download once the page has settled, so they never hold up the first screen
+const GulbergLife = dynamic(() => import("./GulbergLife"), { ssr: false });
 import s from "./ShopFront.module.css";
 
 const paint = Mirza({ subsets: ["arabic", "latin"], weight: ["600", "700"], variable: "--font-paint", display: "swap", preload: false });
@@ -24,6 +26,51 @@ const GEO = {
   classic: { h: 900, bottom: 872, door: { x: 748, y: 522, w: 104, h: 268 }, blade: { x: 1136, y: 454, w: 48, h: 62 }, origin: { x: 800, y: 656 } },
   gulberg: { h: GULBERG.height, bottom: GULBERG.bottom, door: GULBERG.door, blade: GULBERG.blade, origin: GULBERG.origin },
 };
+
+type Geo = (typeof GEO)["classic"];
+type Fit = { K: number; vb: { x: number; y: number; w: number; h: number }; maxZoom: number; hdr: number };
+
+/** Fits the street to the screen: phones see the whole house, wide screens see the neighbours too.
+ *  It uses no outside names, because the page also runs its source as an inline script while the HTML is still
+ *  arriving: the street is framed right in its first frame instead of jumping once the page's code has loaded.
+ *  It only writes what has changed, so the second run (after hydration) costs nothing. */
+function fitStreet(W: HTMLElement, g: Geo, look: string, box: { x: number; y: number; w: number; h: number }): Fit | null {
+  const q = (n: string) => W.querySelector<HTMLElement>(`[data-p="${n}"]`);
+  const set = (el: HTMLElement, k: string, v: string) => { if (el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v); };
+  const hd = document.querySelector("header");
+  const hdr = hd ? hd.offsetHeight : 0;
+  set(W, "--hdr", `${hdr}px`);
+  const C = q("cam"), Sv = q("scene");
+  if (!C || !Sv) return null;
+  const w0 = C.clientWidth, h0 = C.clientHeight;
+  if (!w0 || !h0) return null;
+  const a = w0 / h0, w = Math.min(1800, Math.max(840, g.h * a)), h = w / a;
+  const vb = { x: 800 - w / 2, y: g.bottom - h, w, h }, K = w0 / w;
+  const v = `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
+  if (Sv.getAttribute("viewBox") !== v) Sv.setAttribute("viewBox", v);
+  const px = (n: number) => `${Math.round(n * 100) / 100}px`;
+  const place = (el: HTMLElement | null, x: number, y: number, bw: number, bh: number) => {
+    if (!el) return;
+    set(el, "left", px((x - vb.x) * K)); set(el, "top", px((y - vb.y) * K)); set(el, "width", px(bw * K)); set(el, "height", px(bh * K));
+  };
+  place(q("door"), g.door.x, g.door.y, g.door.w, g.door.h);
+  place(q("blade"), g.blade.x, g.blade.y, g.blade.w, g.blade.h);
+  place(q("life"), box.x, box.y, box.w, box.h);
+  // The announcement is on a flex tied to the brick wall next door, its arrow pointing to the shop.
+  // Phones see only a sliver of that wall, so there the flex hangs at the left edge of the view, beside the shop window.
+  // (on the Gulberg street it hangs across the flats above the chai khana, clear of the road sign)
+  const F = q("flex");
+  if (F) {
+    const phone = K < 0.7, fw = phone ? 350 : 300, fh = phone ? 112 : 100, gul = look === "gulberg";
+    place(F, phone ? vb.x + 22 : (gul ? 432 : 445) - fw, phone ? (gul ? 640 : 566) : gul ? 236 : 400, fw, fh);
+    set(F, "font-size", px(Math.min((fw * K) / 20, (fh * K) / 6.4)));
+  }
+  // A flex banner tied across the upper floor, just above the gilded name sign and its lamps.
+  const B = q("board");
+  if (B) { place(B, 500, 146, 600, 136); set(B, "font-size", px(Math.min((600 * K) / 26, (136 * K) / 7))); }
+  set(C, "transform-origin", `${px((g.origin.x - vb.x) * K)} ${px((g.origin.y - vb.y) * K)}`);
+  return { K, vb, hdr, maxZoom: Math.max(3, (1.4 * h0) / (g.door.h * K)) };
+}
 
 /** Live weather for Lahore from Open-Meteo (free, no key), kept for half an hour. Anything unexpected means clear skies. */
 async function lahoreWeather(): Promise<Weather> {
@@ -128,7 +175,15 @@ export default function ShopFront({ art, banners: all = [], notice = "", whatsap
   const G = GEO[look] ?? GEO.classic;
   const geo = useRef(G);
   geo.current = G;
-  const life = useRef<HTMLDivElement>(null);
+  // the street's life (people, traffic, birds) joins once the page has loaded and the phone is idle
+  const [alive, setAlive] = useState(false);
+  useEffect(() => {
+    let idle = 0, timer = 0;
+    const go = () => { const ric = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback; if (ric) idle = ric(() => setAlive(true), { timeout: 2500 }); else timer = window.setTimeout(() => setAlive(true), 400); };
+    if (document.readyState === "complete") go(); else window.addEventListener("load", go, { once: true });
+    return () => { window.removeEventListener("load", go); if (idle) (window as { cancelIdleCallback?: (n: number) => void }).cancelIdleCallback?.(idle); clearTimeout(timer); };
+  }, []);
+  const placeLife = useRef(() => layoutRef.current()).current;
   const light = useRef<HTMLSpanElement>(null);
   // Shop now: a plain click opens the door first, then the shop page loads (new-tab and modified clicks behave as usual)
   const walkTo = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -148,7 +203,7 @@ export default function ShopFront({ art, banners: all = [], notice = "", whatsap
     return () => { live = false; };
   }, [fixedWeather]);
   const walk = useRef<HTMLElement>(null), cam = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
-  const doorWrap = useRef<HTMLDivElement>(null), door = useRef<SVGSVGElement>(null), bladeWrap = useRef<HTMLDivElement>(null);
+  const doorWrap = useRef<HTMLAnchorElement>(null), door = useRef<SVGSVGElement>(null), bladeWrap = useRef<HTMLDivElement>(null);
   const veil = useRef<HTMLDivElement>(null), hint = useRef<HTMLDivElement>(null), grain = useRef<HTMLCanvasElement>(null);
   const enterRef = useRef<(to?: string) => void>(() => {});
   const router = useRouter();
@@ -185,44 +240,10 @@ export default function ShopFront({ art, banners: all = [], notice = "", whatsap
     const V = veil.current, Hn = hint.current, G = grain.current;
     if (!W || !C || !Sv || !DW || !D || !BW || !V || !Hn || !G) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let K = 1, vb = { x: 0, y: 0, w: 1600, h: 900 }, maxZoom = 5, hdr = 0;
-    const place = (el: HTMLElement, x: number, y: number, w: number, h: number) =>
-      Object.assign(el.style, { left: `${(x - vb.x) * K}px`, top: `${(y - vb.y) * K}px`, width: `${w * K}px`, height: `${h * K}px` });
-
-    // Fit the street to the screen: phones see the whole house, wide screens see the neighbours too.
+    let maxZoom = 5, hdr = 0;
     const layout = () => {
-      hdr = (document.querySelector("header") as HTMLElement | null)?.offsetHeight ?? 0;
-      W.style.setProperty("--hdr", `${hdr}px`);
-      const w0 = C.clientWidth, h0 = C.clientHeight, a = w0 / h0;
-      const g = geo.current;
-      const w = Math.min(1800, Math.max(840, g.h * a));
-      const B = board.current;
-      const h = w / a;
-      vb = { x: 800 - w / 2, y: g.bottom - h, w, h };
-      K = w0 / w;
-      Sv.setAttribute("viewBox", `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
-      place(DW, g.door.x, g.door.y, g.door.w, g.door.h);
-      place(BW, g.blade.x, g.blade.y, g.blade.w, g.blade.h);
-      if (life.current) place(life.current, GULBERG.box.x, GULBERG.box.y, GULBERG.box.w, GULBERG.box.h);
-      // The announcement is on a flex tied to the brick wall next door, its arrow pointing to the shop.
-      // Phones see only a sliver of that wall, so there the flex hangs at the left edge of the view, beside the shop window.
-      const F = flex.current;
-      if (F) {
-        const phone = K < 0.7, fw = phone ? 350 : 300, fh = phone ? 112 : 100;
-        // (on the Gulberg street it hangs across the flats above the chai khana, clear of the road sign)
-        const gul = look === "gulberg";
-        const fx = phone ? vb.x + 22 : (gul ? 432 : 445) - fw, fy = phone ? (gul ? 640 : 566) : gul ? 236 : 400;
-        place(F, fx, fy, fw, fh);
-        F.style.fontSize = `${Math.min((fw * K) / 20, (fh * K) / 6.4)}px`;
-      }
-      if (B) {
-        // A flex banner tied across the upper floor, just above the gilded name sign and its lamps.
-        const bw = 600, bh = 136;
-        place(B, 800 - bw / 2, 146, bw, bh);
-        B.style.fontSize = `${Math.min((bw * K) / 26, (bh * K) / 7)}px`;
-      }
-      C.style.transformOrigin = `${(g.origin.x - vb.x) * K}px ${(g.origin.y - vb.y) * K}px`;
-      maxZoom = Math.max(3, (1.4 * h0) / (g.door.h * K));
+      const f = fitStreet(W, geo.current, look, GULBERG.box);
+      if (f) ({ maxZoom, hdr } = f);
       paintGrain(G);
     };
 
@@ -261,7 +282,7 @@ export default function ShopFront({ art, banners: all = [], notice = "", whatsap
       const zoomFrames = Array.from({ length: 11 }, (_, i) => ({ transform: `scale(${Math.pow(maxZoom, i / 10).toFixed(4)})` }));
       // the door swings in and warm light from the shop spills out; the street's passers-by step aside as the camera goes in
       const doorAnim = D.animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(-8deg)", offset: 0.18 }, { transform: "rotateY(-104deg)" }], { duration: 520, easing: "cubic-bezier(.5,0,.2,1)", fill: "forwards" });
-      const L = light.current, lifeEl = life.current;
+      const L = light.current, lifeEl = W.querySelector<HTMLElement>('[data-p="life"]');
       const lightAnim = L?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: 90, easing: "ease-out", fill: "forwards" });
       const lifeAnim = lifeEl?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 160, fill: "forwards" });
       const camAnim = C.animate(zoomFrames, { duration: 640, delay: 200, easing: "cubic-bezier(.6,0,.3,1)", fill: "forwards" });
@@ -334,27 +355,28 @@ export default function ShopFront({ art, banners: all = [], notice = "", whatsap
   }, []);
 
   return (
-    <section ref={walk} className={`${s.walk} ${paint.variable} ${hand.variable} ${flexFont.variable}`} data-time={time} data-weather={weather} data-look={look} aria-label="The Bouquets shop front">
+    <section ref={walk} className={`${s.walk} ${paint.variable} ${hand.variable} ${flexFont.variable}`} data-time={time} data-weather={weather} suppressHydrationWarning data-look={look} aria-label="The Bouquets shop front">
       <h1 className="sr-only">The Bouquets: flowers, cakes and gifts, made by hand in Lahore</h1>
       <div className={s.pin}>
         <div className={s.intro}>
-          <div ref={cam} className={s.cam}>
+          <div ref={cam} className={s.cam} data-p="cam" suppressHydrationWarning>
             <div className={`${s.sky} ${s.skyM}`} /><div className={`${s.sky} ${s.skyE}`} /><div className={`${s.sky} ${s.skyN}`} /><div className={`${s.sky} ${s.skyC}`} />
             <div className={s.sun} /><div className={s.stars} /><div className={s.moon} />
             {(weather === "cloudy" || weather === "rain" ? [...CLOUDS, ...MORE_CLOUDS] : CLOUDS).map(([top, dur, delay, sc], i) => (
               <div key={i} className={s.cloud} style={{ top: `${top}%`, animationDuration: `${dur}s`, animationDelay: `-${delay}s`, scale: String(sc) }} />
             ))}
-            <svg ref={svg} className={s.scene} viewBox="410 -428 780 1300" aria-hidden dangerouslySetInnerHTML={{ __html: art.scene }} />
-            <div ref={doorWrap} className={`${s.ovl} ${s.doorWrap}`} role="button" tabIndex={0} aria-label="Open the door and step inside"
-              onClick={() => enterRef.current()} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enterRef.current(); } }}>
+            <svg ref={svg} data-p="scene" suppressHydrationWarning className={s.scene} viewBox="410 -428 780 1300" aria-hidden dangerouslySetInnerHTML={{ __html: art.scene }} />
+            {/* a real link, so a tap before the page's code has loaded still goes into the shop */}
+            <a href="/shop" ref={doorWrap} data-p="door" suppressHydrationWarning className={`${s.ovl} ${s.doorWrap}`} aria-label="Open the door and step inside"
+              onClick={(e) => { e.preventDefault(); enterRef.current(); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enterRef.current(); } }}>
               <span ref={light} className={s.inside} aria-hidden />
               <svg ref={door} className={s.door} viewBox={`0 0 ${G.door.w} ${G.door.h}`} aria-hidden dangerouslySetInnerHTML={{ __html: art.door }} />
-            </div>
+            </a>
             {/* people and traffic pass in front of the door, not behind it */}
-            {look === "gulberg" && <GulbergLife ref={life} crowns={art.trees} />}
-            <div ref={bladeWrap} className={s.ovl} aria-hidden><svg className={s.blade} viewBox={`0 0 ${G.blade.w} ${G.blade.h}`} dangerouslySetInnerHTML={{ __html: art.blade }} /></div>
+            {look === "gulberg" && alive && <GulbergLife crowns={art.trees} onMount={placeLife} />}
+            <div ref={bladeWrap} data-p="blade" suppressHydrationWarning className={s.ovl} aria-hidden><svg className={s.blade} viewBox={`0 0 ${G.blade.w} ${G.blade.h}`} dangerouslySetInnerHTML={{ __html: art.blade }} /></div>
             {notice && (
-              <div ref={flex} className={`${s.board} ${s.notice}`} style={{ "--paper": "#24392d", "--ink": "#f6efdf", "--accent": "#e2c27f" } as React.CSSProperties}>
+              <div ref={flex} data-p="flex" suppressHydrationWarning className={`${s.board} ${s.notice}`} style={{ "--paper": "#24392d", "--ink": "#f6efdf", "--accent": "#e2c27f" } as React.CSSProperties}>
                 <span className={s.ropes} aria-hidden><i /><i /><i /><i /></span>
                 <span className={s.poster} role="note">
                   <span className={s.folds} aria-hidden />
@@ -369,7 +391,7 @@ export default function ShopFront({ art, banners: all = [], notice = "", whatsap
               const b = banners[bi % banners.length], c = POSTER[b.theme] ?? POSTER.blush;
               const flex = b.theme === "flex", pct = flex ? /(\d{1,2})\s*%/.exec(`${b.title} ${b.subtitle}`)?.[1] : undefined;
               return (
-                <div ref={board} className={s.board} data-flex={flex ? "" : undefined} style={{ "--paper": c.paper, "--ink": c.ink, "--accent": c.accent } as React.CSSProperties}>
+                <div ref={board} data-p="board" suppressHydrationWarning className={s.board} data-flex={flex ? "" : undefined} style={{ "--paper": c.paper, "--ink": c.ink, "--accent": c.accent } as React.CSSProperties}>
                   <span className={s.ropes} aria-hidden><i /><i /><i /><i /></span>
                   <Link href={b.link || "/shop"} prefetch className={s.poster} key={b.id}>
                     <span className={s.folds} aria-hidden />
@@ -422,6 +444,10 @@ export default function ShopFront({ art, banners: all = [], notice = "", whatsap
         </div>
       </div>
       <div ref={veil} className={s.veil} aria-hidden />
+      {/* Runs as soon as this HTML arrives, before the page's code has loaded: frames the street for this screen and, when the
+          clock decides, sets the time of day, so the first frame is already the right one. The page arrives hidden behind the
+          loader at first, so it tries again each frame until the street is on screen. */}
+      <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `(function(){try{var W=document.currentScript.parentElement,fit=${fitStreet.toString()},n=0,go=function(){if(!fit(W,${JSON.stringify(G)},${JSON.stringify(look)},${JSON.stringify(GULBERG.box)})&&n++<90)requestAnimationFrame(go)};go();${fixedTime ? "" : `var t=(${lahoreTime.toString()})();W.setAttribute("data-time",t);document.documentElement.dataset.shopTone=t;`}}catch(e){}})()` }} />
     </section>
   );
 }

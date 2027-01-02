@@ -2,7 +2,7 @@
    chai steam and rain ripples. Each thing is a small picture of its own that slides or sways as a whole (transform
    and opacity only), so the browser moves finished pictures around instead of redrawing the street. The parent
    places this layer over the street box; everything inside is positioned in percentages of that box. */
-import { forwardRef, memo } from "react";
+import { memo, useEffect } from "react";
 import { GULBERG, toScene } from "./gulberg-geo";
 import s from "./GulbergLife.module.css";
 
@@ -215,10 +215,12 @@ function Bird({ x, y, d }: { x: number; y: number; d: number }) {
 
 const at = (sx: number, sy: number) => { const p = toScene(sx, sy); return { left: pct(p.x - B.x, B.w), top: pct(p.y - B.y, B.h) }; };
 
-function GulbergLife({ crowns }: { crowns: string[] }, ref: React.Ref<HTMLDivElement>) {
+/** Loaded on its own once the page has settled (see ShopFront), then fades in; onMount lets the street place it. */
+function GulbergLife({ crowns, onMount }: { crowns: string[]; onMount?: () => void }) {
+  useEffect(() => { onMount?.(); }, [onMount]);
   const crownSize = { width: pct(260 * K, B.w), height: pct(220 * K, B.h) };
   return (
-    <div ref={ref} className={s.life} aria-hidden>
+    <div data-p="life" className={s.life} aria-hidden>
       {/* pigeons crossing now and then, and a kite over the rooftops (daytime) */}
       <div className={s.flock} style={{ top: pct(10 - B.y, B.h) }}>
         {[[0, 0, 0], [5, 3, 0.2], [9, -2, 0.4], [13, 4, 0.1], [17, 1, 0.3]].map(([x, y, d], i) => <Bird key={i} x={x} y={y} d={d} />)}
@@ -253,4 +255,4 @@ function GulbergLife({ crowns }: { crowns: string[] }, ref: React.Ref<HTMLDivEle
   );
 }
 
-export default memo(forwardRef(GulbergLife));
+export default memo(GulbergLife);

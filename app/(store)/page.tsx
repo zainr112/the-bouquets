@@ -16,6 +16,7 @@ import { resolveSeason } from "@/lib/seasons";
 import Reviews from "@/components/store/Reviews";
 import { Bloom, Sprig } from "@/components/store/Doodles";
 import { ProductGrid } from "@/components/store/ProductCard";
+import ShopBrowse, { shopOccasions } from "@/components/store/ShopBrowse";
 
 export const metadata = { alternates: { canonical: "/" } };
 
@@ -54,13 +55,16 @@ export default async function Home() {
 
 async function Below({ s }: { s: Awaited<ReturnType<typeof getSettings>> }) {
   const stall = await getStall();
-  const [trending, reviews, byType, hot, photos, shops, favours] = await Promise.all([
+  const [trending, reviews, byType, picks, total, occasions, photos, shops, favours] = await Promise.all([
     stall.shelf.length
       ? db.product.findMany({ where: { active: true, id: { in: stall.shelf } }, select: cardSelect }).then((ps) => stall.shelf.map((id) => ps.find((p) => p.id === id)).filter((p) => !!p))
       : trendingProducts(4),
     db.review.findMany({ where: { visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true, name: true, rating: true, text: true, when: true } }),
     db.product.groupBy({ by: ["type"], where: { active: true }, _min: { price: true }, _count: true }),
-    trendingProducts(8),
+    // the shop's own view comes first under the street: its most loved pieces, same order as the shop page
+    db.product.findMany({ where: { active: true }, select: cardSelect, orderBy: [{ trending: "desc" }, { createdAt: "desc" }], take: 9 }),
+    db.product.count({ where: { active: true } }),
+    shopOccasions(),
     db.customerPhoto.findMany({ where: { visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 16, select: { id: true, image: true, caption: true } }),
     shopShelves(),
     db.product.findMany({ where: { active: true, type: "FAVOURS" }, select: cardSelect, orderBy: [{ trending: "desc" }, { createdAt: "asc" }], take: 4 }),
@@ -84,13 +88,10 @@ async function Below({ s }: { s: Awaited<ReturnType<typeof getSettings>> }) {
 
   return (
     <>
-      {/* Trending, right after the landing section */}
-      {hot.length > 0 && (
-        <section id="trending" className="scroll-mt-24 container-x pt-20 pb-4 md:pt-28">
-          <Heading eyebrow="Trending" title="Loved right" italic="now" link={{ href: "/trending", label: "See all trending" }} />
-          <ProductGrid products={hot} />
-        </section>
-      )}
+      {/* The shop, right after the street: the same browsing view as the Shop now page (occasions, categories, filters) */}
+      <div id="trending" className="scroll-mt-24">
+        <ShopBrowse sp={{}} products={picks} occasions={occasions} total={total} more heading="h2" />
+      </div>
 
       {/* Favours: made for dholki, mayun, nikkah and weddings, shown on their own so shoppers know we do them */}
       {favours.length > 0 && (
