@@ -10,16 +10,13 @@
 .strip[data-dir="-1"] .flip { transform: scaleX(-1); }
 @keyframes cross { from { transform: translateX(-25%); } to { transform: translateX(100%); } }
 .part { position: absolute; }
-/* people bob a little as they walk, and swing their legs and arms */
-.walker .flip { animation: bob .62s ease-in-out infinite; }
-@keyframes bob { 50% { translate: 0 -1.5%; } }
-.walker :global(.legA), .walker :global(.legB), .walker :global(.arm), .walker :global(.arm2) { transform-box: fill-box; animation: swing .62s ease-in-out infinite alternate; }
-.walker :global(.legA), .walker :global(.arm2) { transform-origin: 50% 0; }
-.walker :global(.legB), .walker :global(.arm) { transform-origin: 50% 0; animation-direction: alternate-reverse; }
-@keyframes swing { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+/* each walker is a strip of four finished poses; the strip slides one pose along at a time, like a flipbook. The graphics
+   chip does that by itself, where bending the legs every frame meant redrawing the figure 60 times a second */
+.sprite { overflow: hidden; }
+.frames { position: absolute; left: 0; top: 0; width: 400%; height: 100%; will-change: transform; animation: frames .72s steps(4) infinite; }
+@keyframes frames { to { transform: translateX(-100%); } }
 .walker :global(.umb) { display: none; }
 [data-weather="rain"] .walker :global(.umb) { display: inline; }
-[data-weather="rain"] .walker :global(.arm2) { animation: none; }
 
 /* headlights and tail lights: off by day, on in the evening, bright at night */
 .beam { opacity: 0; transition: opacity 1.2s; }
@@ -41,14 +38,13 @@
 .flag svg { width: 100%; height: 100%; }
 @keyframes wave { 0%, 100% { transform: skewY(-3deg) scaleX(1); } 50% { transform: skewY(3deg) scaleX(.93); } }
 
-/* pigeons: a small flock crosses every half minute or so, wings flapping */
+/* pigeons: a small flock glides across every half minute or so */
 .flock { position: absolute; left: 0; width: 24%; height: 4%; will-change: transform; animation: fly 34s linear infinite; }
 @keyframes fly { 0% { transform: translate(-30%, 0); } 45% { transform: translate(430%, -40%); } 100% { transform: translate(430%, -40%); } }
 .bird { position: absolute; width: 3.2%; height: 38%; }
-.bird::before, .bird::after { content: ""; position: absolute; top: 40%; width: 50%; height: 0; border-top: 2px solid #3a3a44; border-radius: 50% 50% 0 0; animation: flap .5s ease-in-out infinite alternate; animation-delay: inherit; }
-.bird::before { left: 0; transform-origin: 100% 0; }
-.bird::after { right: 0; transform-origin: 0 0; animation-direction: alternate-reverse; }
-@keyframes flap { from { transform: rotate(-24deg); } to { transform: rotate(18deg); } }
+.bird::before, .bird::after { content: ""; position: absolute; top: 40%; width: 50%; height: 0; border-top: 2px solid #3a3a44; border-radius: 50% 50% 0 0; }
+.bird::before { left: 0; transform: rotate(-14deg); transform-origin: 100% 0; }
+.bird::after { right: 0; transform: rotate(14deg); transform-origin: 0 0; }
 [data-time="night"] .flock, [data-weather="rain"] .flock, [data-weather="fog"] .flock { display: none; }
 
 /* a kite over the rooftops: Lahore's sky, tugging on its string */

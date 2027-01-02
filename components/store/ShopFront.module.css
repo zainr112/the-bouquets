@@ -39,15 +39,16 @@
 .sky { position: absolute; inset: 0; transition: opacity 1.2s; }
 .skyM { background: linear-gradient(#9fc6e2, #cfe3ee 45%, #f4ead6 80%); }
 .skyE { background: linear-gradient(#e7906c, #f3b98f 35%, #fbdcbc 70%); opacity: 0; }
-.skyN { background: linear-gradient(#111c46, #2a3a72 50%, #5b4a80 85%); opacity: 0; }
+.skyN { background: radial-gradient(120% 60% at 50% 100%, rgba(255, 170, 110, .28), transparent 60%), linear-gradient(#050a1f, #0f1a44 40%, #25305e 72%, #4a3e66); opacity: 0; }
 .walk[data-time="evening"] .skyE, .walk[data-time="night"] .skyN { opacity: 1; }
 .sun { position: absolute; left: 8%; top: -18%; width: 70vmax; height: 70vmax; border-radius: 50%; background: radial-gradient(circle, rgba(255, 248, 226, .85), rgba(255, 236, 200, .25) 40%, transparent 68%); transition: opacity 1.2s; }
 .walk[data-time="evening"] .sun { left: auto; right: -10%; top: 5%; background: radial-gradient(circle, rgba(255, 214, 150, .9), rgba(255, 170, 110, .3) 40%, transparent 68%); }
 .walk[data-time="night"] .sun { opacity: 0; }
-.moon { position: absolute; right: 16%; top: 8%; width: 42px; height: 42px; border-radius: 50%; box-shadow: -9px 5px 0 0 #fff4cf, -9px 5px 24px 4px rgba(255, 240, 200, .35); opacity: 0; transition: opacity 1.2s; }
+.moon { position: absolute; right: 16%; top: 3%; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #fffaf0, #f3ead2 55%, #d9cfb4); box-shadow: 0 0 18px 4px rgba(255, 246, 220, .45), 0 0 80px 30px rgba(170, 190, 255, .16); opacity: 0; transition: opacity 1.2s; }
 .stars { position: absolute; inset: 0 0 45%; opacity: 0; transition: opacity 1.2s; background:
   radial-gradient(1.3px 1.3px at 10% 14%, #fff, transparent), radial-gradient(1.1px 1.1px at 27% 6%, #fff, transparent), radial-gradient(1.5px 1.5px at 44% 19%, #fff, transparent),
-  radial-gradient(1.1px 1.1px at 63% 9%, #fff, transparent), radial-gradient(1.3px 1.3px at 79% 22%, #fff, transparent), radial-gradient(1px 1px at 91% 4%, #fff, transparent), radial-gradient(1px 1px at 36% 30%, #fff, transparent); }
+  radial-gradient(1.1px 1.1px at 63% 9%, #fff, transparent), radial-gradient(1.3px 1.3px at 79% 22%, #fff, transparent), radial-gradient(1px 1px at 91% 4%, #fff, transparent), radial-gradient(1px 1px at 36% 30%, #fff, transparent),
+  radial-gradient(.9px .9px at 18% 26%, #dfe6ff, transparent), radial-gradient(.9px .9px at 53% 4%, #dfe6ff, transparent), radial-gradient(1.2px 1.2px at 71% 31%, #fff6dc, transparent), radial-gradient(.8px .8px at 6% 35%, #dfe6ff, transparent), radial-gradient(.9px .9px at 86% 14%, #dfe6ff, transparent); }
 .walk[data-time="night"] .stars, .walk[data-time="night"] .moon { opacity: 1; }
 /* weather: an overcast sky for cloud and rain, a pale one for fog; the sun and stars go behind it */
 .skyC { opacity: 0; background: linear-gradient(#8e98a3, #b6bec6 50%, #d6d8d6 85%); }
@@ -107,8 +108,7 @@
 .walk[data-weather="rain"]:not([data-time="morning"]) :global(.glow) { opacity: 1; }
 .walk[data-weather="rain"][data-time="morning"] :global(.glow), .walk[data-weather="fog"][data-time="morning"] :global(.glow) { opacity: .45; }
 /* the tikka house's neon hums after dark */
-.walk:is([data-time="evening"], [data-time="night"]) :global(.neon) { animation: hum 4s steps(1) infinite; }
-@keyframes hum { 0%, 86%, 92%, 100% { opacity: 1; } 88% { opacity: .45; } 90% { opacity: .85; } }
+
 
 .ovl { position: absolute; }
 .doorWrap { perspective: 700px; cursor: pointer; border-radius: 2px; }

@@ -5,23 +5,9 @@
 import { sized } from "@/lib/format";
 import { LIGHT_MARK, type Box, type Pic } from "./shopfront-art";
 
-/** Where things are, in scene units, for the page's layout code. */
-export const GULBERG = {
-  box: { x: -400, y: -500, w: 2400, h: 1600 } as Box,
-  bottom: 1040,
-  door: { x: 735, y: 600, w: 130, h: 200 },
-  blade: { x: 1186, y: 420, w: 92, h: 112 },
-  origin: { x: 800, y: 700 },
-  /** tree trunks, in street units; each crown (260 by 220 street units) is centred 270 units above its trunk's foot */
-  trees: [160, 1330],
-  /** the flag's pole top, in street units */
-  flag: [1173.1, 186] as [number, number],
-  /** scene units of height the view shows on wide screens (the classic street shows 900) */
-  height: 1050,
-};
+import { GULBERG } from "./gulberg-geo";
+export { GULBERG, toScene } from "./gulberg-geo";
 
-/** Street units to scene units (see the note at the top). */
-export const toScene = (x: number, y: number) => ({ x: 1.5625 * x - 449.375, y: 1.5625 * y - 281.719 });
 const C = (inner: string) => `<g transform="matrix(1.5625 0 0 1.5625 -449.375 -281.719)">${inner}</g>`;
 
 type Stop = [number, string, number?];
@@ -61,10 +47,11 @@ ${rg("qRosePink", [[0, "#fde3ea"], [0.6, "#f0a9bb"], [1, "#c76b84"]], 0.4, 0.35)
 ${rg("qRoseRed", [[0, "#f0606e"], [0.6, "#b3142b"], [1, "#6e0a18"]], 0.4, 0.35)}
 ${rg("qRoseWhite", [[0, "#fff"], [0.65, "#f3ede2"], [1, "#c9bfae"]], 0.4, 0.35)}
 ${rg("qRosePeach", [[0, "#fff0e0"], [0.6, "#f6c9a2"], [1, "#d19a6e"]], 0.4, 0.35)}
-<linearGradient id="qCone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe4b0" stop-opacity=".35"/><stop offset="1" stop-color="#ffe4b0" stop-opacity="0"/></linearGradient>
 <pattern id="qGeo" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="${F.f900}"/><path d="M14 2 L26 14 L14 26 L2 14Z M14 8 L20 14 L14 20 L8 14Z" fill="none" stroke="${F.gold}" stroke-width="1"/></pattern>
-<filter id="qSoft4" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>
-<filter id="qSoft10" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
+${rg("qStreakW", [[0, "#ffdca6", 0.55], [0.45, "#ffc88a", 0.18], [1, "#ffb870", 0]])}
+${rg("qStreakA", [[0, "#ffb347", 0.5], [0.45, "#ff9a3a", 0.16], [1, "#ff8a30", 0]])}
+${rg("qLens", [[0, "#fffdf4", 1], [0.35, "#fff1cf", 0.9], [1, "#ffd98a", 0]])}
+${lg("qNightFade", [[0, "#060b24", 0.55], [0.55, "#0b1434", 0.18], [1, "#0b1434", 0]])}
 </defs>`;
 
   /* ---------- flowers ---------- */
@@ -186,8 +173,8 @@ ${rg("qRosePeach", [[0, "#fff0e0"], [0.6, "#f6c9a2"], [1, "#d19a6e"]], 0.4, 0.35
     const ink = sh.neon || sh.sign;
     signs.push(C(`<text x="${x0 + w / 2 - 24}" y="581" text-anchor="middle" style="font-family:var(--font-sans-family)" font-weight="500" font-size="15" letter-spacing="4" fill="${ink}"${sh.neon ? ' class="neon"' : ""}>${sh.name}</text>` +
       `<text x="${x1 - 30}" y="584" text-anchor="start" direction="rtl" style="font-family:var(--font-paint)" font-weight="700" font-size="17" fill="${ink}">${sh.urdu}</text>`));
-    glow.push(C(`<path d="M${gx} 700 L${gx + gw} 700 L${gx + gw + 40} 756 L${gx - 40} 756Z" fill="${sh.neon || "#ffcf8a"}" opacity=".3"/><ellipse cx="${x0 + w / 2}" cy="650" rx="${w * 0.55}" ry="70" fill="url(#qWarm)" opacity=".8"/>` +
-      (sh.neon ? `<ellipse cx="${x0 + w / 2}" cy="578" rx="${w * 0.45}" ry="26" fill="${sh.neon}" opacity=".35" filter="url(#qSoft10)"/>` : "")));
+    glow.push(C(`<ellipse cx="${gx + gw / 2}" cy="728" rx="${gw * 0.78}" ry="30" fill="url(#qPool)" opacity=".85"/><ellipse cx="${x0 + w / 2}" cy="650" rx="${w * 0.55}" ry="70" fill="url(#qWarm)" opacity=".8"/>` +
+      (sh.neon ? `<radialGradient id="qN${sh.neon.slice(1)}"><stop offset="0" stop-color="${sh.neon}" stop-opacity=".45"/><stop offset="1" stop-color="${sh.neon}" stop-opacity="0"/></radialGradient><ellipse cx="${x0 + w / 2}" cy="578" rx="${w * 0.6}" ry="40" fill="url(#qN${sh.neon.slice(1)})"/>` : "")));
     return s;
   };
   let nb = "";
@@ -364,13 +351,13 @@ ${rg("qRosePeach", [[0, "#fff0e0"], [0.6, "#f6c9a2"], [1, "#d19a6e"]], 0.4, 0.35
   const M = 'transform="matrix(1.5625 0 0 1.5625 -449.375 -281.719)"';
   const box = (x: number, y: number, w: number, h: number) => `M${r1(x)} ${r1(y)}h${r1(w)}v${r1(h)}h${r1(-w)}Z`;
   const nbPath = SLOTS.map(([a, b], i) => box(a - 6, TOPS[i] - 56, b - a + 12, 700 - TOPS[i] + 56) + box(a + 21, 601, b - a - 42, 99)).join("");
-  const arches = [[505, 160], [930 + 5, 160]].map(([x, w]) => `M${x} 800V560A${w / 2} ${w / 2} 0 0 0 ${x + w} 560V800Z`).join("");
+  const arches = [[505, 160], [930 + 5, 160]].map(([x, w]) => `M${x} 800V560A${w / 2} ${w / 2} 0 0 1 ${x + w} 560V800Z`).join("");
   S += `<defs><clipPath id="qBuilt"><path d="${nbPath}" clip-rule="evenodd" ${M}/>` +
     TOWERS.map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="900" ${M}/>`).join("") +
     `<rect x="-400" y="690" width="2400" height="400" ${M}/><rect x="262" y="326" width="14" height="430" ${M}/>` +
     `<path d="${box(452, 110, 696, 702)}${arches}" clip-rule="evenodd"/><rect x="452" y="812" width="696" height="400"/></clipPath></defs>`;
   const tint = (cls: string, fill: string) => `<rect class="${cls}" x="-1200" y="-600" width="3600" height="1800" ${fill} clip-path="url(#qBuilt)"/>`;
-  S += tint("sunrake", 'fill="url(#qRake)"') + tint("ovW", 'fill="#f0904e" fill-opacity=".22"') + tint("ovN", 'fill="#16204a" fill-opacity=".58"') + tint("ovC", 'fill="#5a6470" fill-opacity=".3"');
+  S += tint("sunrake", 'fill="url(#qRake)"') + tint("ovW", 'fill="#f6c391" style="mix-blend-mode:multiply"') + tint("ovN", 'fill="#4a5894" style="mix-blend-mode:multiply"') + tint("ovN", 'fill="url(#qNightFade)"') + tint("ovC", 'fill="#5a6470" fill-opacity=".3"');
   // the name in raised brass letters, above the tints so it always reads
   const word = (extra: string) => `<text x="800" y="412" text-anchor="middle" style="font-family:var(--font-sans-family)" font-weight="500" font-size="46" letter-spacing="20" ${extra}>THE BOUQUETS</text>`;
   let depth = "";
@@ -383,16 +370,17 @@ ${rg("qRosePeach", [[0, "#fff0e0"], [0.6, "#f6c9a2"], [1, "#d19a6e"]], 0.4, 0.35
   S += `<g class="litwin">${lit.join("")}</g>`;
   // shop windows, lamps and the light they throw
   let g = "";
-  for (const x of [585, 800, 1015]) g += `<circle cx="${x}" cy="572" r="46" fill="url(#qWarm)" opacity=".55"/><path d="M${x - 80} 812 L${x + 80} 812 L${x + 140 + (x - 800) * 0.4} 1000 L${x - 140 + (x - 800) * 0.4} 1000Z" fill="#ffcf8a" opacity=".16" filter="url(#qSoft10)"/>`;
+  for (const x of [585, 800, 1015]) g += `<circle cx="${x}" cy="572" r="46" fill="url(#qWarm)" opacity=".55"/><ellipse cx="${x}" cy="832" rx="150" ry="34" fill="url(#qPool)" opacity=".8"/>`;
+  g += `<path d="${arches}" fill="#ffc98c" style="mix-blend-mode:multiply" opacity=".75"/>`;
   g += `<ellipse cx="800" cy="480" rx="330" ry="60" fill="url(#qWarm)" opacity=".5"/>`;
   for (const x of [630, 850, 1070]) g += `<ellipse cx="${x}" cy="262" rx="80" ry="100" fill="url(#qWarm)" opacity=".5"/>`;
   g += `<circle cx="1232" cy="478" r="70" fill="url(#qWarm)" opacity=".6"/>`;
-  g += C(LAMPS.map((x) => `<path d="M${x + 34} 460 L${x - 40} 756 L${x + 130} 756 L${x + 52} 460Z" fill="url(#qCone)" filter="url(#qSoft4)"/><circle cx="${x + 43}" cy="460" r="46" fill="url(#qPool)"/><ellipse cx="${x + 43}" cy="752" rx="120" ry="18" fill="url(#qPool)" opacity=".9"/>`).join(""));
+  g += C(LAMPS.map((x) => `<ellipse cx="${x + 43}" cy="560" rx="80" ry="150" fill="url(#qPool)" opacity=".22"/><ellipse cx="${x + 43}" cy="752" rx="160" ry="24" fill="url(#qPool)"/><circle cx="${x + 43}" cy="462" r="40" fill="url(#qPool)" opacity=".8"/><ellipse cx="${x + 43}" cy="461" rx="13" ry="5" fill="url(#qLens)"/>`).join(""));
   S += `<g class="glow">${g}${glow.join("")}</g>`;
   // the wet road: reflections of every light, strong in the rain and faint on a dry night
   let wet = "";
-  for (const x of [585, 800, 1015]) wet += rect(x - 50, 918, 100, 120, "#ffd9a0", 'opacity=".28" filter="url(#qSoft10)"');
-  wet += C(LAMPS.map((x) => rect(x + 30, 772, 26, 120, "#ffe0a8", 'opacity=".4" filter="url(#qSoft4)"')).join("") + [[160, "#ffcf8a"], [441, "#ffcf8a"], [1159, "#ffcf8a"], [1455, "#ffb347"]].map(([x, c]) => rect(Number(x) - 40, 772, 80, 110, String(c), 'opacity=".22" filter="url(#qSoft10)"')).join(""));
+  for (const x of [585, 800, 1015]) wet += `<ellipse cx="${x}" cy="960" rx="46" ry="90" fill="url(#qStreakW)"/>`;
+  wet += C(LAMPS.map((x) => `<ellipse cx="${x + 43}" cy="830" rx="16" ry="70" fill="url(#qStreakW)"/>`).join("") + [[160, "W"], [441, "W"], [1159, "W"], [1455, "A"]].map(([x, c]) => `<ellipse cx="${x}" cy="826" rx="40" ry="62" fill="url(#qStreak${c})" opacity=".8"/>`).join(""));
   for (let k = 0; k < 7; k++) { const x = 120 + k * 230 + rnd() * 60, y = 950 + rnd() * 70; wet += `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(50 + rnd() * 40)}" ry="${r1(5 + rnd() * 4)}" fill="#9fb0c4" opacity=".22"/>`; }
   S += `<g class="wet">${wet}</g>`;
   const scene = S;
@@ -405,14 +393,14 @@ ${rg("qRosePeach", [[0, "#fff0e0"], [0.6, "#f6c9a2"], [1, "#d19a6e"]], 0.4, 0.35
     `<path d="M51 28 L65 16 L79 28" stroke="${F.gold}" stroke-width="1.5" fill="none"/><rect x="37" y="28" width="56" height="22" rx="3" fill="${F.f900}" stroke="${F.gold}" stroke-width="1.5"/>` +
     `<text x="65" y="44" text-anchor="middle" style="font-family:var(--font-sans-family)" font-weight="500" font-size="11" letter-spacing="3" fill="${F.gold}">OPEN</text>` +
     `<text x="65" y="120" text-anchor="middle" style="font-family:var(--font-script-family)" font-size="16" fill="url(#qdB)">The Bouquets</text>` +
-    `<rect class="ovW" width="130" height="200" fill="#f0904e" fill-opacity=".22"/><rect class="ovN" width="130" height="200" fill="#16204a" fill-opacity=".45"/>`;
+    `<rect class="ovW" width="130" height="200" fill="#f6c391" style="mix-blend-mode:multiply"/><rect class="ovN" width="130" height="200" fill="#8a94c0" style="mix-blend-mode:multiply"/>`;
 
   /* ---------- the round hanging sign with the TB monogram ---------- */
   const blade = `<defs>${lg("qbG", [[0, "#fff1c1"], [0.4, "#d9ad55"], [0.6, "#8f6424"], [1, "#e8c574"]])}</defs>` +
     `<path d="M20 0 V14 M72 0 V14" stroke="${F.gold}" stroke-width="2"/><circle cx="46" cy="60" r="44" fill="${F.f800}" stroke="url(#qbG)" stroke-width="4"/><circle cx="46" cy="60" r="36" fill="none" stroke="${F.gold}" stroke-width="1" opacity=".7"/>` +
     `<text x="46" y="74" text-anchor="middle" style="font-family:var(--font-serif)" font-weight="600" font-size="38" fill="url(#qbG)">TB</text>` +
     `<path d="M28 84 q8 -6 14 0 q-8 5 -14 0z M64 84 q-8 -6 -14 0 q8 5 14 0z" fill="${F.gold}"/>` +
-    `<circle class="ovN" cx="46" cy="60" r="46" fill="#16204a" fill-opacity=".35"/>`;
+    `<circle class="ovN" cx="46" cy="60" r="46" fill="#9aa3cc" style="mix-blend-mode:multiply"/>`;
 
   /* ---------- tree crowns, for the swaying layer (viewBox 0 0 260 220 each) ---------- */
   const crown = (lightSide: number) => {
