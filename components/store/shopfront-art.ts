@@ -5,6 +5,67 @@ import { sized } from "@/lib/format";
 export type Pic = { image: string; type: string };
 type Stop = [number, string, number?];
 
+const LIGHT_MARK = "<!--light-->";
+
+/** Cheap, stable hash of a string (FNV-1a), used to name the cached street pictures. */
+export function hashOf(str: string) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+}
+
+/** The area every street picture covers, in scene units (the same box the light tints use). */
+export const STREET_BOX = { x: -400, y: -500, w: 2400, h: 1500 };
+
+/** Bits of the street that must stay live in the page: product photos in the windows, glows that follow the
+ *  time of day, and lettering that uses the site's fonts (a picture file can't load them). */
+const LIVE = /<image |<text|class="|var\(--/;
+
+export type StreetPart = { live: string } | { file: string; svg: string };
+
+/** Splits the scene so the unchanging drawing (walls, bricks, cobbles, people...) can be served as a few cached
+ *  picture files instead of thousands of shapes in the page; the browser paints a picture far faster.
+ *  It cuts only between top-level shapes and groups, and a group holding anything live stays live whole. */
+export function splitStreet(scene: string): { defs: string; parts: StreetPart[]; light: string } {
+  const defs = scene.slice(0, scene.indexOf("</defs>") + 7);
+  const at = scene.indexOf(LIGHT_MARK);
+  const drawn = scene.slice(defs.length, at), light = scene.slice(at + LIGHT_MARK.length);
+  const items: string[] = [];
+  let depth = 0, start = 0;
+  for (const m of drawn.matchAll(/<(\/?)[a-zA-Z][^>]*?(\/?)>/g)) {
+    if (m[1]) depth--;
+    else if (!m[2]) depth++;
+    if (depth === 0) {
+      items.push(drawn.slice(start, m.index! + m[0].length));
+      start = m.index! + m[0].length;
+    }
+  }
+  if (start < drawn.length) items.push(drawn.slice(start));
+  const parts: StreetPart[] = [];
+  let pending = "";
+  const flush = () => {
+    if (!pending) return;
+    // small stretches are not worth a file of their own
+    if (pending.length < 6000) parts.push({ live: pending });
+    else parts.push({ file: `/street/${hashOf(defs + pending)}.svg`, svg: pending });
+    pending = "";
+  };
+  for (const it of items) {
+    if (LIVE.test(it)) {
+      flush();
+      parts.push({ live: it });
+    } else pending += it;
+  }
+  flush();
+  return { defs, parts, light };
+}
+
+/** A street picture file: the shared gradients plus one stretch of drawing, in scene coordinates. */
+export function streetFile(defs: string, svg: string) {
+  const b = STREET_BOX;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" width="${b.w}" height="${b.h}">${defs}${svg}</svg>`;
+}
+
 export function shopArt(P: Pic[]) {
   // The shop windows and shelves show small photos, so use the 400-pixel copy (see the /uploads route).
   const pic = (x: Pic) => sized(x.image, 400).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -309,8 +370,9 @@ export function shopArt(P: Pic[]) {
     return s + leaves + heads;
   }
   function img(x: number, y: number, w: number, h: number, p: Pic | undefined, frame = "#fff") {
-    if (!p) return "";
-    return `<rect x="${r1(x - 2)}" y="${r1(y - 2)}" width="${r1(w + 4)}" height="${r1(h + 4)}" fill="${frame}" rx="1"/><image href="${pic(p)}" x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" preserveAspectRatio="xMidYMid slice"/>`;
+    // always a group, even when empty, so the street splits the same way whatever photos there are (see splitStreet)
+    if (!p) return `<g class="pic"></g>`;
+    return `<g class="pic"><rect x="${r1(x - 2)}" y="${r1(y - 2)}" width="${r1(w + 4)}" height="${r1(h + 4)}" fill="${frame}" rx="1"/><image href="${pic(p)}" x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" preserveAspectRatio="xMidYMid slice"/></g>`;
   }
 
   let S = `<defs>${defs}</defs>`;
@@ -462,7 +524,7 @@ export function shopArt(P: Pic[]) {
   for (const [wx, word, top, low] of WIN) {
     const W = 198;
     S += rect(wx - 8, 520, W + 16, 226, "#16261c") + rect(wx - 4, 524, W + 8, 218, "#3c5d4a");
-    S += `<g>` + rect(wx, 528, W, 210, "url(#gInt)");
+    S += `<g class="win">` + rect(wx, 528, W, 210, "url(#gInt)");
     S += `<ellipse cx="${wx + W / 2}" cy="560" rx="120" ry="70" fill="url(#gWarm)" opacity=".55"/>`;
     S += rect(wx, 642, W, 6, "#9b6a3e") + rect(wx, 648, W, 5, "rgba(0,0,0,.35)");
     top.forEach((p, i) => (S += img(wx + 16 + i * 60, 580, 46, 58, p)));
@@ -764,6 +826,8 @@ export function shopArt(P: Pic[]) {
     extra: `<path d="M-27 -100 q-6 18 -2 34" stroke="#c8173a" stroke-width="5" stroke-dasharray="3 2" fill="none"/>`,
   });
 
+  // everything above is the street itself; the light layers below change with the time of day
+  S += LIGHT_MARK;
   /* ---------- light: sun rake, evening and night tints, glows ---------- */
   S += `<rect class="sunrake" x="-400" y="-500" width="2400" height="1500" fill="url(#gRake)" clip-path="url(#cBuilt)"/>`;
   S += `<rect class="ovW" x="-400" y="-500" width="2400" height="1500" fill="#f0904e" fill-opacity=".24" clip-path="url(#cBuilt)"/>`;
@@ -892,4 +956,15 @@ ${rg("dGl", [
   }
 
   return { scene, door, blade, bougain: b };
+}
+
+/** The scene as the page draws it: the unchanging stretches as cached picture files, the rest inline. */
+export function sceneWithPictures(scene: string) {
+  const { defs, parts, light } = splitStreet(scene);
+  const b = STREET_BOX;
+  return (
+    defs +
+    parts.map((p) => ("live" in p ? p.live : `<image href="${p.file}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/>`)).join("") +
+    light
+  );
 }

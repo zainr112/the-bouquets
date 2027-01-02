@@ -5,6 +5,7 @@
 /* Phones get a strip under the street with the two ways to order. It is painted in the shop's own green and gold,
    like the boards on the front, and the street fades into it instead of stopping at a hard edge. */
 .phoneBar { display: none; }
+.pillShort { display: none; }
 .barTitle { margin: 0; font-family: var(--font-paint), var(--font-display), serif; font-weight: 600; font-size: 21px; line-height: 1.2; color: #f6efe0; }
 .barTitle em { font-style: italic; color: #e8c983; }
 .barBtns { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -27,7 +28,6 @@
   .pill { padding: 8px 14px; }
   .petal:nth-child(n + 4) { display: none; }
 }
-.pillShort { display: none; }
 /* A fade only: scaling the whole street while it is first painted made phones stutter on arrival. */
 .intro { position: absolute; inset: 0; animation: arrive .9s ease-out both; }
 @keyframes arrive { from { opacity: 0; } to { opacity: 1; } }

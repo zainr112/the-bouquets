@@ -5,7 +5,7 @@ import type { BannerData } from "./SaleBanner";
 import { cameFromInstagram, forVisitor } from "./audience";
 import { waLink } from "@/lib/format";
 import { Anton, Caveat, Mirza } from "next/font/google";
-import { shopArt, type Pic } from "./shopfront-art";
+import { sceneWithPictures, shopArt, type Pic } from "./shopfront-art";
 import s from "./ShopFront.module.css";
 
 const paint = Mirza({ subsets: ["arabic", "latin"], weight: ["600", "700"], variable: "--font-paint", display: "swap" });
@@ -95,7 +95,8 @@ const POSTER: Record<string, { paper: string; ink: string; accent: string }> = {
 export default function ShopFront({ pics, banners: all = [], notice = "", whatsapp = "" }: {
   pics: Pic[]; banners?: BannerData[]; notice?: string; whatsapp?: string;
 }) {
-  const art = useMemo(() => shopArt(pics), [pics]);
+  // the unchanging street comes from cached picture files (written by scripts/street.ts at build time)
+  const art = useMemo(() => { const a = shopArt(pics); return { ...a, scene: sceneWithPictures(a.scene) }; }, [pics]);
   const [time, setTime] = useState<Time>("morning");
   const walk = useRef<HTMLElement>(null), cam = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
   const doorWrap = useRef<HTMLDivElement>(null), door = useRef<SVGSVGElement>(null), bladeWrap = useRef<HTMLDivElement>(null);
