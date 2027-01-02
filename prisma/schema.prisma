@@ -40,6 +40,8 @@ model Product {
   inStock      Boolean       @default(true)
   occasions    Occasion[]
   orderItems   OrderItem[]
+  reviews      Review[]
+  photos       CustomerPhoto[]
   stockItems   InvoiceItem[]
   returnItems  StockReturn[]
   saleItems    StockSale[]
@@ -70,6 +72,8 @@ model Order {
   referralCode  String      @default("")
   deliveryFee   Int         @default(0)
   total         Int
+  readyPhoto    String      @default("") // photo of the order before it leaves, shown on the tracking page
+  statusTimes   String      @default("{}") // JSON: status -> ISO time it was reached
   items         OrderItem[]
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -257,6 +261,8 @@ model CustomerPhoto {
   id        String   @id @default(cuid())
   image     String
   caption   String   @default("")
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productId String?
   visible   Boolean  @default(true)
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
@@ -268,6 +274,10 @@ model Review {
   rating    Int      @default(5)
   text      String
   when      String   @default("") // e.g. "March 2026" or "2 weeks ago"
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productId String?
+  orderId   String   @default("") // set when the customer left it from their order page
+  photo     String   @default("")
   visible   Boolean  @default(true)
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
@@ -287,4 +297,21 @@ model User {
   sessionVersion Int      @default(0)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+/// "Remind me next year": sent on WhatsApp by the team a few days before the date.
+model Reminder {
+  id        String   @id @default(cuid())
+  phone     String
+  name      String   @default("")
+  occasion  String   @default("Birthday") // Birthday | Anniversary | Other
+  forWhom   String   @default("")
+  day       String // MM-DD
+  orderCode String   @default("")
+  sentYear  Int      @default(0) // the year the reminder was last sent
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([orderCode, occasion])
+  @@index([day])
 }

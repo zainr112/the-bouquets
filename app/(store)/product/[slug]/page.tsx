@@ -8,6 +8,7 @@ import ProductImage from "@/components/store/ProductImage";
 import AddToCart from "@/components/store/AddToCart";
 import { ProductGrid } from "@/components/store/ProductCard";
 import { SITE_URL, SITE_NAME, jsonLd } from "@/lib/site";
+import ProductReviews, { Stars } from "@/components/store/ProductReviews";
 import { parseCutoff, payLine, payOptions, promiseLine } from "@/lib/order-options";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -34,6 +35,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     }),
     getSettings(),
   ]);
+  const rsel = { id: true, name: true, rating: true, text: true, when: true, photo: true } as const;
+  const [reviews, photos] = await Promise.all([
+    db.review.findMany({ where: { productId: p.id, visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: rsel, take: 24 }),
+    db.customerPhoto.findMany({ where: { productId: p.id, visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true, image: true, caption: true }, take: 12 }),
+  ]);
+  const shop = reviews.length ? [] : await db.review.findMany({ where: { visible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: rsel, take: 3 });
+  const avg = reviews.length ? reviews.reduce((n, x) => n + x.rating, 0) / reviews.length : 0;
   const onSale = p.comparePrice && p.comparePrice > p.price;
   const fee = deliveryFee(s);
   const pay = payOptions(s), promise = promiseLine(parseCutoff(s.sameDayCutoff));
@@ -47,6 +55,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     url: `${SITE_URL}/product/${p.slug}`,
     ...(p.image ? { image: p.image.startsWith("http") ? p.image : `${SITE_URL}${p.image}` } : {}),
     brand: { "@type": "Brand", name: SITE_NAME },
+    // Only reviews of this product count here (shop reviews are not about it).
+    ...(reviews.length
+      ? {
+          aggregateRating: { "@type": "AggregateRating", ratingValue: Number(avg.toFixed(1)), reviewCount: reviews.length, bestRating: 5, worstRating: 1 },
+          review: reviews.slice(0, 5).map((x) => ({ "@type": "Review", reviewRating: { "@type": "Rating", ratingValue: x.rating, bestRating: 5 }, author: { "@type": "Person", name: x.name }, reviewBody: x.text })),
+        }
+      : {}),
     offers: {
       "@type": "Offer",
       price: p.price,
@@ -91,6 +106,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <Link href={`/shop?type=${p.type}`} className="hover:text-forest-900">{PRODUCT_TYPES[p.type]}</Link>
           </nav>
           <h1 className="text-[38px] md:text-[52px]">{p.name}</h1>
+          {reviews.length > 0 ? (
+            <a href="#reviews" className="mt-3 inline-flex items-center gap-2 text-[14px] text-forest-900/80 hover:text-forest-900"><Stars n={avg} /> {avg.toFixed(1)} <span className="text-stone-500 underline underline-offset-2">{reviews.length} review{reviews.length > 1 ? "s" : ""}</span></a>
+          ) : s.googleRating ? (
+            <a href={s.googleReviewsUrl || "#reviews"} target={s.googleReviewsUrl ? "_blank" : undefined} rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-[14px] text-forest-900/80 hover:text-forest-900"><Stars n={Number(s.googleRating) || 0} /> <span className="text-stone-500 underline underline-offset-2">{s.googleRating} on Google{s.googleReviewCount ? ` (${s.googleReviewCount})` : ""}</span></a>
+          ) : null}
           <div className="mt-4 flex items-baseline gap-3 text-[20px]">
             <span>{rs(p.price)}{p.type === "FAVOURS" && <span className="text-[15px] text-stone-500"> each, minimum {FAVOUR_MIN}</span>}</span>
             {onSale && <span className="text-[16px] text-stone-500 line-through">{rs(p.comparePrice!)}</span>}
@@ -128,6 +148,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </div>
         </div>
       </section>
+      <ProductReviews reviews={reviews} photos={photos} shop={shop} google={{ url: s.googleReviewsUrl, rating: s.googleRating, count: s.googleReviewCount }} />
       {related.length > 0 && (
         <section className="border-t border-line bg-cream-50">
           <div className="container-x section-y">

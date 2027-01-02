@@ -8,19 +8,28 @@ import { rs, waLink, noteTag } from "@/lib/format";
 import { PAY_LABEL } from "@/lib/order-options";
 import { Celebrate } from "@/components/store/Delight";
 import { Sprig } from "@/components/store/Doodles";
+import { STEPS, readTimes, stepIndex } from "@/lib/tracking";
+import { ReviewForm, ReminderForm } from "./Forms";
 
-export const metadata = { title: "Order placed", robots: { index: false, follow: false } };
+export const metadata = { title: "Your order", robots: { index: false, follow: false } };
 
 export default async function OrderPlaced({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const [o, s] = await Promise.all([db.order.findUnique({ where: { code }, include: { items: { include: { product: { select: { type: true } } } } } }), getSettings()]);
   if (!o) notFound();
   const r = rewards(s);
-  const [nth, friendCode, thanks] = await Promise.all([
+  const [nth, friendCode, thanks, reviewed] = await Promise.all([
     orderNumberFor(o.phone, o.createdAt),
     r.referral ? referralCodeFor(o.phone, o.customerName) : Promise.resolve(""),
     rewardsFor(o.phone),
+    db.review.findFirst({ where: { orderId: o.id }, select: { id: true } }),
   ]);
+  const at = stepIndex(o.status);
+  const times: Record<string, string> = { ...readTimes(o.statusTimes), PENDING: o.createdAt.toISOString() };
+  const fresh = o.status === "PENDING";
+  const delivered = o.status === "DELIVERED";
+  const first = o.customerName.split(" ")[0];
+  const stamp = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Karachi", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   // How this order is paid: cash on delivery needs no transfer; the others show where to send the money.
   const cod = o.paymentMethod === "COD";
   const method = PAY_LABEL[o.paymentMethod] ?? "Bank transfer";
@@ -34,14 +43,57 @@ export default async function OrderPlaced({ params }: { params: Promise<{ code: 
       <div className="text-center">
         <Sprig className="mx-auto mb-4 h-5 w-28 text-rose-700" />
         <div className="eyebrow mb-4 text-stone-500">Order {o.code}</div>
-        <h1 className="text-[40px] md:text-[56px]">Thank you, {o.customerName.split(" ")[0]}</h1>
-        <p className="mt-1 font-script text-[30px] leading-none text-rose-700">we can&rsquo;t wait to make it</p>
-        <p className="mx-auto mt-4 max-w-md text-[16px] text-forest-900/65">{cod
+        <h1 className="text-[40px] md:text-[56px]">{delivered ? `Delivered, ${first}` : fresh ? `Thank you, ${first}` : `On its way soon, ${first}`}</h1>
+        <p className="mt-1 font-script text-[30px] leading-none text-rose-700">{delivered ? "we hope they loved it" : "we can\u2019t wait to make it"}</p>
+        {fresh && <p className="mx-auto mt-4 max-w-md text-[16px] text-forest-900/65">{cod
           ? "We have received your order. Please message us on WhatsApp so we can confirm it. You pay in cash when it arrives."
-          : `We have received your order. To confirm it, please complete the ${method === "Bank transfer" ? "bank transfer" : `${method} payment`} below and send us the screenshot on WhatsApp.`}</p>
+          : `We have received your order. To confirm it, please complete the ${method === "Bank transfer" ? "bank transfer" : `${method} payment`} below and send us the screenshot on WhatsApp.`}</p>}
+        <p className="mt-3 text-[13px] text-stone-500">Keep this page: it shows where your order is. We also send each step on WhatsApp.</p>
       </div>
 
-      {cod ? (
+      {o.status === "CANCELLED" ? (
+        <p className="mt-10 border border-line bg-white px-6 py-5 text-center text-[15px]">This order was cancelled. If this is a surprise to you, please <a href={waLink(s.whatsapp, `Hi! About my order ${o.code}`)} className="underline underline-offset-2">message us on WhatsApp</a>.</p>
+      ) : (
+        <div className="mt-10 border border-line bg-white px-6 py-6">
+          <div className="eyebrow mb-5 text-stone-500">Where your order is</div>
+          <ol className="relative">
+            {STEPS.map((st, i) => {
+              const done = i <= at, now = i === at;
+              return (
+                <li key={st.key} className="relative flex gap-4 pb-6 last:pb-0">
+                  {i < STEPS.length - 1 && <span className={`absolute left-[11px] top-6 h-[calc(100%-16px)] w-px ${i < at ? "bg-forest-900" : "bg-line"}`} aria-hidden />}
+                  <span className={`relative z-10 mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[12px] ${done ? "border-forest-900 bg-forest-900 text-cream-50" : "border-forest-900/20 bg-white text-transparent"} ${now && !delivered ? "ring-4 ring-blush-200" : ""}`}>✓</span>
+                  <span className="min-w-0">
+                    <span className={`block text-[15px] ${done ? "font-medium text-forest-900" : "text-forest-900/45"}`}>{st.label}</span>
+                    <span className="block text-[13px] text-stone-500">{done && times[st.key] ? stamp(times[st.key]) : now || i === at + 1 ? st.note : ""}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          {o.readyPhoto && (
+            <figure className="mt-6 border-t border-line pt-6">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={o.readyPhoto} alt={`Order ${o.code} before it left the studio`} className="mx-auto aspect-[4/5] w-full max-w-sm object-cover" />
+              <figcaption className="mt-2 text-center text-[13px] text-stone-500">Your order, just before it left the studio</figcaption>
+            </figure>
+          )}
+        </div>
+      )}
+
+      {delivered && (
+        <div className="mt-8 border border-line bg-white px-6 py-6">
+          <div className="eyebrow mb-1 text-stone-500">Leave a review</div>
+          {reviewed ? <p className="text-[15px] text-forest-900/80">Thank you for your review 🌸</p> : (
+            <>
+              <p className="mb-5 text-[15px] text-forest-900/70">It helps other people in Lahore choose, and it means a lot to us.</p>
+              <ReviewForm code={o.code} firstName={first} />
+            </>
+          )}
+        </div>
+      )}
+
+      {!fresh || o.paymentStatus === "PAID" ? null : cod ? (
       <div className="mt-12 border border-line bg-white">
         <div className="border-b border-line px-6 py-4 eyebrow text-stone-500">Cash on delivery</div>
         <div className="px-6 py-5">
@@ -70,6 +122,14 @@ export default async function OrderPlaced({ params }: { params: Promise<{ code: 
           <a href={waLink(s.whatsapp, msg)} target="_blank" rel="noreferrer" className="btn-primary w-full py-4">Send on WhatsApp</a>
         </div>
       </div>
+      )}
+
+      {o.status !== "CANCELLED" && (
+        <div className="mt-8 border border-line bg-white px-6 py-6">
+          <div className="eyebrow mb-1 text-stone-500">Remind me next year</div>
+          <p className="mb-5 text-[15px] text-forest-900/70">Was this for a birthday or an anniversary? We will send you a WhatsApp a few days before next time.</p>
+          <ReminderForm code={o.code} defaultDate={o.deliveryDate} />
+        </div>
       )}
 
       {o.secretSender && (

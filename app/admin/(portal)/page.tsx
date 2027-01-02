@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { rs, date, ORDER_STATUS, todayISO } from "@/lib/format";
 import { accountSummaries, monthStart } from "@/lib/finance";
 import { PageHead, Stat, Badge, Empty } from "@/components/admin/ui";
+import { isDue } from "@/lib/reminders";
 import { requireUser } from "@/lib/auth";
 
 export default async function Dashboard() {
@@ -24,7 +25,12 @@ export default async function Dashboard() {
     where: { status: { in: ["PENDING", "CONFIRMED", "PREPARING", "OUT_FOR_DELIVERY"] }, deliveryDate: { gte: todayISO() } },
     orderBy: { deliveryDate: "asc" }, take: 6,
   });
-  const hour = new Date().getHours();
+  const [waitingReviews, reminders] = await Promise.all([
+    db.review.count({ where: { orderId: { not: "" }, visible: false } }),
+    db.reminder.findMany({ where: { active: true }, select: { day: true, sentYear: true } }),
+  ]);
+  const dueReminders = reminders.filter((r) => isDue(r)).length;
+  const hour = Number(new Date().toLocaleString("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Karachi" }));
 
   return (
     <>
@@ -32,6 +38,12 @@ export default async function Dashboard() {
         <Link href="/admin/orders/new" className="btn-ghost">Log an order</Link>
         <Link href="/admin/products/new" className="btn-primary">Add product</Link>
       </PageHead>
+      {(dueReminders > 0 || waitingReviews > 0) && (
+        <div className="mb-6 flex flex-wrap gap-2">
+          {dueReminders > 0 && <Link href="/admin/reminders" className="rounded-full bg-butter-100 px-4 py-2 text-sm hover:bg-butter-200">🔔 {dueReminders} reminder{dueReminders > 1 ? "s" : ""} to send</Link>}
+          {waitingReviews > 0 && <Link href="/admin/reviews" className="rounded-full bg-blush-200 px-4 py-2 text-sm hover:bg-blush-300">⭐ {waitingReviews} new review{waitingReviews > 1 ? "s" : ""} to approve</Link>}
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat tone="dark" label="New orders" value={String(pending)} hint="Waiting for confirmation" />
         {owner ? (

@@ -107,7 +107,7 @@ export async function placeOrder(input: Input): Promise<{ ok: true; code: string
     data: {
       code, customerName: name.slice(0, 100), phone, address: input.address.trim().slice(0, 500), area: input.area.slice(0, 60),
       // The time of day has no column of its own, so it leads the notes the shop sees on the order.
-      deliveryDate, cardMessage: input.cardMessage?.slice(0, 300) ?? "",
+      deliveryDate, cardMessage: input.cardMessage?.trim().slice(0, 220) ?? "", // CARD_MAX in GiftCard
       notes: [`Delivery time: ${deliveryWindow}`, input.notes?.trim().slice(0, 1000) ?? ""].filter(Boolean).join("\n"),
       paymentMethod,
       subtotal, voucherCode, discount, deliveryFee, referralCode, secretSender: !!input.secretSender, total,
