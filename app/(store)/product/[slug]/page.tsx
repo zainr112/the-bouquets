@@ -6,7 +6,9 @@ import { cardSelect } from "@/lib/queries";
 import { rs, PRODUCT_TYPES, waLink, FAVOUR_MIN } from "@/lib/format";
 import ProductImage from "@/components/store/ProductImage";
 import AddToCart from "@/components/store/AddToCart";
-import { ProductGrid } from "@/components/store/ProductCard";
+import { ProductGrid, SaveHeart } from "@/components/store/ProductCard";
+import ShareButton from "@/components/store/ShareButton";
+import { Leaf, MessageCircle, Truck } from "lucide-react";
 import { SITE_URL, SITE_NAME, jsonLd } from "@/lib/site";
 import ProductReviews, { Stars } from "@/components/store/ProductReviews";
 import { parseCutoff, payLine, payOptions, promiseLine } from "@/lib/order-options";
@@ -94,45 +96,57 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(productLd)} />
-      <section className="container-x grid gap-8 pt-6 pb-20 md:pt-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-        <div>
-          <div className="aspect-[4/5] overflow-hidden bg-cream-200 lg:sticky lg:top-28">
+      <section className="pb-16 md:pb-20 lg:container-x lg:grid lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:pt-10">
+        {/* the photo: edge to edge on phones, a rounded frame that stays in view on computers */}
+        <div className="relative">
+          <div data-hero-photo className="relative aspect-[4/5] max-h-[66vh] w-full overflow-hidden bg-cream-200 lg:sticky lg:top-28 lg:max-h-none lg:rounded-[26px]">
             <ProductImage image={p.image} type={p.type} name={p.name} sizes="(max-width: 1024px) 100vw, 55vw" eager />
+            <div className="absolute right-4 top-4 flex gap-2">
+              <SaveHeart id={p.id} name={p.name} className="h-10 w-10" />
+              <ShareButton title={p.name} className="grid h-10 w-10 place-items-center rounded-full bg-cream-50/90 text-forest-900 backdrop-blur transition hover:bg-white" />
+            </div>
+            {(!p.inStock || onSale) && <span className={`absolute left-4 top-4 rounded-full px-3 py-1.5 text-[10.5px] uppercase tracking-[0.16em] ${!p.inStock ? "bg-cream-50/95" : "bg-wine-800 text-cream-50"}`}>{!p.inStock ? "Sold out" : "Sale"}</span>}
           </div>
         </div>
-        <div className="lg:py-4">
-          <nav className="mb-6 text-[12px] uppercase tracking-[0.12em] text-stone-500">
-            <Link href="/shop" className="hover:text-forest-900">Shop</Link> <span className="mx-1.5">/</span>
-            <Link href={`/shop?type=${p.type}`} className="hover:text-forest-900">{PRODUCT_TYPES[p.type]}</Link>
+        {/* the details: on phones a panel that rises over the bottom of the photo */}
+        <div className="relative z-10 -mt-7 rounded-t-[28px] bg-cream-100 px-5 pt-3 md:px-10 lg:mt-0 lg:rounded-none lg:bg-transparent lg:px-0 lg:py-2">
+          <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-forest-900/15 lg:hidden" aria-hidden />
+          <nav className="mb-3 text-[11px] uppercase tracking-[0.2em] text-gold-500">
+            <Link href={`/shop?type=${p.type}`} className="hover:text-forest-900">{PRODUCT_TYPES[p.type]}</Link> <span className="mx-1 text-forest-900/25">·</span> Made to order in Lahore
           </nav>
-          <h1 className="text-[38px] md:text-[52px]">{p.name}</h1>
-          {reviews.length > 0 ? (
-            <a href="#reviews" className="mt-3 inline-flex items-center gap-2 text-[14px] text-forest-900/80 hover:text-forest-900"><Stars n={avg} /> {avg.toFixed(1)} <span className="text-stone-500 underline underline-offset-2">{reviews.length} review{reviews.length > 1 ? "s" : ""}</span></a>
-          ) : s.googleRating ? (
-            <a href={s.googleReviewsUrl || "#reviews"} target={s.googleReviewsUrl ? "_blank" : undefined} rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-[14px] text-forest-900/80 hover:text-forest-900"><Stars n={Number(s.googleRating) || 0} /> <span className="text-stone-500 underline underline-offset-2">{s.googleRating} on Google{s.googleReviewCount ? ` (${s.googleReviewCount})` : ""}</span></a>
-          ) : null}
-          <div className="mt-4 flex items-baseline gap-3 text-[20px]">
-            <span>{rs(p.price)}{p.type === "FAVOURS" && <span className="text-[15px] text-stone-500"> each, minimum {FAVOUR_MIN}</span>}</span>
-            {onSale && <span className="text-[16px] text-stone-500 line-through">{rs(p.comparePrice!)}</span>}
+          <h1 className="text-[36px] leading-[1.02] md:text-[52px]">{p.name}</h1>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+            <div className="flex items-baseline gap-3">
+              <span className="font-display text-[28px] md:text-[32px]">{rs(p.price)}</span>
+              {p.type === "FAVOURS" && <span className="text-[14px] text-stone-500">each, minimum {FAVOUR_MIN}</span>}
+              {onSale && <span className="text-[17px] text-stone-500 line-through">{rs(p.comparePrice!)}</span>}
+            </div>
+            {reviews.length > 0 ? (
+              <a href="#reviews" className="inline-flex items-center gap-2 text-[13.5px] text-forest-900/80 hover:text-forest-900"><Stars n={avg} /> {avg.toFixed(1)} <span className="text-stone-500 underline underline-offset-2">{reviews.length} review{reviews.length > 1 ? "s" : ""}</span></a>
+            ) : s.googleRating ? (
+              <a href={s.googleReviewsUrl || "#reviews"} target={s.googleReviewsUrl ? "_blank" : undefined} rel="noreferrer" className="inline-flex items-center gap-2 text-[13.5px] text-forest-900/80 hover:text-forest-900"><Stars n={Number(s.googleRating) || 0} /> <span className="text-stone-500 underline underline-offset-2">{s.googleRating} on Google{s.googleReviewCount ? ` (${s.googleReviewCount})` : ""}</span></a>
+            ) : null}
           </div>
-          <p className="mt-7 max-w-lg text-[16px] leading-relaxed text-forest-900/75">{p.description}</p>
+          {p.description && <p className="mt-5 max-w-lg text-[15.5px] leading-relaxed text-forest-900/75">{p.description}</p>}
           {p.occasions.length > 0 && (
-            <div className="mt-6 text-[14px] text-stone-500">
-              Suitable for{" "}
-              {p.occasions.map((o, i) => (
-                <span key={o.id}>{i > 0 && ", "}<Link href={`/occasions/${o.slug}`} className="text-forest-900 underline underline-offset-2">{o.name}</Link></span>
-              ))}
+            <div className="mt-5 flex flex-wrap gap-2">
+              {p.occasions.map((o) => <Link key={o.id} href={`/occasions/${o.slug}`} className="rounded-full border border-forest-900/15 bg-white px-3.5 py-1.5 text-[12.5px] text-forest-900/80 transition hover:border-forest-900/40">{o.name}</Link>)}
             </div>
           )}
-          {promise && <p className="mt-6 text-[14px] text-forest-800">{promise}</p>}
-          <div className="mt-9 space-y-3">
+          {promise && <p className="mt-6 flex items-center gap-2 text-[13.5px] text-forest-600"><span className="h-2 w-2 animate-pulse rounded-full bg-forest-600" aria-hidden />{promise}</p>}
+          <div className="mt-6 space-y-3">
             <AddToCart product={{ id: p.id, slug: p.slug, name: p.name, price: p.price, image: p.image, type: p.type }} disabled={!p.inStock} />
             <a href={waLink(s.whatsapp, p.type === "FAVOURS"
               ? `Hi! I'd like favours like "${p.name}" (${rs(p.price)} each). How many: , event and date: , colours: `
               : `Hi! I'd like to customise "${p.name}" (${rs(p.price)}). What I have in mind: `)} target="_blank" rel="noreferrer"
               className="btn-ghost w-full py-4">Customise on WhatsApp</a>
           </div>
-          <div className="mt-10 border-t border-line">
+          <ul className="mt-6 grid grid-cols-3 gap-2 text-center text-[11.5px] leading-snug text-forest-900/70">
+            <li className="rounded-2xl bg-white px-2 py-3.5"><Truck className="mx-auto mb-1.5 h-[18px] w-[18px] text-gold-500" strokeWidth={1.5} />{rs(fee)} across Lahore</li>
+            <li className="rounded-2xl bg-white px-2 py-3.5"><Leaf className="mx-auto mb-1.5 h-[18px] w-[18px] text-gold-500" strokeWidth={1.5} />Made fresh to order</li>
+            <li className="rounded-2xl bg-white px-2 py-3.5"><MessageCircle className="mx-auto mb-1.5 h-[18px] w-[18px] text-gold-500" strokeWidth={1.5} />Confirmed on WhatsApp</li>
+          </ul>
+          <div className="mt-8 border-t border-line">
             {[
               ["Delivery", `${promise ? `${promise} ` : ""}Delivered anywhere in Lahore for ${rs(fee)}, held upright and handled like glass so it arrives just as we wrapped it. You pick the date and time of day at checkout, and we confirm it on WhatsApp.`],
               ["Payment", `${payLine(pay)} Payment details are shown once you place your order.`],

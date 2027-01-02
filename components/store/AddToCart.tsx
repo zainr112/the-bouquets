@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { Check, Minus, Plus } from "lucide-react";
+import { flyToBag } from "@/lib/fly";
 import { useCart, type CartItem } from "@/lib/cart";
 import { noteFor, rs, CAKE_MESSAGE_MAX, isFavour, qtyRange, fitQty, defaultFavourChoice, FAVOUR_OPTIONS, FAVOUR_LABELS, type FavourChoice } from "@/lib/format";
 
@@ -30,8 +31,9 @@ export default function AddToCart({ product, disabled }: { product: Omit<CartIte
   const addNow = () => {
     const n = typed !== null ? fitQty(product, Number(typed)) : qty;
     setQty(n); setTyped(null);
-    add({ ...product, message: note ? message.trim() : undefined, options: favour ? choice : undefined }, n);
-    setAdded(true); setTimeout(() => setAdded(false), 1800);
+    setAdded(true); setTimeout(() => setAdded(false), 2200);
+    // the photo flies into the bag, then the bag opens with it inside
+    void flyToBag(document.querySelector("[data-hero-photo]")).then(() => add({ ...product, message: note ? message.trim() : undefined, options: favour ? choice : undefined }, n));
   };
   const bump = (d: number) => { setTyped(null); setQty((q) => fitQty(product, q + d)); };
   return (
@@ -42,8 +44,8 @@ export default function AddToCart({ product, disabled }: { product: Omit<CartIte
           <div className="flex flex-wrap gap-2">
             {FAVOUR_OPTIONS[k].map((o) => (
               <button key={o} type="button" aria-pressed={choice[k] === o} onClick={() => setChoice((c) => ({ ...c, [k]: o }))}
-                className={`rounded-full border px-3.5 py-2 text-[13px] transition ${choice[k] === o
-                  ? "border-forest-900 bg-forest-900 text-cream-50" : "border-forest-900/25 hover:border-forest-900/60"}`}>{o}</button>
+                className={`rounded-full border px-4 py-2 text-[13px] transition ${choice[k] === o
+                  ? "border-forest-900 bg-forest-900 text-cream-50" : "border-forest-900/15 bg-white hover:border-forest-900/50"}`}>{o}</button>
             ))}
           </div>
         </fieldset>
@@ -60,7 +62,7 @@ export default function AddToCart({ product, disabled }: { product: Omit<CartIte
         </div>
       )}
       <div ref={main} className="flex gap-3">
-        <div className="flex items-center rounded-[3px] border border-forest-900/25">
+        <div className="flex items-center rounded-[14px] border border-forest-900/15 bg-white">
           <button className="px-4 py-4 disabled:opacity-30" disabled={qty <= range.min} onClick={() => bump(-step)} aria-label="Decrease quantity"><Minus className="h-3.5 w-3.5" strokeWidth={1.5} /></button>
           {favour
             ? <input aria-label="Quantity" inputMode="numeric" value={typed ?? String(qty)} className="w-12 bg-transparent text-center tabular-nums outline-none"
@@ -74,7 +76,7 @@ export default function AddToCart({ product, disabled }: { product: Omit<CartIte
           onClick={addNow}
           className="btn-primary flex-1 py-4"
         >
-          {disabled ? "Sold out" : added ? "Added to bag" : "Add to bag"}
+          {disabled ? "Sold out" : added ? <><Check className="h-4 w-4" strokeWidth={2} /> Added to bag</> : <>Add to bag <span className="opacity-40">·</span> {rs(product.price * qty)}</>}
         </button>
       </div>
       {favour && (
@@ -83,13 +85,13 @@ export default function AddToCart({ product, disabled }: { product: Omit<CartIte
         </p>
       )}
       {showBar && (
-        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-cream-50/95 px-4 pt-3 backdrop-blur lg:hidden"
-          style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
+        <div className="fixed inset-x-3 bottom-3 z-30 flex items-center gap-3 rounded-[20px] border border-forest-900/10 bg-cream-50/95 py-2.5 pl-4 pr-2.5 shadow-[0_16px_40px_-12px_rgba(17,26,21,.4)] backdrop-blur-md lg:hidden"
+          style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
           <div className="min-w-0 flex-1">
             <div className="truncate text-[13px] text-stone-500">{product.name}</div>
             <div className="text-[16px] tabular-nums">{rs(product.price * qty)}</div>
           </div>
-          <button onClick={addNow} className="btn-primary shrink-0 px-6 py-3">{added ? "Added to bag" : "Add to bag"}</button>
+          <button onClick={addNow} className="btn-primary shrink-0 px-6 py-3.5">{added ? <><Check className="h-4 w-4" strokeWidth={2} /> Added</> : "Add to bag"}</button>
         </div>
       )}
     </div>

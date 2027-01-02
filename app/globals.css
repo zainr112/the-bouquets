@@ -69,6 +69,28 @@
 @utility section-y { @apply py-16 md:py-24; }
 
 
+/* The storefront's softer, premium shapes (the portal keeps its own) */
+.tb-store :is(.btn-primary, .btn-ghost, .btn-light) { border-radius: 14px; }
+.tb-store .btn-primary { box-shadow: 0 10px 24px -14px rgba(17, 26, 21, .6); }
+.tb-store .btn-primary:active, .tb-store .btn-ghost:active { transform: scale(.98); }
+.tb-store .field { border-radius: 12px; }
+/* the wax seal on the order page: pressed in as the page opens */
+.tb-seal { position: relative; background: radial-gradient(circle at 35% 30%, #8a3346, #6b2737 55%, #4d1a27);
+  box-shadow: 0 12px 28px rgba(107, 39, 55, .35), inset 0 -5px 12px rgba(0, 0, 0, .25); animation: tb-press .9s cubic-bezier(.3,1.4,.4,1) both .15s; }
+.tb-seal::after { content: ""; position: absolute; inset: 9%; border-radius: 50%; border: 1.5px dashed rgba(240, 217, 192, .45); }
+@keyframes tb-press { from { transform: scale(1.6) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tb-seal { animation: none; } }
+/* a row of choices that scrolls sideways on phones without a scrollbar */
+.tb-rail { display: flex; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.tb-rail::-webkit-scrollbar { display: none; }
+/* cards rise in softly as the grid scrolls into view */
+@keyframes tb-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.tb-rise { animation: tb-rise .7s cubic-bezier(.2,.7,.2,1) both; }
+@supports (animation-timeline: view()) {
+  .tb-rise { animation-timeline: view(); animation-range: entry 0% entry 35%; animation-duration: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .tb-rise { animation: none; } }
+
 /* Admin */
 @utility card { @apply rounded-md border border-forest-900/10 bg-white; }
 @utility th { @apply px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-forest-900/50; }

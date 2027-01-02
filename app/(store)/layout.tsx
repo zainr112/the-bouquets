@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { deliveryFee, getSettings } from "@/lib/settings";
 import { CartProvider } from "@/lib/cart";
+import { SavedProvider } from "@/lib/saved";
 import Header from "@/components/store/Header";
 import Footer from "@/components/store/Footer";
 import CartDrawer from "@/components/store/CartDrawer";
@@ -14,10 +15,12 @@ import { PAY_LABEL, methodsFor, parseCutoff, payLine, payOptions, promiseLine } 
 export const dynamic = "force-dynamic";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  const [occasions, s, banners] = await Promise.all([
+  const [occasions, s, banners, addOns] = await Promise.all([
     db.occasion.findMany({ orderBy: { name: "asc" }, select: { name: true, slug: true, tagline: true } }),
     getSettings(),
     liveBanners(),
+    // little extras offered in the bag: cakes and gift boxes, favourites first
+    db.product.findMany({ where: { active: true, inStock: true, image: { not: null }, type: { in: ["CAKE", "BOX"] } }, select: { id: true, slug: true, name: true, price: true, image: true, type: true }, orderBy: [{ trending: "desc" }, { price: "asc" }], take: 8 }),
   ]);
   const rating = Number(s.googleRating), reviews = Number(s.googleReviewCount);
   const pay = payOptions(s);
@@ -46,16 +49,18 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   };
   return (
     <CartProvider>
+    <SavedProvider>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd([business, site])} />
-      <div className="tb-cursor flex min-h-screen flex-col">
+      <div className="tb-cursor tb-store flex min-h-screen flex-col">
         <Header occasions={occasions} announcement={s.announcement} whatsapp={s.whatsapp} />
         <SaleBanner banners={banners.map(({ id, title, subtitle, code, link, theme }) => ({ id, title, subtitle, code, link, theme }))} />
         <main className="flex-1">{children}</main>
         <Footer occasions={occasions} whatsapp={s.whatsapp} instagram={s.instagram} />
-        <CartDrawer fee={deliveryFee(s)} pay={payLine(pay)} promise={promiseLine(parseCutoff(s.sameDayCutoff))} />
+        <CartDrawer fee={deliveryFee(s)} pay={payLine(pay)} promise={promiseLine(parseCutoff(s.sameDayCutoff))} addOns={addOns} whatsapp={s.whatsapp} />
         <Delight />
         <WhatsAppButton whatsapp={s.whatsapp} />
       </div>
+    </SavedProvider>
     </CartProvider>
   );
 }

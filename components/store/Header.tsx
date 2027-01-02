@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, X, ChevronDown } from "lucide-react";
+import { Menu, X, ChevronDown, Heart } from "lucide-react";
 import { useCart } from "@/lib/cart";
+import { useSaved } from "@/lib/saved";
 import { waLink, CATEGORIES } from "@/lib/format";
 import Logo from "@/components/Logo";
 
@@ -30,6 +31,7 @@ const dropItem = "block px-5 py-2 text-[14px] normal-case tracking-normal hover:
 
 export default function Header({ occasions, announcement, whatsapp }: { occasions: Occ[]; announcement: string; whatsapp: string }) {
   const { count, setOpen } = useCart();
+  const saved = useSaved();
   const [menu, setMenu] = useState(false);
   const [occOpen, setOccOpen] = useState(false);
   const [catOpen, setCatOpen] = useState(false);
@@ -77,7 +79,10 @@ export default function Header({ occasions, announcement, whatsapp }: { occasion
           </nav>
 
           <div className="flex shrink-0 items-center gap-1">
-            <button onClick={() => setOpen(true)} aria-label={`Shopping bag, ${count} items`}
+            <Link href="/saved" aria-label={`Saved${saved.ids.length ? `, ${saved.ids.length} items` : ""}`} className="tb-navlink relative grid h-[34px] w-[34px] place-items-center rounded-full">
+              <Heart className="h-[18px] w-[18px]" strokeWidth={1.5} fill={saved.ids.length ? "currentColor" : "none"} />
+            </Link>
+            <button data-bag onClick={() => setOpen(true)} aria-label={`Shopping bag, ${count} items`}
               className={`tb-bag grid h-[34px] min-w-[34px] place-items-center rounded-full px-2 text-[12px] ${count ? "tb-bag-full" : ""}`}>{count}</button>
             <button className="-mr-2 p-2 lg:hidden" aria-label="Open menu" onClick={() => setMenu(true)}>
               <Menu className="h-[22px] w-[22px]" strokeWidth={1.4} />
